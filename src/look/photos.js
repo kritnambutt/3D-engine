@@ -1,0 +1,21 @@
+// สร้างโดย tools/skins.py: ภาพผิวจาก Meshy (CC0) [สี, นูน+ความด้าน]
+import aggregateC from '../../textures/aggregate.webp'; import aggregateN from '../../textures/aggregate.n.webp';
+import asphaltC from '../../textures/asphalt.webp'; import asphaltN from '../../textures/asphalt.n.webp';
+import barkC from '../../textures/bark.webp'; import barkN from '../../textures/bark.n.webp';
+import blocksC from '../../textures/blocks.webp'; import blocksN from '../../textures/blocks.n.webp';
+import concreteC from '../../textures/concrete.webp'; import concreteN from '../../textures/concrete.n.webp';
+import dirtC from '../../textures/dirt.webp'; import dirtN from '../../textures/dirt.n.webp';
+import lawnC from '../../textures/lawn.webp'; import lawnN from '../../textures/lawn.n.webp';
+import palmbarkC from '../../textures/palmbark.webp'; import palmbarkN from '../../textures/palmbark.n.webp';
+import panelC from '../../textures/panel.webp'; import panelN from '../../textures/panel.n.webp';
+import pavingC from '../../textures/paving.webp'; import pavingN from '../../textures/paving.n.webp';
+import plasterC from '../../textures/plaster.webp'; import plasterN from '../../textures/plaster.n.webp';
+import poollineC from '../../textures/poolline.webp'; import poollineN from '../../textures/poolline.n.webp';
+import pooltileC from '../../textures/pooltile.webp'; import pooltileN from '../../textures/pooltile.n.webp';
+import rooftileC from '../../textures/rooftile.webp'; import rooftileN from '../../textures/rooftile.n.webp';
+import sandC from '../../textures/sand.webp'; import sandN from '../../textures/sand.n.webp';
+import sheetC from '../../textures/sheet.webp'; import sheetN from '../../textures/sheet.n.webp';
+import terrazzoC from '../../textures/terrazzo.webp'; import terrazzoN from '../../textures/terrazzo.n.webp';
+import turfC from '../../textures/turf.webp'; import turfN from '../../textures/turf.n.webp';
+import woodC from '../../textures/wood.webp'; import woodN from '../../textures/wood.n.webp';
+export const PHOTOS = { aggregate: [aggregateC, aggregateN], asphalt: [asphaltC, asphaltN], bark: [barkC, barkN], blocks: [blocksC, blocksN], concrete: [concreteC, concreteN], dirt: [dirtC, dirtN], lawn: [lawnC, lawnN], palmbark: [palmbarkC, palmbarkN], panel: [panelC, panelN], paving: [pavingC, pavingN], plaster: [plasterC, plasterN], poolline: [poollineC, poollineN], pooltile: [pooltileC, pooltileN], rooftile: [rooftileC, rooftileN], sand: [sandC, sandN], sheet: [sheetC, sheetN], terrazzo: [terrazzoC, terrazzoN], turf: [turfC, turfN], wood: [woodC, woodN] };

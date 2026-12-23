@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+.transfer/
+.claude/
+
+# rebuild with: npm run build
+dist/
+# rebuild with: npm run export:cars / export:assets
+export/**/*.glb

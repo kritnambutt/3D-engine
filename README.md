@@ -1,0 +1,123 @@
+# 3D Engine
+
+The shared core for our 3D projects. It holds the 3D assets, surface textures, materials, vehicles, and lighting that every project uses, and it is built on [Three.js](https://threejs.org/).
+
+Projects take their parts from here instead of keeping their own copies. Fix or add something once, and every map and game that uses it gets the change.
+
+Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the same way.
+
+## What is inside
+
+| Part | Contents | Where |
+|---|---|---|
+| Surfaces | Asphalt, concrete, wood, grass, tiles, water, and more, tiled in real metres, so no UV work is needed | `src/assets/skins.js`, images in `textures/` |
+| Trees | 20 kinds of trees and shrubs common in Thailand | `src/assets/trees.js` |
+| Buildings | 8 styles that fit any outline and number of floors | `src/assets/buildings.js` |
+| Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
+| Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
+| Vehicles | 202 car models and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
+| Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
+| Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
+| Building kit | Walls, floors, stairs, and the walkable areas that go with them | `src/struct.js`, `src/kit.js`, `src/mesher.js` |
+| Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js` |
+
+Every part is made of layers, like a body: `structure` (bones), `skin` (surface), and `dressing` (accessories). Each layer can be hidden or replaced on its own.
+
+## See everything
+
+You need Node.js 20 or later.
+
+```
+npm install
+npm run build
+```
+
+Then double-click `dist/index.html`. The page shows every part. You can turn it, hide its layers, open a car, and save it as GLB. The page is in Thai.
+
+## Use it in a project
+
+Keep the two folders side by side:
+
+```
+hobby/
+  3D-engine/
+  3D-map/      or a game
+```
+
+Add the engine to the project's `package.json`, then run `npm install` in both folders:
+
+```json
+"dependencies": {
+  "3d-engine": "file:../3D-engine",
+  "three": "^0.180.0"
+}
+```
+
+`file:` links to the folder, so a change in the engine shows up at the project's next build. Nothing has to be published.
+
+Import by path. `3d-engine/…` points at `src/…`:
+
+```js
+import * as THREE from 'three';
+import { skin } from '3d-engine/assets/skins.js';
+import { tree } from '3d-engine/assets/trees.js';
+import { building } from '3d-engine/assets/buildings.js';
+import { MODELS } from '3d-engine/vehicles/models.js';
+import { buildRig } from '3d-engine/vehicles/rig.js';
+import { PHOTOS } from '3d-engine/look/photos.js';
+import { images } from '3d-engine/look/surface.js';
+
+images(PHOTOS); // load the surface textures
+
+const scene = new THREE.Scene();
+scene.add(tree('mango'));
+scene.add(building('shophouse', [[0, 0], [16, 0], [16, 12], [0, 12]], { floors: 4, seed: 3 }));
+
+const car = buildRig(MODELS['toyota-hilux'], { c: 0xeef0ef, met: .1 });
+car.pose({ steer: .3, doors: { doorFL: 1 } }); // turn the wheels, open the front left door
+scene.add(car.root);
+```
+
+Build the project into one HTML file. The helper also makes sure that only one copy of Three.js ends up in the page:
+
+```js
+import { bundle, page } from '3d-engine/bundle';
+page(await bundle('src/main.js'), 'src/index.html', 'dist/index.html'); // the HTML needs a /*APP*/ marker inside a <script>
+```
+
+Units are metres. For places and props, x is east, y is up, and z is south. For vehicles, x is the car's left, y is up, and z is forward.
+
+Outside JavaScript, use the GLB files instead of the code.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Builds the library page, `dist/index.html` |
+| `npm run check` | Checks that nothing blocks the door openings of any car |
+| `npm run export:cars` | Saves sample cars to `export/vehicles/`. Add `-- all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 202 cars |
+| `npm run export:assets` | Saves every other part to `export/assets/`. Run `npm run build` first |
+| `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
+
+The two export commands need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.
+
+A car's GLB is a tree of parts with pivots in the right place, named materials, physics values, and 4 animations: OpenDoors, Steer, Suspension, and Drive.
+
+## What belongs here
+
+- **Here**: anything a second project could use, such as a tree, a surface, a car, or a lighting effect.
+- **In the project**: anything tied to one place or one game, such as a building's dimensions, a booth layout, or game rules.
+
+The engine never imports from a project. How to add parts is described in `docs/assets.md` and `docs/vehicles.md` (in Thai).
+
+## Accuracy
+
+- Car length, width, height, and wheelbase come from published figures for 177 models. The other 25 are estimates, marked `estimate` in `vehicles.json`.
+- Body shapes are modelled by hand to resemble each car. They are not manufacturer CAD and carry no logos. Motorcycles are generic shapes.
+- Physics values are estimates by vehicle type.
+
+## Credits
+
+- **Surface textures**: [Meshy free texture library](https://www.meshy.ai/textures), sourced from ambientCG and others, CC0 1.0
+- **Vehicle structure and field names**: based on [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (code under MIT-0). All geometry here is our own
+- **Car dimensions**: Wikipedia articles of each model

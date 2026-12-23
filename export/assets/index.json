@@ -1,0 +1,520 @@
+[
+ {
+  "id": "rain-tree",
+  "name": "จามจุรี (ก้ามปู)",
+  "cat": "ต้นไม้",
+  "file": "trees/rain-tree.glb",
+  "kb": 982
+ },
+ {
+  "id": "rain-tree-young",
+  "name": "จามจุรีต้นรุ่น",
+  "cat": "ต้นไม้",
+  "file": "trees/rain-tree-young.glb",
+  "kb": 954
+ },
+ {
+  "id": "mango",
+  "name": "มะม่วง",
+  "cat": "ต้นไม้",
+  "file": "trees/mango.glb",
+  "kb": 939
+ },
+ {
+  "id": "padauk",
+  "name": "ประดู่",
+  "cat": "ต้นไม้",
+  "file": "trees/padauk.glb",
+  "kb": 900
+ },
+ {
+  "id": "golden-shower",
+  "name": "ราชพฤกษ์ (คูน)",
+  "cat": "ต้นไม้",
+  "file": "trees/golden-shower.glb",
+  "kb": 878
+ },
+ {
+  "id": "flame-tree",
+  "name": "หางนกยูงฝรั่ง",
+  "cat": "ต้นไม้",
+  "file": "trees/flame-tree.glb",
+  "kb": 956
+ },
+ {
+  "id": "tabebuia",
+  "name": "ชมพูพันธุ์ทิพย์",
+  "cat": "ต้นไม้",
+  "file": "trees/tabebuia.glb",
+  "kb": 885
+ },
+ {
+  "id": "bungur",
+  "name": "ตะแบก",
+  "cat": "ต้นไม้",
+  "file": "trees/bungur.glb",
+  "kb": 934
+ },
+ {
+  "id": "black-afara",
+  "name": "หูกระจง",
+  "cat": "ต้นไม้",
+  "file": "trees/black-afara.glb",
+  "kb": 953
+ },
+ {
+  "id": "sea-almond",
+  "name": "หูกวาง",
+  "cat": "ต้นไม้",
+  "file": "trees/sea-almond.glb",
+  "kb": 886
+ },
+ {
+  "id": "ashoka",
+  "name": "อโศกอินเดีย",
+  "cat": "ต้นไม้",
+  "file": "trees/ashoka.glb",
+  "kb": 902
+ },
+ {
+  "id": "bodhi",
+  "name": "โพธิ์",
+  "cat": "ต้นไม้",
+  "file": "trees/bodhi.glb",
+  "kb": 904
+ },
+ {
+  "id": "banyan",
+  "name": "ไทร",
+  "cat": "ต้นไม้",
+  "file": "trees/banyan.glb",
+  "kb": 994
+ },
+ {
+  "id": "coconut",
+  "name": "มะพร้าว",
+  "cat": "ต้นไม้",
+  "file": "trees/coconut.glb",
+  "kb": 830
+ },
+ {
+  "id": "royal-palm",
+  "name": "ปาล์มขวด",
+  "cat": "ต้นไม้",
+  "file": "trees/royal-palm.glb",
+  "kb": 823
+ },
+ {
+  "id": "foxtail-palm",
+  "name": "หมากหางกระรอก",
+  "cat": "ต้นไม้",
+  "file": "trees/foxtail-palm.glb",
+  "kb": 815
+ },
+ {
+  "id": "bamboo",
+  "name": "ไผ่",
+  "cat": "ต้นไม้",
+  "file": "trees/bamboo.glb",
+  "kb": 951
+ },
+ {
+  "id": "banana",
+  "name": "กล้วย",
+  "cat": "ต้นไม้",
+  "file": "trees/banana.glb",
+  "kb": 742
+ },
+ {
+  "id": "shrub-ixora",
+  "name": "พุ่มเข็ม",
+  "cat": "ต้นไม้",
+  "file": "trees/shrub-ixora.glb",
+  "kb": 893
+ },
+ {
+  "id": "hedge",
+  "name": "รั้วไม้ (ไทรเกาหลี)",
+  "cat": "ต้นไม้",
+  "file": "trees/hedge.glb",
+  "kb": 895
+ },
+ {
+  "id": "shophouse",
+  "name": "ตึกแถว 3–5 ชั้น",
+  "cat": "ตึก",
+  "file": "buildings/shophouse.glb",
+  "kb": 3130
+ },
+ {
+  "id": "apartment",
+  "name": "อพาร์ตเมนต์มีระเบียง",
+  "cat": "ตึก",
+  "file": "buildings/apartment.glb",
+  "kb": 3473
+ },
+ {
+  "id": "condo",
+  "name": "คอนโดสูง",
+  "cat": "ตึก",
+  "file": "buildings/condo.glb",
+  "kb": 4673
+ },
+ {
+  "id": "university",
+  "name": "อาคารเรียน ครีบกันแดดแนวนอน",
+  "cat": "ตึก",
+  "file": "buildings/university.glb",
+  "kb": 3049
+ },
+ {
+  "id": "office",
+  "name": "สำนักงานผนังกระจก",
+  "cat": "ตึก",
+  "file": "buildings/office.glb",
+  "kb": 3443
+ },
+ {
+  "id": "hall",
+  "name": "โรงยิมหลังคาลอน",
+  "cat": "ตึก",
+  "file": "buildings/hall.glb",
+  "kb": 2423
+ },
+ {
+  "id": "retail",
+  "name": "ห้างค้าส่งกล่องใหญ่",
+  "cat": "ตึก",
+  "file": "buildings/retail.glb",
+  "kb": 1677
+ },
+ {
+  "id": "house",
+  "name": "บ้านสองชั้นหลังคากระเบื้อง",
+  "cat": "ตึก",
+  "file": "buildings/house.glb",
+  "kb": 2292
+ },
+ {
+  "id": "column",
+  "name": "เสาคอนกรีต 3 ม.",
+  "cat": "โครงสร้าง",
+  "file": "structure/column.glb",
+  "kb": 4
+ },
+ {
+  "id": "beam",
+  "name": "คานคอนกรีต 4 ม.",
+  "cat": "โครงสร้าง",
+  "file": "structure/beam.glb",
+  "kb": 5
+ },
+ {
+  "id": "steel-frame",
+  "name": "โครงเหล็กตัวไอ",
+  "cat": "โครงสร้าง",
+  "file": "structure/steel-frame.glb",
+  "kb": 13
+ },
+ {
+  "id": "roof-truss",
+  "name": "โครงถักหลังคา 10 ม.",
+  "cat": "โครงสร้าง",
+  "file": "structure/roof-truss.glb",
+  "kb": 53
+ },
+ {
+  "id": "stair-flight",
+  "name": "บันไดคอนกรีตมีราว",
+  "cat": "โครงสร้าง",
+  "file": "structure/stair-flight.glb",
+  "kb": 64
+ },
+ {
+  "id": "slab-waffle",
+  "name": "พื้นตง 4×4 ม.",
+  "cat": "โครงสร้าง",
+  "file": "structure/slab-waffle.glb",
+  "kb": 20
+ },
+ {
+  "id": "stadium-seat",
+  "name": "เก้าอี้สนามกีฬา",
+  "cat": "ของในอาคาร",
+  "file": "interior/stadium-seat.glb",
+  "kb": 6
+ },
+ {
+  "id": "plastic-chair",
+  "name": "เก้าอี้พลาสติก",
+  "cat": "ของในอาคาร",
+  "file": "interior/plastic-chair.glb",
+  "kb": 14
+ },
+ {
+  "id": "desk",
+  "name": "โต๊ะทำงาน",
+  "cat": "ของในอาคาร",
+  "file": "interior/desk.glb",
+  "kb": 9
+ },
+ {
+  "id": "office-chair",
+  "name": "เก้าอี้สำนักงาน",
+  "cat": "ของในอาคาร",
+  "file": "interior/office-chair.glb",
+  "kb": 34
+ },
+ {
+  "id": "round-table",
+  "name": "โต๊ะกลม",
+  "cat": "ของในอาคาร",
+  "file": "interior/round-table.glb",
+  "kb": 19
+ },
+ {
+  "id": "sofa",
+  "name": "โซฟา",
+  "cat": "ของในอาคาร",
+  "file": "interior/sofa.glb",
+  "kb": 9
+ },
+ {
+  "id": "bed",
+  "name": "เตียงเดี่ยว",
+  "cat": "ของในอาคาร",
+  "file": "interior/bed.glb",
+  "kb": 7
+ },
+ {
+  "id": "door",
+  "name": "ประตูไม้พร้อมวงกบ",
+  "cat": "ของในอาคาร",
+  "file": "interior/door.glb",
+  "kb": 12
+ },
+ {
+  "id": "ceiling-fan",
+  "name": "พัดลมเพดาน",
+  "cat": "ของในอาคาร",
+  "file": "interior/ceiling-fan.glb",
+  "kb": 10
+ },
+ {
+  "id": "car-sedan",
+  "name": "รถเก๋ง",
+  "cat": "รถ",
+  "file": "vehicles/car-sedan.glb",
+  "kb": 57
+ },
+ {
+  "id": "car-taxi-yg",
+  "name": "แท็กซี่เขียวเหลือง",
+  "cat": "รถ",
+  "file": "vehicles/car-taxi-yg.glb",
+  "kb": 59
+ },
+ {
+  "id": "car-taxi-pink",
+  "name": "แท็กซี่ชมพู",
+  "cat": "รถ",
+  "file": "vehicles/car-taxi-pink.glb",
+  "kb": 59
+ },
+ {
+  "id": "car-pickup",
+  "name": "รถกระบะ",
+  "cat": "รถ",
+  "file": "vehicles/car-pickup.glb",
+  "kb": 59
+ },
+ {
+  "id": "car-van",
+  "name": "รถตู้",
+  "cat": "รถ",
+  "file": "vehicles/car-van.glb",
+  "kb": 57
+ },
+ {
+  "id": "bus",
+  "name": "รถเมล์",
+  "cat": "รถ",
+  "file": "vehicles/bus.glb",
+  "kb": 56
+ },
+ {
+  "id": "motorbike",
+  "name": "มอเตอร์ไซค์",
+  "cat": "รถ",
+  "file": "vehicles/motorbike.glb",
+  "kb": 35
+ },
+ {
+  "id": "lamp-post",
+  "name": "เสาไฟถนนกิ่งคู่",
+  "cat": "ไฟ",
+  "file": "lights/lamp-post.glb",
+  "kb": 17
+ },
+ {
+  "id": "flood-mast",
+  "name": "เสาไฟสูง 8 หัว",
+  "cat": "ไฟ",
+  "file": "lights/flood-mast.glb",
+  "kb": 34
+ },
+ {
+  "id": "garden-lamp",
+  "name": "เสาไฟสวนหัวกลม",
+  "cat": "ไฟ",
+  "file": "lights/garden-lamp.glb",
+  "kb": 15
+ },
+ {
+  "id": "power-pole",
+  "name": "เสาไฟฟ้าคอนกรีต",
+  "cat": "ไฟ",
+  "file": "lights/power-pole.glb",
+  "kb": 31
+ },
+ {
+  "id": "transformer",
+  "name": "หม้อแปลงบนเสา",
+  "cat": "ไฟ",
+  "file": "lights/transformer.glb",
+  "kb": 24
+ },
+ {
+  "id": "bench",
+  "name": "ม้านั่งคอนกรีต",
+  "cat": "ของริมทาง",
+  "file": "street/bench.glb",
+  "kb": 5
+ },
+ {
+  "id": "bench-wood",
+  "name": "ม้านั่งไม้มีพนัก",
+  "cat": "ของริมทาง",
+  "file": "street/bench-wood.glb",
+  "kb": 15
+ },
+ {
+  "id": "bin",
+  "name": "ถังขยะ",
+  "cat": "ของริมทาง",
+  "file": "street/bin.glb",
+  "kb": 5
+ },
+ {
+  "id": "cone",
+  "name": "กรวยจราจร",
+  "cat": "ของริมทาง",
+  "file": "street/cone.glb",
+  "kb": 13
+ },
+ {
+  "id": "barrier",
+  "name": "แผงกั้นเหล็กสีขาว",
+  "cat": "ของริมทาง",
+  "file": "street/barrier.glb",
+  "kb": 46
+ },
+ {
+  "id": "fence-panel",
+  "name": "รั้วเหล็กดำ 3 ม.",
+  "cat": "ของริมทาง",
+  "file": "street/fence-panel.glb",
+  "kb": 35
+ },
+ {
+  "id": "arch-gate",
+  "name": "ซุ้มประตูโค้งสีขาว",
+  "cat": "ของริมทาง",
+  "file": "street/arch-gate.glb",
+  "kb": 55
+ },
+ {
+  "id": "bollard",
+  "name": "เสากั้นรถ",
+  "cat": "ของริมทาง",
+  "file": "street/bollard.glb",
+  "kb": 10
+ },
+ {
+  "id": "planter",
+  "name": "กระถางคอนกรีต",
+  "cat": "ของริมทาง",
+  "file": "street/planter.glb",
+  "kb": 9
+ },
+ {
+  "id": "flag-th",
+  "name": "เสาธงชาติไทย",
+  "cat": "ธงและป้าย",
+  "file": "signs/flag-th.glb",
+  "kb": 11
+ },
+ {
+  "id": "flag-rim",
+  "name": "เสาธงขอบอัฒจันทร์",
+  "cat": "ธงและป้าย",
+  "file": "signs/flag-rim.glb",
+  "kb": 5
+ },
+ {
+  "id": "banner",
+  "name": "ธงญี่ปุ่นโฆษณา",
+  "cat": "ธงและป้าย",
+  "file": "signs/banner.glb",
+  "kb": 5
+ },
+ {
+  "id": "road-sign",
+  "name": "ป้ายจราจรสีน้ำเงิน",
+  "cat": "ธงและป้าย",
+  "file": "signs/road-sign.glb",
+  "kb": 8
+ },
+ {
+  "id": "food-stall",
+  "name": "รถเข็นขายของพร้อมร่ม",
+  "cat": "ของริมทาง",
+  "file": "street/food-stall.glb",
+  "kb": 20
+ },
+ {
+  "id": "ac-unit",
+  "name": "คอยล์ร้อนแอร์",
+  "cat": "ของบนตึก",
+  "file": "rooftop/ac-unit.glb",
+  "kb": 6
+ },
+ {
+  "id": "water-tank",
+  "name": "ถังน้ำสเตนเลส",
+  "cat": "ของบนตึก",
+  "file": "rooftop/water-tank.glb",
+  "kb": 20
+ },
+ {
+  "id": "dish",
+  "name": "จานดาวเทียม",
+  "cat": "ของบนตึก",
+  "file": "rooftop/dish.glb",
+  "kb": 7
+ },
+ {
+  "id": "roof-stair",
+  "name": "ห้องบันไดดาดฟ้า",
+  "cat": "ของบนตึก",
+  "file": "rooftop/roof-stair.glb",
+  "kb": 5
+ },
+ {
+  "id": "drain-grate",
+  "name": "ฝาท่อ",
+  "cat": "ของริมทาง",
+  "file": "street/drain-grate.glb",
+  "kb": 10
+ }
+]

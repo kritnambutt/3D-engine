@@ -1,0 +1,10 @@
+// มอเตอร์ไซค์จัดแสดงทั้งฮอลล์: วาดรวมทีละทรง คันใกล้ใช้รุ่นละเอียด คันไกลใช้รุ่นเบา
+// list = [{ t ทรง, u, v, z, a ทิศหน้ารถ (0 = ตะวันออก ทวนเข็ม), c, c2, met }] ในแกนของอาคาร
+import * as THREE from 'three';
+import { BIKES, bikeBags } from './bikes.js';
+import { pack, geometry, carMaterial, paintAttr, putPaint, GLASS } from './look.js';
+const memo = {}; const model = (t, lod) => memo[t + lod] ||= (() => { const { bones, skin } = bikeBags(t, lod); return pack([bones, skin], { skip: GLASS }); })();
+export class Bikes { constructor(list, { near = 9 } = {}) { this.group = new THREE.Group(); this.group.name = 'bikes'; this.t = 0; this.sets = []; const by = {}, o = new THREE.Object3D(); for (const q of list) if (BIKES[q.t]) (by[q.t] ||= []).push(q);
+    for (const [t, L] of Object.entries(by)) { const s = { L: L.map(q => { o.position.set(q.u, q.z, -q.v); o.rotation.set(0, q.a + Math.PI / 2, 0); o.updateMatrix(); return { q, m: o.matrix.clone(), p: o.position.clone(), d: 0 }; }), im: [] }; for (const lod of [0, 1]) { const n = lod ? L.length : Math.min(near, L.length), g = geometry(model(t, lod)), a = paintAttr(L.slice(0, n), n); g.setAttribute('iA', a.A); g.setAttribute('iB', a.B); const im = new THREE.InstancedMesh(g, carMaterial(), n); im.name = 'bike-' + t; im.frustumCulled = false; im.count = 0; s.im.push(im); this.group.add(im); } s.cap = Math.min(near, L.length); this.sets.push(s); } this.near = near; }
+  update(eye, dt) { this.t -= dt; if (this.t > 0) return; this.t = .3; for (const s of this.sets) { for (const b of s.L) b.d = b.p.distanceTo(eye); s.L.sort((a, b) => a.d - b.d); const n = [0, 0]; for (const b of s.L) { const l = n[0] < s.cap && b.d < 13 ? 0 : 1, im = s.im[l], i = n[l]++; im.setMatrixAt(i, b.m); putPaint(im.geometry.attributes.iA.array, im.geometry.attributes.iB.array, i, b.q); } s.im.forEach((im, l) => { im.count = n[l]; im.visible = n[l] > 0; im.instanceMatrix.needsUpdate = im.geometry.attributes.iA.needsUpdate = im.geometry.attributes.iB.needsUpdate = true; }); } }
+  dispose() { for (const s of this.sets) for (const im of s.im) { im.geometry.dispose(); im.dispose(); } this.group.removeFromParent(); } }
