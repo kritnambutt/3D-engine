@@ -39,7 +39,8 @@ export function shape(m) { const d = design(m), { H, zF, zR, za, hw, rw, gc } = 
   // ห้องโดยสาร: กระจกหน้า หลังคา กระจกหลัง
   const pk = mix(zH, zQ, d.pk), yB = d.type === 'sedan' || d.type === 'fast' || d.type === 'race' ? d.ty : min(d.br, d.ty), fall = min(d.ry * 1.6 + (d.type === 'fast' || d.type === 'coupe' ? .1 : .02), .4 * (yE - yB) / (zQ - zB)); const roof = curve([[zH, yH], [pk, H], [mix(pk, zQ, .55), H - d.ry * .3], [zQ, yE], [zQ - .5, yE - fall]]);
   const wm = (d.yC + yH) / 2, ws0 = curve([[d.yC, zC], [wm, (zC + zH) / 2 + .016], [yH, zH]]), ws = y => y < d.yC ? zC + (d.yC - y) * .15 : ws0(y), wT = abs((zC - zH) / (yH - d.yC)), wn = 1 / hypot(1, wT);
-  const bs0 = curve([[yB, zB], [(yB + yE) / 2, (zB + zQ) / 2 - (d.bb ?? .02)], [yE, zQ]]), bs = y => y < yB ? zB + (yB - y) * .12 : bs0(y), bT = abs((zQ - zB) / (yE - yB)), bn = 1 / hypot(1, bT);
+  const bs0 = curve([[yB, zB], [(yB + yE) / 2, (zB + zQ) / 2 - (d.bb ?? .02)], [yE, zQ]]), bk = (bs0(yB + .002) - zB) / .002, bs = y => { if (y >= yB) return bs0(y); const t = yB - y, e = .04 * (1 - exp(-t / .04)); return zB - bk * e + .12 * (t - e); }, // ใต้ฐานกระจกหลังหักโค้งต่อเนื่อง ไม่มีสัน
+    bT = abs((zQ - zB) / (yE - yB)), bn = 1 / hypot(1, bT);
   const belt = curve([[zC, d.bf], [0, mix(d.bf, d.br, .4)], [zQ, d.br]]);
   const bowF = x => d.bow * (abs(x) / hw) ** 2.3, bowR = x => (d.bowR ?? d.bow * .55) * (abs(x) / hw) ** 2.4, wb = d.wbow ?? .16;
   const base = hw - d.fl, ycr = d.crease ?? .72, taper = z => { const f = max(0, z - za * .55) / (zF - za * .55), r = max(0, -z + zR * .42) / (-zR * .58 + 1e-6); return (d.tf ?? .05) * f * f + (d.tr ?? .045) * r * r; };
@@ -53,7 +54,9 @@ export function shape(m) { const d = design(m), { H, zF, zR, za, hw, rw, gc } = 
   const low = (x, y, z) => { const e = .004, s = (top(z + e) - top(z - e)) / (2 * e), fT = (y - top(z) - hump(x, z) + (d.hc ?? .035) * (x / hw) ** 2) / sqrt(1 + s * s), fS = abs(x) - side(z, y), fF = z - nose(y) + bowF(x), fR = -z + rear(y) + bowR(x), fB = gc - y;
     const zone = step(zC - .3, zC + .35, z), k = mix(rsk * .55, rsk, zone); let f = smax(fT, fS, k); f = smax(f, fF, rnk * mix(d.lip ?? .3, 1, step(.25, .8, abs(x) / hw))); f = smax(f, fR, (d.rr ?? .16) * 1.75); return smax(f, fB, .06); };
   const cab = (x, y, z) => { const e = .004, s = (roof(z + e) - roof(z - e)) / (2 * e), fT = (y - roof(z) + crown * (x / .6) ** 2) / sqrt(1 + s * s), bz = belt(z), fS = (abs(x) - (y < bz ? glassW(z, bz) - (bz - y) * .35 : glassW(z, y))) * .97, fW = (z - ws(y) + wb * x * x) * wn, fB = (-z + bs(y) + (d.bbow ?? .1) * x * x) * bn; let f = smax(fT, fS, rg); f = smax(f, fW, d.type === 'box' ? .07 : .12); f = smax(f, fB, tl); return smax(f, d.yC * .7 - y, .02); };
-  const ku = d.ku ?? .06, f = d.type === 'race' ? (x, y, z) => smin(low(x, y, z), cab(x, y, z), .16) : (x, y, z) => smin(low(x, y, z), cab(x, y, z), ku);
-  return { d, f, top, nose, rear, roof, ws, bs, belt, side, glassW, bowF, bowR, zC, zH, zQ, zB, yH, yE, yB, wb, yS, ycr };
+  const ku = d.ku ?? .06, kz = pick ? -99 : zB + .4, // ใต้กระจกหลังเกลี่ยกว้างกว่าด้านอื่น ฝาท้ายจริงเป็นแผ่นเดียวต่อเนื่อง
+    f = d.type === 'race' ? (x, y, z) => smin(low(x, y, z), cab(x, y, z), .16) : (x, y, z) => smin(low(x, y, z), cab(x, y, z), z < kz ? ku + .12 * step(kz, zB - .02, z) : ku);
+  const seam = d.type === 'race' ? null : (x, y, z) => low(x, y, z) - cab(x, y, z); // 0 = ร่องที่ห้องโดยสารต่อกับตัวถัง
+  return { d, f, seam, top, nose, rear, roof, ws, bs, belt, side, glassW, bowF, bowR, zC, zH, zQ, zB, yH, yE, yB, wb, yS, ycr };
 }
 export function grad(f, x, y, z, o) { const e = .0035, a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = hypot(a, b, c) || 1; o[0] = a / l; o[1] = b / l; o[2] = c / l; return o; }

@@ -1,9 +1,10 @@
 {
   "name": "3d-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Shared 3D assets, materials, vehicles and lighting for Three.js maps and games",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.30.1",
   "exports": {
     "./bundle": "./tools/bundle.mjs",
     "./textures/*": "./textures/*",
@@ -11,7 +12,9 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
-    "check": "node tools/check-doors.mjs",
+    "check": "node tools/check-doors.mjs && node tools/check-cabin.mjs",
+    "check:doors": "node tools/check-doors.mjs",
+    "check:cabin": "node tools/check-cabin.mjs",
     "export:cars": "node tools/export-cars.mjs",
     "export:assets": "node tools/assets.mjs"
   },

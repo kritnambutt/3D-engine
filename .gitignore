@@ -3,7 +3,7 @@ node_modules/
 .transfer/
 .claude/
 
-# rebuild with: npm run build
+# rebuild with: pnpm run build
 dist/
-# rebuild with: npm run export:cars / export:assets
+# rebuild with: pnpm run export:cars / export:assets
 export/**/*.glb

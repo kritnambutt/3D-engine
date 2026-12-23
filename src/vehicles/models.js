@@ -202,7 +202,7 @@ add('mg-im5', 'MG', 'IM5', 'fast', 4924, 1960, 1474, 2950, 'eva', 'aero', f('ev'
 add('mg-im6', 'MG', 'IM6', 'coupe', 4904, 1988, 1669, 2950, 'eva', 'aero', f('ev', { y: .88, h0: .014, h1: .034 }), f('bar'), 's', { t: { flush: 1 } });
 add('mg-4u', 'MG', 'MG4 Urban', 'hatch', 4395, 1842, 1551, 2750, 'evf', 'aero', f('ev', { y: .84, li: .54, h0: .03, h1: .04 }), f('bar', { h1: .036 }), 's', { o: { yN: .86, yC: 1.0 } });
 add('mg-s5', 'MG', 'S5 EV', 'suv', 4476, 1849, 1621, 2730, 'evr', 'five', f('ev', { y: .86, h0: .024, h1: .036 }), f('bar'), 's', {});
-add('mg-cyberster', 'MG', 'Cyberster', 'fast', 4535, 1913, 1329, 2690, 'eva', 'ten', f('ev', { y: .8, li: .62, h0: .03, h1: .036, it: .4 }), f('bar', { h1: .03 }), 's', { roof2: 1, o: { doors: 2, cb: .8, wl: .72, rq: 1.5, ry: .08, tb: .7, ty: .9, tail: .88, yN: .66, yC: .86, bf: .86, br: .92, fl: .05, rs: .16, tum: .42, sky: 0 } });
+add('mg-cyberster', 'MG', 'Cyberster', 'fast', 4535, 1913, 1329, 2690, 'eva', 'ten', f('ev', { y: .8, li: .62, h0: .03, h1: .036, it: .4 }), f('bar', { h1: .03 }), 's', { seats: 2, roof2: 1, o: { doors: 2, cb: .8, wl: .72, rq: 1.5, ry: .08, tb: .7, ty: .9, tail: .88, yN: .66, yC: .86, bf: .86, br: .92, fl: .05, rs: .16, tum: .42, sky: 0 } });
 add('mg-cyberx', 'MG', 'Cyber X', 'box', 4300, 1900, 1680, 2700, 'eva', 'turbine', f('split', { y: .9, bar: 1, a: .66, b: .92, c: .6, d: .76 }), f('bar', { h1: .03 }), 'e', { t: { flush: 1 }, o: { gc: .2 } });
 add('mg-07', 'MG', 'MG07', 'fast', 4884, 1889, 1447, 2778, 'evr', 'aero', f('ev', { y: .88, bar: 1 }), f('bar'), 's', { t: { flush: 1 } });
 const OM = { y: .92, li: .5, h0: .012, h1: .018, g0: .2, g1: .84, w0: .62, w1: .56, bars: { n: 15, dir: 'x' } };

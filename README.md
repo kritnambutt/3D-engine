@@ -25,12 +25,14 @@ Every part is made of layers, like a body: `structure` (bones), `skin` (surface)
 
 ## See everything
 
-You need Node.js 20 or later.
+You need Node.js 20 or later and [pnpm](https://pnpm.io/installation). If you don't have pnpm, run `npm install -g pnpm` once.
 
 ```
-npm install
-npm run build
+pnpm install
+pnpm run build
 ```
+
+The pnpm version is pinned in `package.json`, and pnpm switches to it by itself.
 
 Then double-click `dist/index.html`. The page shows every part. You can turn it, hide its layers, open a car, and save it as GLB. The page is in Thai.
 
@@ -44,16 +46,16 @@ hobby/
   3D-map/      or a game
 ```
 
-Add the engine to the project's `package.json`, then run `npm install` in both folders:
+Add the engine to the project's `package.json`, then run `pnpm install` in both folders:
 
 ```json
 "dependencies": {
-  "3d-engine": "file:../3D-engine",
+  "3d-engine": "link:../3D-engine",
   "three": "^0.180.0"
 }
 ```
 
-`file:` links to the folder, so a change in the engine shows up at the project's next build. Nothing has to be published.
+`link:` points at the folder itself, so a change in the engine shows up at the project's next build. Nothing has to be published. Do not use `file:`, because pnpm copies the folder and later changes are missed.
 
 Import by path. `3d-engine/…` points at `src/…`:
 
@@ -93,10 +95,10 @@ Outside JavaScript, use the GLB files instead of the code.
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Builds the library page, `dist/index.html` |
-| `npm run check` | Checks that nothing blocks the door openings of any car |
-| `npm run export:cars` | Saves sample cars to `export/vehicles/`. Add `-- all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 202 cars |
-| `npm run export:assets` | Saves every other part to `export/assets/`. Run `npm run build` first |
+| `pnpm run build` | Builds the library page, `dist/index.html` |
+| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. Takes about 2 minutes |
+| `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 202 cars |
+| `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
 
 The two export commands need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.

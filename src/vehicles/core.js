@@ -2,6 +2,7 @@
 import { MODELS } from './models.js';
 import { dress } from './dress.js';
 import { chassis } from './chassis.js';
+import { cabinLow } from './cabin.js';
 import { wheel, brake, caliper, link } from './parts.js';
 import { Bag } from './bag.js';
 import { pack, GLASS } from './pack.js';
@@ -10,12 +11,13 @@ const FLIP = [[-1, 0, 0], [0, 1, 0], [0, 0, -1]];
 export function carMesh(id, lod = 0) { const m = MODELS[id], R = dress(m, lod), { d } = R.S, tw = d.tw || (m.type === 'kei' ? .165 : d.W > 1.9 ? .255 : m.type === 'pickup' || m.type === 'box' ? .265 : .225), hx = (d.W - tw - .045) / 2, W = new Bag(), rr = d.rw - .108;
   const one = q => { wheel(q, { rw: d.rw, tw, style: m.wheel || 'split', dark: m.dark }, lod); if (!lod) { brake(q, rr); caliper(q, rr); } };
   for (const z of [d.za, -d.za]) for (const s of [1, -1]) W.at([s * hx, d.rw, z], one, ...(s < 0 ? FLIP : [])); if (R.spare && lod < 2) W.at(R.spare.p, one, [0, 0, -1], [0, 1, 0], [1, 0, 0]);
-  const L = [...Object.values(R.bags), W]; if (!lod) { const N = chassis(m).nodes, S = N.SteeringWheel, w = new Bag(), t = -(S.tilt || 0); for (const [k, g] of Object.entries(S.bag.m)) w.put(k, g, (p, n) => { const r = v => [v[0], v[1] * Math.cos(t) - v[2] * Math.sin(t), v[1] * Math.sin(t) + v[2] * Math.cos(t)], a = r(p); return [[a[0] + S.p[0], a[1] + S.p[1], a[2] + S.p[2]], r(n)]; }); L.push(N.Cabin.bag, w); }
-  const solid = pack(L, lod ? {} : { skip: GLASS }), glass = lod ? null : pack(L, { only: GLASS }); return { solid, glass, plates: R.plates, box: [d.hw, d.H, d.zF, d.zR] }; }
+  const L = [...Object.values(R.bags), W]; if (!lod) { const N = chassis(m).nodes, S = N.SteeringWheel, w = new Bag(), t = S.tilt || 0; for (const [k, g] of Object.entries(S.bag.m)) w.put(k, g, (p, n) => { const r = v => [v[0], v[1] * Math.cos(t) - v[2] * Math.sin(t), v[1] * Math.sin(t) + v[2] * Math.cos(t)], a = r(p); return [[a[0] + S.p[0], a[1] + S.p[1], a[2] + S.p[2]], r(n)]; }); L.push(N.Cabin.bag, w); }
+  if (lod === 1 && m.type !== 'race') L.push(cabinLow(R.S, R.Z, m)); const clear = lod < 2 && m.type !== 'race' || !lod;
+  const solid = pack(L, clear ? { skip: GLASS } : {}), glass = clear ? pack(L, { only: GLASS }) : null; return { solid, glass, plates: R.plates, box: [d.hw, d.H, d.zF, d.zR] }; }
 // โครงรถเปล่าไม่มีผิว (โชว์ในบูธ): กระดูกทุกชิ้นที่ท่าจอดปกติ  lod 0 = ครบทุกชิ้น, 1 = ไม่มีก้านต่อเล็กและห้องโดยสาร, 2 = เฟรม แบต ล้อ
 export function bareMesh(id, lod = 0) { const m = MODELS[id], C = chassis(m), { d } = C.S, W = new Bag(), at = {}; const pos = n => { if (!n) return [0, 0, 0]; if (at[n]) return at[n]; const v = C.nodes[n], q = pos(v.parent); return at[n] = v.p.map((x, i) => x + q[i]); };
   const mix = (bag, f) => { for (const [k, g] of Object.entries(bag.m)) W.put(k, g, f); }, LOW = /Cage|Frame|Battery|Subframe|Floor|Axle/;
-  for (const [n, v] of Object.entries(C.nodes)) { if (!v.bag.tris() || lod && /Cabin|Steering/.test(n) || lod > 1 && !LOW.test(n)) continue; const o = pos(n), t = -(v.tilt || 0), c = Math.cos(t), s = Math.sin(t), r = a => t ? [a[0], a[1] * c - a[2] * s, a[1] * s + a[2] * c] : a; mix(v.bag, (p, q) => { const a = r(p); return [[a[0] + o[0], a[1] + o[1], a[2] + o[2]], r(q)]; }); }
+  for (const [n, v] of Object.entries(C.nodes)) { if (!v.bag.tris() || lod && /Cabin|Steering/.test(n) || lod > 1 && !LOW.test(n)) continue; const o = pos(n), t = v.tilt || 0, c = Math.cos(t), s = Math.sin(t), r = a => t ? [a[0], a[1] * c - a[2] * s, a[1] * s + a[2] * c] : a; mix(v.bag, (p, q) => { const a = r(p); return [[a[0] + o[0], a[1] + o[1], a[2] + o[2]], r(q)]; }); }
   for (const c of C.corners) W.at(pos('Wheel' + c.id), q => wheel(q, { rw: d.rw, tw: C.pf.tw, style: m.wheel || 'split', dark: m.dark }, lod), ...(c.s < 0 ? FLIP : []));
   if (lod < 2) for (const k of C.links) { const a = pos(k.a[0]).map((x, i) => x + k.a[1][i]), b = pos(k.b[0]).map((x, i) => x + k.b[1][i]); if (k.kind === 'leaf') { const P = []; for (let i = 0; i <= 14; i++) { const t = i / 7 - 1; P.push([a[0], a[1] + .13 * t * t * (k.len / .62) ** 2, a[2] + t * k.len]); } W.pipe('frame', P, .0045, 6, false, .034); continue; }
     let D = b.map((x, i) => x - a[i]), L = Math.hypot(...D); if (L < .01) continue; D = D.map(x => x / L); if (k.kind === 'damper') { W.tube('damperB', a, a.map((x, i) => x + D[i] * .27), .027, .027, 14); W.tube('damper', a, b, .0105, .0105, 8); continue; }
