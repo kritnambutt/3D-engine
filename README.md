@@ -123,7 +123,7 @@ The engine never imports from a project. How to add parts is described in `docs/
 ## Accuracy
 
 - Car length, width, height, and wheelbase come from published figures for 177 models. The other 25 are estimates, marked `estimate` in `vehicles.json`.
-- Body shapes are modelled by hand to resemble each car. They are not manufacturer CAD and carry no logos. Most cars share a base shape for their type. Eleven Toyota models (`src/vehicles/detail/`) follow points measured from press photos and walk-around videos: about 5–15 mm off on average at the measured points, 2–4 cm at the worst ones (the Fortuner and GR Yaris have no final check yet). Lamps, creases and small parts are simplified. The Alphard interior (`src/vehicles/lounge.js`) is matched by eye; the others use the generic cabin. Motorcycles are generic shapes.
+- Body shapes are modelled by hand to resemble each car. They are not manufacturer CAD and carry no logos. Most cars share a base shape for their type. Eleven Toyota models (`src/vehicles/detail/`) follow points measured from press photos and walk-around videos: about 5–15 mm off on average at the measured points, 2–4 cm at the worst ones (the Fortuner and GR Yaris have no final check yet). Four Tesla models now have photo-referenced, model-specific exterior geometry, lighting and wheels; their accuracy is provisional and several photo comparisons exceed the Toyota tolerances. Lamps, creases and small parts are simplified. The Alphard interior (`src/vehicles/lounge.js`) is matched by eye; other cabins are generic with Tesla-specific layout/control overrides. Motorcycles are generic shapes.
 - Physics values are estimates by vehicle type.
 
 ## Credits
