@@ -72,8 +72,10 @@ For uneven ground, pass a function `(x, z) => height` as the third value.
 - **Start again:** `drive.reset({ x, z, yaw, v })`.
 - **Driver's view:** `rig.C.eye` is where the driver's eyes are in that model, as `[x, y, z]` inside the body. Multiply it by `rig.body.matrixWorld` to place the camera. Use a `near` of about 0.04 and hide the body frame tubes with `rig.show({ cage: false })`.
 - **Brake lamps:** set `BRAKE.value` from `3d-engine/vehicles/look.js` between 0 and 1. One value covers the whole scene.
-- **Driver aids:** `drive.aids.abs`, `drive.aids.tc` (traction control) and `drive.aids.steer` (steering help) are on. Set one to `false` at any time.
-- **Drift:** tap the handbrake in a corner for less than 0.7 seconds, then stay on the throttle. The front wheels countersteer for you. Hold the handbrake longer to spin the car around.
+- **Driver aids:** `drive.aids.abs`, `drive.aids.tc` (traction control), `drive.aids.esc` (stability control) and `drive.aids.steer` (steering help) are on. Set one to `false` at any time. When the tail starts to step out, stability control cuts the throttle, brakes one front wheel and unwinds the steering. `s.esc` shows how hard it is working, from 0 to 1.
+- **Steering:** send full `steer` straight away. The wheel takes about 0.7 seconds to reach it and 0.35 seconds to come back. The faster the car goes, the less the front wheels turn: about 6 to 9 degrees at 60 km/h. `s.turn` is the steering wheel's position, from -1 to 1.
+- **Braking:** the brake always beats the throttle. After the car stops, keep `throttle` below 0 for another 0.4 seconds to reverse, at up to about 20 km/h.
+- **Drift:** pulled in a straight line, the handbrake only slows the car. To slide, hold the steering past half (about 0.4 seconds), pull the handbrake for less than 0.7 seconds, then stay on the throttle. The front wheels countersteer for you. Hold the handbrake longer to spin the car around. Most rear-wheel drive cars hold a slide. The others straighten up after 1 to 1.5 seconds.
 - **Same input, same result:** time moves in steps of 4 milliseconds, whatever the screen's frame rate.
 - **Limits:** cars can't roll over or hit things, brakes don't fade and tyres don't wear.
 

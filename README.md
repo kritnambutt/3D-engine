@@ -98,8 +98,8 @@ Outside JavaScript, use the GLB files instead of the code.
 | Command | What it does |
 |---|---|
 | `pnpm run build` | Builds the library page, `dist/index.html`, and the test drive page, `dist/test-drive.html` |
-| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. Then runs `check:drive`. Takes about 2 minutes |
-| `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Takes a few seconds |
+| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view. Then runs `check:drive`. Takes about 2 minutes |
+| `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 202 cars with key presses: none may slide unless the handbrake is pulled. Takes a few seconds |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 202 cars |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
