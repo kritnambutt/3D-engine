@@ -3,7 +3,7 @@ title: Car detail files
 description: How a model is matched to the real car.
 ---
 
-Most models share a base shape for their type. Eleven Toyota models go further: each has a file in `src/vehicles/detail/` with points measured from photos and videos of the real car.
+Most models share a base shape for their type. Eleven Toyota and seven Mercedes-Benz models go further: each has a file in `src/vehicles/detail/` with points measured from photos or videos of the real car.
 
 :::note
 This page is a summary. The full reference, with every value and its normal range, is in Thai: [car detail reference](/th/car-detail/).
@@ -20,6 +20,7 @@ The file is named after the model id, is listed in `detail/index.js`, and overri
 | `dressUp` | Raised pieces, such as light strips, mirrors, handles and spoilers |
 | `wheel` | The wheel design: spokes, plates and hub |
 | `trim`, `face`, `back` | Ready-made parts to use, change or leave out |
+| `exhaust`, `pipes` | `exhaust: 0` hides the ready-made tailpipes. Add `pipes: 1` or `2` so the driving figures still count them |
 
 You model the left half (`x ≥ 0`), and it is mirrored to the right. Heights are from the ground, and `z = 0` is midway between the axles.
 
@@ -39,4 +40,6 @@ You model the left half (`x ≥ 0`), and it is mirrored to the right. Heights ar
 | SUV | `toyota-fortuner.js` |
 | Sedan | `toyota-ativ.js` |
 | Three-door hatchback | `toyota-gr.js` |
+| Two-door coupé | `mb-gt.js` |
+| Boxy off-roader | `mb-g.js` |
 | MPV | `toyota-innova.js` |

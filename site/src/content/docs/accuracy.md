@@ -5,7 +5,7 @@ description: What is measured, what is published and what is a guess.
 
 ## Car sizes
 
-Length, width, height and wheelbase come from published figures for 177 models. The other 25 are estimates, marked `estimate` in `vehicles.json`.
+Length, width, height and wheelbase come from published figures for 181 models. The other 21 are estimates, marked `estimate` in `vehicles.json`.
 
 ## Car shapes
 
@@ -13,6 +13,7 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 
 - **Most cars** share a base shape for their type.
 - **Eleven Toyota models** follow points measured from press photos and walk-around videos. At those points they are about 5–15 mm off on average, and 2–4 cm at the worst ones. The Fortuner and GR Yaris have no final check yet.
+- **Seven Mercedes-Benz models** (GLC, electric GLC, CLA, GLE, C-Class, G-Class and AMG GT) follow points measured from press photos. Their outlines are about 7–12 mm off on average, and up to about 5 cm at the worst lower bumper corners. Two sizes cover one version only: the C-Class is the longer C 350 e, and the G-Class width includes the wheel flares.
 - **Lamps, creases and small parts** are simplified.
 - **Cabins** are generic, except the Alphard's, which is matched by eye.
 - **Motorcycles** are generic shapes, not real models.
