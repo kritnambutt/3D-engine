@@ -1,6 +1,6 @@
 {
   "name": "3d-engine",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shared 3D assets, materials, vehicles and lighting for Three.js maps and games",
   "private": true,
   "type": "module",

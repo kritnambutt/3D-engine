@@ -115,11 +115,11 @@ The engine never imports from a project. How to add parts is described in `docs/
 ## Accuracy
 
 - Car length, width, height, and wheelbase come from published figures for 177 models. The other 25 are estimates, marked `estimate` in `vehicles.json`.
-- Body shapes are modelled by hand to resemble each car. They are not manufacturer CAD and carry no logos. Motorcycles are generic shapes.
+- Body shapes are modelled by hand to resemble each car. They are not manufacturer CAD and carry no logos. Most cars share a base shape for their type. The Toyota Alphard (`src/vehicles/measured.js`) follows lines measured from side photos, to about ±3%. Its front, rear, and interior are matched by eye. Motorcycles are generic shapes.
 - Physics values are estimates by vehicle type.
 
 ## Credits
 
 - **Surface textures**: [Meshy free texture library](https://www.meshy.ai/textures), sourced from ambientCG and others, CC0 1.0
 - **Vehicle structure and field names**: based on [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (code under MIT-0). All geometry here is our own
-- **Car dimensions**: Wikipedia articles of each model
+- **Car dimensions**: Wikipedia articles of each model; Toyota Alphard from [ZigWheels Thailand](https://zigwheels.co.th/en/new-cars/toyota/alphard/2-5-hev)
