@@ -1,6 +1,7 @@
 // รถทุกรุ่นที่จัดแสดง: ขนาดจริงเป็นมิลลิเมตร ชนิดตัวถัง ระบบขับเคลื่อน และหน้าตาเด่นของรุ่น
 // b: 's' = ขนาดจากแหล่งข้อมูล (Wikipedia infobox อ่าน ธ.ค. 2026)  'e' = ประมาณจากรุ่นใกล้เคียงหรือจากภาพ  รูปทรงทุกคันปั้นเองให้ใกล้ของจริง ไม่ใช่ไฟล์จากค่ายรถ
 import { design, mix } from './shape.js';
+import { DETAIL } from './detail/index.js';
 // ---------- หน้ารถ: ฟังก์ชันรับสัดส่วนของรุ่น (n = ความสูง 0 ใต้ท้อง ถึง 1 ขอบฝากระโปรง, w = สัดส่วนครึ่งกว้าง) ----------
 const L = (n, w, ly, li, lo, h0, h1, lt = .02, o = {}) => ({ ly: n(ly), li: w * li, lo: w * lo, h0, h1, lt, ...o });
 const FACE = {
@@ -74,7 +75,7 @@ add('toyota-fj', 'Toyota', 'Land Cruiser FJ', 'box', 4610, 1855, 1960, 2580, '4x
 add('toyota-bz4x', 'Toyota', 'bZ4X', 'coupe', 4690, 1860, 1650, 2850, 'eva', 'aero', f('ev', { y: .88, li: .44, h0: .016, h1: .032 }), f('bar'), 's', { o: { clad: .09, rq: .75 } });
 add('toyota-ycross', 'Toyota', 'Yaris Cross', 'suv', 4310, 1770, 1615, 2620, 'fwd', 'five', f('grille', { y: .88, g0: .34, g1: .74, w0: .56, w1: .5 }), f('pair', { li: .5, h0: .024, h1: .036 }), 's', { hev: 1, t: SUV });
 add('toyota-ativ', 'Toyota', 'Yaris Ativ', 'sedan', 4425, 1740, 1480, 2620, 'fwd', 'ten', f('grille', { y: .86, g0: .2, g1: .66, w0: .62, w1: .5 }), f('pair', { li: .48, h0: .026, h1: .036 }), 's', {});
-add('toyota-alphard', 'Toyota', 'Alphard', 'mpv', 5005, 1850, 1945, 3000, 'fwd', 'multi', f('grille', { y: .8, li: .66, g0: .16, g1: .94, w0: .62, w1: .6, r: .06, bars: { n: 13, dir: 'h', k: 'chrome', w: .009 }, frame: 'chrome' }), f('tall', { h: .12, li: .7 }), 's', { hev: 1, rows: 3, t: { chromeTop: 1 } });
+add('toyota-alphard', 'Toyota', 'Alphard', 'mpv', 5010, 1850, 1950, 3000, 'fwd', 'multi', f('grille', { y: .8, li: .66, g0: .16, g1: .94, w0: .62, w1: .6, r: .06, bars: { n: 13, dir: 'h', k: 'chrome', w: .009 }, frame: 'chrome' }), f('tall', { h: .12, li: .7 }), 's', { hev: 1, rows: 3, t: { chromeTop: 1 } });
 add('toyota-innova', 'Toyota', 'Innova Zenix', 'mpv', 4755, 1850, 1795, 2850, 'fwd', 'ten', f('grille', { y: .86, g0: .34, g1: .84, frame: 'chrome' }), f('pair', { li: .5, h0: .03, h1: .04 }), 's', { hev: 1, rows: 3, o: { cb: .26, yN: .98, yC: 1.12, rw: .355 }, t: SUV });
 add('toyota-ccross', 'Toyota', 'Corolla Cross', 'suv', 4490, 1825, 1620, 2640, 'fwd', 'split', f('grille', { y: .88, g0: .3, g1: .8 }), f('pair', { li: .48, h0: .026, h1: .038 }), 's', { hev: 1, t: SUV });
 add('toyota-gr', 'Toyota', 'GR Yaris', 'hatch', 3995, 1805, 1455, 2560, 'awd', 'ten', f('grille', { y: .84, g0: .14, g1: .6, w0: .66, w1: .52, bars: { n: 9, dir: 'x' } }), f('bar'), 's', { exhaust: 2, o: { doors: 2, fl: .06 } });
@@ -245,6 +246,6 @@ add('zeekr-9x', 'Zeekr', '9X', 'suv', 5239, 2029, 1819, 3169, 'awd', 'multi', f(
 FACE.panel = (n, w, p) => ({ lamp: L(n, w, .88, .6, 1.06, .02, .03, .01), panel: [w * .96, n(.78), n(.93), .03], intake: { y0: n(.1), y1: n(.3), w0: w * .56, w1: w * .66, r: .04 }, bar: [['drl', 0, n(.86), w * .62, n(.86), .01]], cubes: 3, badgeY: n(.7) });
 // ---------- แปลงเป็นข้อมูลที่ตัวสร้างใช้ (เมตร) ----------
 const NAME = { rows: 1, exhaust: 1, hev: 1, cyl: 1, dark: 1, roof2: 1, stripe: 1 };
-export const MODELS = Object.fromEntries(R.map(([id, brand, name, type, Lm, W, H, WB, drv, wheel, face, back, b, x]) => { const m = { id, brand, name, type, L: Lm / 1000, W: W / 1000, H: H / 1000, WB: WB / 1000, drv, wheel, b, o: x.o, trim: x.t }; for (const k in x) if (NAME[k]) m[k] = x[k]; const d = design(m), n = t => mix(d.gc, d.yN, t), nt = t => mix(d.gc, d.tail, t); m.face = FACE[face.k](n, d.hw, face.o); m.back = BACK[back.k](nt, d.hw, back.o); return [id, m]; }));
+export const MODELS = Object.fromEntries(R.map(([id, brand, name, type, Lm, W, H, WB, drv, wheel, face, back, b, x]) => { const m = { id, brand, name, type, L: Lm / 1000, W: W / 1000, H: H / 1000, WB: WB / 1000, drv, wheel, b, o: x.o, trim: x.t }; for (const k in x) if (NAME[k]) m[k] = x[k]; const D = DETAIL[id]; if (D) Object.assign(m, D); /* รุ่นที่วัดละเอียดแล้ว ใช้ค่าจาก detail/<รหัส>.js */ const d = design(m), n = t => mix(d.gc, d.yN, t), nt = t => mix(d.gc, d.tail, t); m.face = D?.face || FACE[face.k](n, d.hw, face.o); m.back = D?.back || BACK[back.k](nt, d.hw, back.o); return [id, m]; }));
 export const TYPE_TH = { sedan: 'เก๋ง', fast: 'ฟาสต์แบ็ก', hatch: 'แฮตช์แบ็ก', suv: 'เอสยูวี', coupe: 'เอสยูวีทรงคูเป้', mpv: 'เอ็มพีวี', van: 'รถตู้', kei: 'รถไฟฟ้าขนาดเล็ก', box: 'ออฟโรดทรงเหลี่ยม', pickup: 'กระบะ', race: 'รถแข่ง' };
 export const DRV_TH = { fwd: 'ขับหน้า', rwd: 'ขับหลัง', awd: 'ขับสี่ล้อ', '4x4': 'ขับสี่ล้อ เฟรมบันได', evf: 'ไฟฟ้า มอเตอร์หน้า', evr: 'ไฟฟ้า มอเตอร์หลัง', eva: 'ไฟฟ้า สองมอเตอร์' };

@@ -1,11 +1,12 @@
 // วัสดุของรถทุกชิ้น: [สี, ความด้าน, ความเป็นโลหะ, เรืองแสง, เคลือบใส]  ไฟล์นี้เป็นคณิตศาสตร์ล้วน ใช้ได้ทั้งในหน้าเว็บและใน worker
 export const MAT = {
-  paint: [0xffffff, .42, .5, 0, 1], paint2: [0xffffff, .4, .4, 0, 1], gloss: [0x060607, .12, 0, 0, 1], plastic: [0x1b1c1e, .72, 0, 0, 0], gap: [0x030303, 1, 0, 0, 0], glass: [0x0b1013, .03, 0, 0, 1], glassF: [0x2a3a3f, .03, 0, 0, 1], lens: [0xe8eef2, .02, 0, 0, 1], mirror: [0xb9c4cc, .03, 1, 0, 0],
+  paint: [0xffffff, .42, .5, 0, 1], paint2: [0xffffff, .4, .4, 0, 1], gloss: [0x060607, .12, 0, 0, 1], plastic: [0x1b1c1e, .72, 0, 0, 0], gap: [0x030303, 1, 0, 0, 0], glass: [0x0b1013, .03, 0, 0, 1], glassF: [0x2a3a3f, .03, 0, 0, 1], glassP: [0x000506, .03, 0, 0, 1], lens: [0xe8eef2, .02, 0, 0, 1], mirror: [0xb9c4cc, .03, 1, 0, 0],
   lamp: [0xaeb9c0, .12, .4, .25, 1], lampIn: [0x1a1d21, .25, .7, 0, 0], drl: [0xf4f8ff, .3, 0, 3.2, 0], led: [0xffffff, .2, 0, 2.2, 0], tail: [0x6a0509, .12, 0, .35, 1], tailOn: [0xff1a14, .3, 0, 2.4, 0], amber: [0xd06a10, .25, 0, .25, 1], grille: [0x0a0a0c, .4, .2, 0, .5], intake: [0x0d0d0f, .75, 0, 0, 0],
   chrome: [0xdfe3e6, .09, 1, 0, 0], silver: [0xaeb3b7, .32, .9, 0, 0], rim: [0xc3c8cc, .24, .95, 0, .6], rimM: [0x7f858a, .3, .9, 0, .4], rimD: [0x17181b, .28, .7, 0, .7], rubber: [0x121314, .88, 0, 0, 0], disc: [0x8f9499, .3, 1, 0, 0], iron: [0x6c7277, .5, .6, 0, 0], caliper: [0xb01a1c, .35, .1, 0, .8],
   liner: [0x4a4947, .9, 0, 0, 0], roof: [0x8f8b84, .95, 0, 0, 0], seat: [0x5a4d42, .5, 0, 0, .15], seat2: [0x6d6258, .6, 0, 0, 0], trim: [0x34363a, .62, 0, 0, 0], leather: [0x232326, .45, 0, 0, 0], screen: [0x101a2a, .1, 0, .9, 1], frame: [0x5b6772, .42, .35, 0, .5], cage: [0x9aa5ae, .4, .45, 0, .4], alu: [0xa9afb4, .38, .85, 0, 0], battery: [0x7b858e, .42, .6, 0, .3], cell: [0x2f7fc2, .45, .3, .04, .2], hv: [0xff6a00, .45, 0, .08, .2], spring: [0xd6b21c, .4, .3, 0, .6], damper: [0xc9ced2, .15, 1, 0, 0], damperB: [0x1c3f8f, .35, .4, 0, .7], fluid: [0x6f7478, .5, .4, 0, 0], exhaust: [0x8d8780, .34, .9, 0, 0], carpet: [0x202124, .95, 0, 0, 0],
+  frost: [0xc4c9cd, .3, .35, .05, .6], tailSeg: [0xc8140e, .22, 0, .55, 1], // เลนส์ขุ่นและเงินด้านของไฟที่ไม่ได้เปิด  แดงของช่องไฟท้ายบนพื้นแดงคล้ำ
 };
-export const GLASS = new Set(['glass', 'glassF', 'lens']);
+export const GLASS = new Set(['glass', 'glassF', 'glassP', 'lens']);
 // สี sRGB → เชิงเส้น แล้วเก็บเป็นรากที่สองใน 8 บิต (ไล่โทนมืดได้ละเอียดกว่า)
 const lin = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
 export const sq = c => [c >> 16 & 255, c >> 8 & 255, c & 255].map(v => Math.round(Math.sqrt(lin(v / 255)) * 255));

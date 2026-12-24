@@ -122,4 +122,4 @@ The engine never imports from a project. How to add parts is described in `docs/
 
 - **Surface textures**: [Meshy free texture library](https://www.meshy.ai/textures), sourced from ambientCG and others, CC0 1.0
 - **Vehicle structure and field names**: based on [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (code under MIT-0). All geometry here is our own
-- **Car dimensions**: Wikipedia articles of each model
+- **Car dimensions**: Wikipedia articles of each model. Toyota Alphard: Toyota Thailand's published figures (the 1.95 m height includes the antenna)
