@@ -34,10 +34,11 @@ export function createSim(pf, aids = {}) {
     const T = abs(thr), wd = share[0] * (W[0].w + W[1].w) / 2 + share[1] * (W[2].w + W[3].w) / 2, tire = a => a.wheelRadius / (a.tireRadius || a.wheelRadius), fd = B.finalDrive * tire(A[share[1] > share[0] ? 1 : 0]), road = abs(u) / W[2].r * fd * RPM, cvt = B.kind === 'cvt', box = BOX[B.kind] || BOX.auto;
     shift = max(0, shift - dt);
     if (cvt) ratio = toward(ratio, clamp(mix(E.idleRpm * 1.5, B.shiftUp, T) / max(road, 1), B.ratios.at(-1), B.ratios[0]), 2.5 * dt);
-    else if (!back && grounded && !shift) { const R = B.ratios, up = mix(mix(E.idleRpm, B.shiftUp, .42), B.shiftUp, T ** 1.5), g = gear; if (gear < R.length - 1 && road * R[gear] > up) gear++; else if (gear && road * R[gear - 1] < up * .8) gear--; if (g !== gear) shift = box.time; ratio = R[gear]; }
+    else if (!back && grounded && !shift) { const R = B.ratios, up = mix(mix(E.idleRpm, B.shiftUp, .42), B.shiftUp, T ** 1.5), g = gear; if (gear < R.length - 1 && road * R[gear] > up) gear++; else if (gear && !drift && road * R[gear - 1] < up * .8) gear--; if (g !== gear) shift = box.time; ratio = R[gear]; }
     const k = (back ? B.reverse : ratio) * fd * (back ? -1 : 1), wheel = wd * k * RPM, launch = mix(E.idleRpm, B.launchRpm, T), slipping = wheel < launch;
     rpm = slipping || shift ? toward(rpm, max(launch, wheel), (rpm < wheel || slipping && T ? 9000 : 6000) * dt) : toward(rpm, wheel, 40000 * dt);
-    const pull = E.maxTorque * table(E.torqueCurve, rpm) * T * ramp(E.maxRpm + 100, E.maxRpm - 100, rpm), hold = wheel > E.idleRpm * 1.25 ? E.engineBrakeTorque * ramp(E.idleRpm, E.maxRpm * .9, wheel) * (1 - T) : 0, on = shift ? box.keep : 1, out = (pull * B.efficiency - hold) * k * on, I = slipping || shift ? 0 : E.inertia * k * k;
+    // ตัดรอบดูล้อด้วย: ช่วงเปลี่ยนเกียร์ค่ารอบยังตามล้อที่หมุนฟรีไม่ทัน
+    const pull = E.maxTorque * table(E.torqueCurve, rpm) * T * ramp(E.maxRpm + 100, E.maxRpm - 100, max(rpm, wheel)), hold = wheel > E.idleRpm * 1.25 ? E.engineBrakeTorque * ramp(E.idleRpm, E.maxRpm * .9, wheel) * (1 - T) : 0, on = shift ? box.keep : 1, out = (pull * B.efficiency - hold) * k * on, I = slipping || shift ? 0 : E.inertia * k * k;
     s.gear = back ? -1 : cvt ? 1 : gear + 1; s.rpm = rpm; s.ratio = ratio;
     return share.map(q => [out * q, I * q]); }
   // ---------- มอเตอร์: แรงบิดคงที่ช่วงแรก แล้วจำกัดด้วยกำลัง ยกคันเร่งแล้วหน่วงคืนไฟเล็กน้อย ----------
