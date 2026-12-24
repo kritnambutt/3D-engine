@@ -85,7 +85,7 @@ export function createSim(pf, aids = {}) {
     const drag = -AIR / 2 * V.dragArea * speed; fx += drag * w; fz += drag * u; ax = mix(ax, fz / m, .1); ay = mix(ay, -fx / m, .1);
     vx += (fz * sy + fx * cy) / m * dt; vz += (fz * cy - fx * sy) / m * dt; yr += Mz / Iz * dt; vy += (up / m - G) * dt; vr += Mr / Ir * dt; vp += Mp / Ip * dt;
     if (ground?.wall) scrape(ground.wall);
-    if (!thr && brake + hand > 0 && speed < .3) { vx = vz = yr = 0; for (const q of W) q.w = 0; } // shortcut: จอดนิ่งเมื่อเหยียบเบรก ไม่คิดว่าทางชันจนยางรั้งไม่อยู่ แก้เมื่อมีเนินชันกว่า 40 องศา
+    if (!thr && speed < .3 && (brake + hand > 0 || abs(yr) < .3)) { vx = vz = yr = 0; for (const q of W) q.w = 0; } // หยุดแล้วอยู่กับที่จนกว่าจะเหยียบคันเร่ง แม้ปล่อยเบรกบนเนิน (รถรุ่นใหม่กันไหลให้เอง)  shortcut: ไม่คิดว่าทางชันจนยางรั้งไม่อยู่ แก้เมื่อมีเนินชันกว่า 40 องศา
     x += vx * dt; z += vz * dt; yaw += yr * dt; y += vy * dt; roll = clamp(roll + vr * dt, -.35, .35); pitch = clamp(pitch + vp * dt, -.35, .35); // shortcut: มุมเอียงเล็ก รถพลิกคว่ำไม่ได้ เปลี่ยนเป็นวัตถุแข็งเต็มตัวเมื่อเกมต้องการให้คว่ำ
   }
   // ชนหรือครูดราว: มุมตัวถังที่เลยราวถูกดันกลับ เด้งนิดเดียวและเสียความเร็วจากแรงเสียดทาน  wall(x, z) = null หรือ [ทิศเข้าถนน x, z, ระยะที่เลย]   s.bump = ความเร็วที่กระแทก (ม./วิ)

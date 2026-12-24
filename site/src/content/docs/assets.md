@@ -66,7 +66,8 @@ import { prop, scatter } from '3d-engine/assets/props.js';
 
 scene.add(prop('bench'));
 
-// many at once: a turns the prop, c sets its colour
+// many at once: a turns the prop, s scales it, c sets its colour,
+// and up, the direction the ground faces, tilts it to match a slope
 scene.add(scatter([
   { id: 'cone', x: 0, z: 0 },
   { id: 'cone', x: 1.5, z: 0 },

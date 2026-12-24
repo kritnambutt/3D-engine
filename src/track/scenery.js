@@ -98,7 +98,7 @@ export function createScenery(course) {
   for (let s = 30; s < 262; s += 34) post('lamp-post', s, -1.1); for (let s = Z.town[0] + 12; s < Z.town[1]; s += 26) post('lamp-post', s, -.8); for (let s = Z.coast[0] + 20; s < Z.coast[1]; s += 38) post('lamp-post', s, -1.1);
   for (let i = -5; i < 9; i++) for (const d of [1, -1]) by('flag-rim', course.line + i * 8, d * 1.2, PI / 2, { c: [0xc6362c, 0xf4f2ea, 0x2f63a8][(i + 6) % 3], s: 1.25 }); for (const d of [2.4, -2.4]) by('flag-th', course.line + 1, d, 0, { s: 1.3 }); for (let i = 0; i < 6; i++) by('banner', course.line + 80 + i * 5, 1.3, PI / 2, { s: 1.4 });
   for (let s = Z.town[0]; s < Z.town[1]; s += 5.5) for (const d of [1, -1]) if (R() < .5) by(any(['food-stall', 'motorbike', 'planter', 'planter', 'bin', 'motorbike']), s + R() * 2, d * (1.7 + R() * .4), R() * .3 + (d > 0 ? PI : 0));
-  for (let i = 0; i < 90; i++) { const s = mix(Z.view[0], Z.coast[1], R()), d = 5 + R() * 40, q = point(s), x = q.x + cos(q.h) * (q.l + d), z = q.z - sin(q.h) * (q.l + d); if (land.beyond(x, z) > 3) things.push({ id: 'rock', x, z, y: rest(x, z) - .1, a: R() * 6, s: .8 + R() * R() * 3.4 }); }
+  for (let i = 0; i < 90; i++) { const s = mix(Z.view[0], Z.coast[1], R()), d = 5 + R() * 40, q = point(s), x = q.x + cos(q.h) * (q.l + d), z = q.z - sin(q.h) * (q.l + d); if (land.beyond(x, z) < 3) continue; const a = R() * 6, k = .8 + R() * R() * 3.4, r = k * .8, H = [0, 1, 2, 3, 4, 5, 6, 7].map(j => rest(x + cos(j * PI / 4) * r, z + sin(j * PI / 4) * r)), gx = (H[0] - H[4]) / 2 / r, gz = (H[2] - H[6]) / 2 / r, y = min(...H.map((h, j) => h - (gx * cos(j * PI / 4) + gz * sin(j * PI / 4)) * r)); things.push({ id: 'boulder', x, z, y: max(y, rest(x, z) - .3 * k) - .03 * k, a, s: k, up: [-gx, 1, -gz] }); } // หินเอียงตามเนิน ขอบฐานจึงไม่ลอยจากพื้น
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x22282c, transparent: true, opacity: .75 })); m.name = 'wires'; root.add(m); }
 
   // ---------- ต้นไม้ ----------
@@ -109,7 +109,8 @@ export function createScenery(course) {
   for (let i = 0; i < 260; i++) { const s = R() * length, q = point(s), S = R() < .5 ? 1 : -1, d = (S > 0 ? q.l : q.r) + 1 + R() * 2.5; if (!firm(q.zone)) grow('shrub-ixora', q.x + cos(q.h) * S * d, q.z - sin(q.h) * S * d, .7 + R() * .6, .8); }
   // ป่าบนเนินรอบนอก
   const wild = [], B = land.box; for (let i = 0; i < 5200 && wild.length < 620; i++) { const x = mix(B[0], B[2], R()), z = mix(B[1], B[3], R()), y = land.height(x, z); if (y < 2.5 || noise(x / 58 + 3, z / 58) < .46 || land.beyond(x, z) < 46 || taken.some(t => inside(t, x, z, 5)) || wild.some(t => hypot(t.x - x, t.z - z) < 6)) continue; wild.push({ id: kin(['padauk', 'bungur', 'black-afara', 'padauk', 'bamboo'], x, z), x, z, y: y - .2, s: .95 + R() * .55, a: R() * 6.28, k: R() }); }
-  const woods = grove([...trees, ...wild]); root.add(woods);
+  const all = [...trees, ...wild], woods = grove(all); root.add(woods);
+  for (let i = things.length; i--;) { const t = things[i]; if (t.id === 'boulder' && all.some(q => hypot(q.x - t.x, q.z - t.z) < t.s * .8 + .3)) things.splice(i, 1); } // ต้นไม้ไม่ขึ้นทะลุหิน
 
   // ---------- ระยะมองเห็น ----------
   // ของชิ้นเล็กแบ่งเป็นแปลง แปลงที่ไกลเกินมองเห็นไม่ต้องวาด
@@ -117,5 +118,5 @@ export function createScenery(course) {
   for (const L of plots(things.filter(t => TALL.test(t.id)), 90)) root.add(scatter(L)); for (const L of plots(things.filter(t => !TALL.test(t.id)), 110)) { const g = scatter(L), x = L.map(t => t.x), z = L.map(t => t.z); root.add(g); views.push({ g, x0: min(...x), x1: max(...x), z0: min(...z), z1: max(...z) }); }
   // เรียกเมื่อผู้ชมขยับหรือหัน   yaw = ทิศที่มอง (null = รอบตัว ใช้ตอนทำเงา)   k < 1 = เครื่องไม่แรง ย่นระยะลง
   function update(x, z, yaw = null, k = 1, cone) { woods.shade(yaw === null); woods.update(x, z, yaw, 95 * k, cone); for (const v of views) v.g.visible = hypot(max(v.x0 - x, x - v.x1, 0), max(v.z0 - z, z - v.z1, 0)) < 230 * k; } update(course.start.x, course.start.z);
-  return { root, land, update, things, trees: trees.length + wild.length, blocks };
+  return { root, land, update, things, trees: all.length, blocks };
 }
