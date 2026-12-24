@@ -13,6 +13,7 @@
 | `skin.js` `dress.js` | แบ่งผิวเป็นฝากระโปรง ประตู ฝาท้าย กระจก แล้วติดไฟ กระจังหน้า กระจกข้าง |
 | `detail.js` | ชิ้นส่วนที่ใช้ซ้ำสำหรับรุ่นที่วัดจากคันจริง: กรอบไฟ คิ้ว กระจกข้าง มือจับ ตัวหนังสือ |
 | `detail/<รหัสรุ่น>.js` | ตัวเลขที่วัดจากคันจริงของรุ่นนั้น ลงทะเบียนใน `detail/index.js` รุ่นที่ไม่มีไฟล์นี้ใช้ทรงกลางตามชนิดรถ |
+| `lounge.js` | ห้องโดยสารแบบรถตู้หรู ใช้เมื่อไฟล์รายละเอียดของรุ่นใส่ `lounge: 1` และ `cab: ['cream', 'cream2']`: แผงหน้าปัดหุ้มหนัง จอตั้ง คอนโซลกลาง เบาะกัปตัน แถวสามแยกสองที่ คอนโซลเพดาน แผงประตู ตำแหน่งแผงหน้าปัดและเบาะอยู่ใน `o.lay` |
 | `parts.js` `bag.js` | ล้อ เบรก เบาะ เครื่อง และเครื่องมือปั้น |
 | `rig.js` | `buildRig(m, สี)` ต่อทุกชิ้นเป็นต้นไม้ `pose({steer, up, spin, doors, roll, pitch, heave})` ขยับ `setSkin(รุ่นอื่น)` เปลี่ยนผิว `createDrive(rig)` ขับจำลอง |
 | `fleet.js` `core.js` `worker.js` | จอดหลายร้อยคัน: ใกล้ละเอียด ไกลเบา ปั้นใน worker |
@@ -50,7 +51,7 @@
 6. ไม่ใส่โลโก้ยี่ห้อ ใช้ตราเปล่า แล้วรัน `pnpm run check`
 
 ## ไฟล์สำหรับเกมหรือ Blender
-`node tools/export-cars.mjs [รหัสรุ่น ...|all]` ได้ `export/vehicles/<รุ่น>.glb` ราว 6 MB ต่อคัน (รุ่นที่ปั้นจากคันจริงราว 9.5 MB) หรือกดบันทึกในหน้าคลังแอสเซต
+`node tools/export-cars.mjs [รหัสรุ่น ...|all]` ได้ `export/vehicles/<รุ่น>.glb` ราว 6 MB ต่อคัน (Alphard ที่ปั้นจากคันจริงราว 10 MB) หรือกดบันทึกในหน้าคลังแอสเซต
 
 - โหนดหลัก: `Body` > `Frame` `BodyCage` `Engine`/`MotorFront`/`MotorRear` `Battery` `Cabin` `SteeringWheel` `Skin` ล้อเป็น `CarrierFL` > `KnuckleFL` > `WheelFL` ช่วงล่างเป็น `LowerArmFL` `DamperFL_Body` `DamperFL_Rod` `SpringFL`
 - ประตู `doorFL` `doorFR` `doorRL` `doorRR` ฝากระโปรง `hood` ฝาท้าย `gate` จุดหมุนอยู่ที่บานพับ มุมเปิดสุดอยู่ใน `extras.hinge`

@@ -4,7 +4,8 @@
 import { shape, grad } from './shape.js';
 import { zones } from './skin.js';
 import { Bag, add } from './bag.js';
-import { cabin, layout, rails, bow, pillarB } from './cabin.js';
+import { cabin, layout, rails, bow, pillarB, sink } from './cabin.js';
+import { loungeWheel } from './lounge.js';
 import { brake, caliper, steeringWheel, engine, gearbox, eaxle, diff, battery, link } from './parts.js';
 const { min, max, abs, sin, cos, PI, sign, round } = Math, mix = (a, b, t) => a + (b - a) * t, G = 9.81;
 // ---------- ค่าทางฟิสิกส์ในรูปแบบเดียวกับเว็บต้นทาง (หน่วย SI)  ค่าที่ไม่มีแหล่งเป็นค่าประมาณจากขนาดรถ ----------
@@ -27,7 +28,7 @@ export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track
   // โครงเก๋ง: เสา A B C ราวหลังคา คานขวาง
   // ช่องประตูต้องโล่ง: เสา A อยู่หน้าขอบประตู เสา B อยู่ตรงรอยต่อสองบาน ราวหลังคาอยู่เหนือขอบบน ไม่มีคานขวางช่อง
   // หลังคา: ราวข้างสองเส้น คานหน้าเหนือกระจก คานหลัง และคานขวางระหว่างกลาง โค้งตามผิวหลังคาจริง
-  const A = race ? null : layout(S, Z, m, ladder, ev && rear); if (!race) node('BodyCage', null, [0, 0, 0], b => { const K = rails(S, Z), { B, zh, zq, zb, zt } = K, g3 = [0, 0, 0], deep = L => L?.map(p => { let [x, y, z] = p; for (let k = 0; k < 4; k++) { const e = S.f(x, y, z) + .046; if (e <= 0) break; grad(S.f, x, y, z, g3); x -= g3[0] * e; y -= g3[1] * e; z -= g3[2] * e; } return [x, y, z]; }), a = deep(K.A), R = deep(K.R), C = deep(K.C), Q = deep(K.Q); /* แกนท่ออยู่ลึกพอให้ท่อกลมเต็ม ไม่ถูกดันจนแบนติดผิว */ for (const s of [-1, 1]) { const q = P => P.map(([x, y, z]) => [x * s, y, z]);
+  const A = race ? null : layout(S, Z, m, ladder, ev && rear); if (!race) node('BodyCage', null, [0, 0, 0], b => { const K = rails(S, Z), { B, zh, zq, zb, zt } = K, deep = L => sink(S, L), a = deep(K.A), R = deep(K.R), C = deep(K.C), Q = deep(K.Q); /* แกนท่ออยู่ลึกพอให้ท่อกลมเต็ม ไม่ถูกดันจนแบนติดผิว */ for (const s of [-1, 1]) { const q = P => P.map(([x, y, z]) => [x * s, y, z]);
       b.pipe('cage', q([...deep([[hw - .17, gc + .15, zh], [hw - .15, d.bf - .03, zh]]), ...a, ...R, ...C, [hw - .2, gc + .32, zb + (pick ? 0 : .06)]]), .026, 8, false, .036); b.pipe('cage', q([[hw - .15, gc + .12, Z.zBp], ...pillarB(S, Z, .012, B[1][1] - .02), B[1]]), .026, 8, false, .045); if (Q) b.pipe('cage', q([[hw - .17, d.gc + .5, Z.zCp - .03], ...Q]), .024, 8, false, .038); b.pipe('cage', q([[hw - .2, S.top(zh) - .12, zh], [hw - .24, S.top(za) - .12, za], [hw - .34, d.yN - .16, d.zF - .34]]), .026, 8, false, .036); }
       const z0 = S.zH - .07, z1 = zq + (pick ? .05 : .04), n = max(1, round((z0 - z1) / .5) - 1); bow(b, 'cage', S, z0, .13, .032, .008, 14, .06); bow(b, 'cage', S, z1, .12, .032, .008, 14, .06); for (let i = 1; i <= n; i++) bow(b, 'cage', S, mix(z0, z1, i / (n + 1)), .085, .026);
       b.box('cage', [0, d.yC - .13, zh], [(hw - .2) * 2, .1, .06], .015); b.box('cage', [0, d.yN - .18, d.zF - .36], [(hw - .34) * 2, .06, .06], .015); });
@@ -42,7 +43,7 @@ export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track
   // ---------- พวงมาลัย (ขวา = −x ตามรถในไทย) ----------
   const dx = race ? -.2 : A.dx, rz = za - .15, ry = rw - .06, sw = race ? [dx, .62, .25] : A.wheel, tilt = race ? .2 : A.tilt;
   node('SteeringRack', null, [0, ry, rz], b => { b.tube('alu', [-.3, 0, 0], [.3, 0, 0], .024, .024, 14); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.lathe('rubber', [[.02, 0], [.034, .008], [.02, .016]], 12, [s * .3 - (s < 0 ? .08 : 0) + i * .016, 0, 0], { d: X }); b.tube('iron', [dx, 0, 0], [dx, .09, -.04], .03, .024, 12); }); lk('SteeringColumn', 'column', ['SteeringRack', [dx, .08, -.04]], [null, add(sw, [0, -.03 * sin(tilt), .06])]);
-  node('SteeringWheel', null, sw, b => steeringWheel(b, race ? .16 : .182)); N.SteeringWheel.tilt = tilt;
+  node('SteeringWheel', null, sw, b => m.lounge ? loungeWheel(b) : steeringWheel(b, race ? .16 : .182)); N.SteeringWheel.tilt = tilt;
   // ---------- มุมล้อทั้งสี่ ----------
   const C = []; for (const [ax, z] of [['F', za], ['R', -za]]) for (const [sd, s] of [['L', 1], ['R', -1]]) { const id = ax + sd, f = ax === 'F', car = 'Carrier' + id, kn = 'Knuckle' + id, liveR = live && !f; C.push({ id, s, z, x: s * hx, front: f });
       node(car, null, [s * hx, rw, z]); node(kn, car, [0, 0, 0], b => { b.box('alu', [-s * .075, 0, 0], [.05, .2, .11], .02); b.tube('iron', [-s * .1, 0, 0], [-s * .03, 0, 0], .05, .05, 18); if (f || !live) b.box('alu', [-s * .085, .1, -.01], [.045, .16, .06], .015); if (f) b.box('alu', [-s * .09, -.02, -.08], [.035, .035, .16], .01); b.at([0, 0, 0], q => caliper(q, rr, m.caliper, (f ? -1 : 1) * s), [s, 0, 0], [0, 1, 0], [0, 0, s]); }); node('Wheel' + id, kn, [0, 0, 0]); N['Wheel' + id].wheel = s; node('Disc' + id, 'Wheel' + id, [0, 0, 0], b => b.at([0, 0, 0], q => brake(q, rr, '', beam && !f && d.L < 3.7), [s, 0, 0], [0, 1, 0], [0, 0, s]));
