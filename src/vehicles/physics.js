@@ -27,8 +27,8 @@ export function createSim(pf, aids = {}) {
   const W = [0, 1, 2, 3].map(i => { const a = A[i >> 1], s = i % 2 ? -1 : 1; return { a, s, front: i < 2, x: s * a.trackWidth / 2, z: a.position - zc, r: a.wheelRadius, I: a.wheelMass * a.wheelRadius ** 2 / 2, rest: m * G * (i < 2 ? front : 1 - front) / 2, N: 0, u: 0, w: 0, mu: 1, slip: 0, angle: 0, use: 0, side: 0, steer: 0, spin: 0, brake: 0, abs: false, tc: false }; });
   const share = A.map(a => a.driveShare), pairs = [[W[0], W[1]], [W[2], W[3]]], peakF = atan(A[0].tire.peakAngle), peakR = atan(A[1].tire.peakAngle);
   const s = { x: 0, z: 0, yaw: 0, v: 0, steer: 0, up: [0, 0, 0, 0], spin: [0, 0, 0, 0], y: 0, roll: 0, pitch: 0, gear: 1, rpm: E ? E.idleRpm : 0, slide: 0, yawRate: 0, ax: 0, ay: 0, wheels: W, drifting: false, esc: 0, bump: 0 };
-  let x, z, yaw, vx, vz, yr, y, vy, roll, vr, pitch, vp, steer, turn, gear, ratio, shift, rpm, drift, pull, wait, left, ax, ay;
-  function reset(p = {}) { ({ x = 0, z = 0, yaw = 0 } = p); x += sin(yaw) * zc; z += cos(yaw) * zc; const v = p.v || 0; vx = sin(yaw) * v; vz = cos(yaw) * v; yr = y = vy = roll = vr = pitch = vp = steer = turn = gear = shift = drift = pull = wait = left = ax = ay = 0; ratio = B?.ratios[0]; rpm = E ? E.idleRpm : 0; s.slide = s.esc = s.bump = 0; for (const w of W) Object.assign(w, { N: w.rest, mu: 1, u: 0, w: v / w.r, slip: 0, angle: 0, use: 0, side: 0, spin: 0 }); if (B?.kind !== 'cvt' && v) while (gear < B?.ratios.length - 1 && v / W[2].r * B.ratios[gear] * B.finalDrive * RPM > B.shiftUp * .9) gear++; view(); return s; }
+  let x, z, yaw, vx, vz, yr, y, vy, roll, vr, pitch, vp, steer, turn, gear, ratio, shift, rpm, drift, pull, wait, left, ax, ay, fresh;
+  function reset(p = {}) { ({ x = 0, z = 0, yaw = 0 } = p); x += sin(yaw) * zc; z += cos(yaw) * zc; const v = p.v || 0; vx = sin(yaw) * v; vz = cos(yaw) * v; yr = y = vy = roll = vr = pitch = vp = steer = turn = gear = shift = drift = pull = wait = left = ax = ay = 0; ratio = B?.ratios[0]; rpm = E ? E.idleRpm : 0; s.slide = s.esc = s.bump = 0; fresh = true; for (const w of W) Object.assign(w, { N: w.rest, mu: 1, u: 0, w: v / w.r, slip: 0, angle: 0, use: 0, side: 0, spin: 0 }); if (B?.kind !== 'cvt' && v) while (gear < B?.ratios.length - 1 && v / W[2].r * B.ratios[gear] * B.finalDrive * RPM > B.shiftUp * .9) gear++; view(); return s; }
 
   // ---------- เครื่องยนต์และเกียร์ คืนแรงบิดกับแรงเฉื่อยที่แต่ละเพลา ----------
   function engine(dt, thr, back, u, grounded) {
@@ -93,6 +93,8 @@ export function createSim(pf, aids = {}) {
   // ค่าที่ใช้วาด: ต่อเวลาที่เหลือไม่ถึงหนึ่งก้าวด้วยความเร็วปัจจุบัน ภาพจึงไม่กระตุกเมื่อจอไม่ลงตัวกับ 250 ครั้งต่อวินาที
   function view() { const t = yaw + yr * left; Object.assign(s, { yaw: t, x: x + vx * left - sin(t) * zc, z: z + vz * left - cos(t) * zc, v: vx * sin(yaw) + vz * cos(yaw), speed: hypot(vx, vz), steer, y: y + pitch * zc, roll, pitch, yawRate: yr, ax, ay, turn }); for (let i = 0; i < 4; i++) { s.up[i] = clamp(W[i].u, -.12, .1); s.spin[i] = W[i].spin + W[i].w * left; } return s; }
   // input = { throttle −1..1, brake 0..1, handbrake 0..1, steer −1..1 }   ground(x, z) = ความสูงพื้น ไม่ใส่ = พื้นราบ   ground.grip(x, z) = ความเกาะ 0..1   ground.wall(x, z, เผื่อ) = ราวกั้น ดู scrape
-  const step = (dt, input = {}, ground) => { left += min(dt, .25); while (left > STEP - 1e-9) { tick(STEP, input, ground); left = max(0, left - STEP); } return view(); };
+  // ก้าวแรกหลังวางรถ: ตั้งรถให้แนบพื้นตรงนั้นก่อน พื้นสูงกว่า 0 สปริงจึงไม่ดีดรถขึ้นฟ้า
+  function settle(ground) { fresh = false; if (!ground) return; const sy = sin(yaw), cy = cos(yaw), [a, b, c, d] = W.map(q => ground(x + q.x * cy + q.z * sy, z - q.x * sy + q.z * cy)); y = (a + b + c + d) / 4; roll = (a - b + c - d) / (W[0].x - W[1].x + W[2].x - W[3].x); pitch = (c + d - a - b) / 2 / (W[0].z - W[2].z); }
+  const step = (dt, input = {}, ground) => { if (fresh) settle(ground); left += min(dt, .25); while (left > STEP - 1e-9) { tick(STEP, input, ground); left = max(0, left - STEP); } return view(); };
   reset(); return { state: s, step, reset, aids, lock };
 }
