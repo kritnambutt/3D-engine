@@ -1,5 +1,5 @@
 // Runs before every site build:
-//   1. builds the 3D library page and puts it at /viewer/
+//   1. builds the 3D library and test drive pages and puts them in /viewer/
 //   2. turns docs/*.md (Thai, the only source) into the Thai pages of the site
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ const engine = path.resolve(site, '..');
 
 execFileSync(process.execPath, ['tools/build.mjs'], { cwd: engine, stdio: 'inherit' });
 fs.mkdirSync(path.join(site, 'public/viewer'), { recursive: true });
-fs.copyFileSync(path.join(engine, 'dist/index.html'), path.join(site, 'public/viewer/index.html'));
+for (const page of ['index.html', 'test-drive.html']) fs.copyFileSync(path.join(engine, 'dist', page), path.join(site, 'public/viewer', page));
 
 for (const name of ['assets', 'vehicles', 'car-detail']) {
   const text = fs.readFileSync(path.join(engine, 'docs', `${name}.md`), 'utf8');

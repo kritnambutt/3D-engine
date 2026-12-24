@@ -12,9 +12,10 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
-    "check": "node tools/check-doors.mjs && node tools/check-cabin.mjs",
+    "check": "node tools/check-doors.mjs && node tools/check-cabin.mjs && node tools/check-drive.mjs",
     "check:doors": "node tools/check-doors.mjs",
     "check:cabin": "node tools/check-cabin.mjs",
+    "check:drive": "node tools/check-drive.mjs",
     "export:cars": "node tools/export-cars.mjs",
     "export:assets": "node tools/assets.mjs"
   },

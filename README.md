@@ -17,7 +17,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Buildings | 8 styles that fit any outline and number of floors | `src/assets/buildings.js` |
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
-| Vehicles | 202 car models and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
+| Vehicles | 202 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
 | Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
 | Building kit | Walls, floors, stairs, and the walkable areas that go with them | `src/struct.js`, `src/kit.js`, `src/mesher.js` |
@@ -97,8 +97,9 @@ Outside JavaScript, use the GLB files instead of the code.
 
 | Command | What it does |
 |---|---|
-| `pnpm run build` | Builds the library page, `dist/index.html` |
-| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. Takes about 2 minutes |
+| `pnpm run build` | Builds the library page, `dist/index.html`, and the test drive page, `dist/test-drive.html` |
+| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view. Then runs `check:drive`. Takes about 2 minutes |
+| `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 202 cars with key presses: none may slide unless the handbrake is pulled. Takes a few seconds |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 202 cars |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
@@ -124,7 +125,7 @@ The engine never imports from a project. How to add parts is described in `docs/
 
 - Car length, width, height, and wheelbase come from published figures for 177 models. The other 25 are estimates, marked `estimate` in `vehicles.json`.
 - Body shapes are modelled by hand to resemble each car. They are not manufacturer CAD and carry no logos. Most cars share a base shape for their type. Eleven Toyota models (`src/vehicles/detail/`) follow points measured from press photos and walk-around videos: about 5–15 mm off on average at the measured points, 2–4 cm at the worst ones (the Fortuner and GR Yaris have no final check yet). Lamps, creases and small parts are simplified. The Alphard interior (`src/vehicles/lounge.js`) is matched by eye; the others use the generic cabin. Motorcycles are generic shapes.
-- Physics values are estimates by vehicle type.
+- Driving: 18 models use published engine, gearbox, tyre, and weight figures, with sources in `src/vehicles/specs.js`. The other models, and every car's springs, dampers, and tyre grip, are estimates. `platform(m).from` marks each value `s` (published) or `e` (estimate).
 
 ## Credits
 

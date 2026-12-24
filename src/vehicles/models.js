@@ -153,7 +153,7 @@ add('denza-z9', 'Denza', 'Z9 GT', 'fast', 5180, 1990, 1500, 3125, 'eva', 'multi'
 add('changan-s07', 'Changan', 'Deepal S07', 'coupe', 4750, 1930, 1625, 2900, 'evr', 'aero', f('split', { y: .92, h1: .014, a: .68, b: .92, c: .52, d: .66 }), f('bar'), 's', { t: { flush: 1 } });
 add('changan-s05', 'Changan', 'Deepal S05', 'suv', 4620, 1900, 1600, 2880, 'evr', 'split', f('split', { y: .9, a: .66, b: .92, c: .5, d: .68 }), f('bar', { h1: .032 }), 's', { t: { flush: 1 } });
 add('changan-k50', 'Changan', 'Hunter K50', 'pickup', 5390, 1920, 1819, 3180, '4x4', 'split', f('truck', { y: .84, li: .58, g0: .4, g1: .92, bars: { n: 5, dir: 'h' } }), f('tall', { h: .15 }), 's', { hev: 1, t: { step: 1, sport: 1 } });
-add('changan-lumin', 'Changan', 'Lumin', 'kei', 3270, 1700, 1545, 1980, 'evr', 'aero', f('round', { x: .66, y: .8, r: .085, g: 0 }), f('round', { r: [[.68, .8, .075]] }), 's', { o: { doors: 2, bow: .24, rn: .34, rs: .16 } });
+add('changan-lumin', 'Changan', 'Lumin', 'kei', 3270, 1700, 1545, 1980, 'evf', 'aero', f('round', { x: .66, y: .8, r: .085, g: 0 }), f('round', { r: [[.68, .8, .075]] }), 's', { o: { doors: 2, bow: .24, rn: .34, rs: .16 } });
 add('changan-q05', 'Changan', 'Nevo Q05', 'suv', 4435, 1855, 1600, 2735, 'evf', 'five', f('ev', { y: .88, bar: 1 }), f('bar'), 's', { t: SUV });
 const AV = f('split', { y: .92, li: .5, h1: .014, a: .74, b: .93, c: .46, d: .62 });
 add('avatr-11', 'Avatr', '11', 'coupe', 4880, 1970, 1601, 2975, 'eva', 'turbine', AV, f('bar', { h1: .014 }), 's', { t: { flush: 1 } });
