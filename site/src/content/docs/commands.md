@@ -13,8 +13,9 @@ pnpm install
 
 | Command | What it does |
 |---|---|
-| `pnpm run build` | Builds the 3D library as one file, `dist/index.html` |
-| `pnpm run check` | Tests the door openings and cabin of every car. Takes about 2 minutes |
+| `pnpm run build` | Builds the 3D library, `dist/index.html`, and the test drive, `dist/test-drive.html`. Each is one file you can open directly |
+| `pnpm run check` | Tests the door openings, cabin and driving of every car. Takes about 2 minutes |
+| `pnpm run check:drive` | Tests only the driving, in a few seconds: 0–100, braking, cornering and drifting, next to published figures |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 

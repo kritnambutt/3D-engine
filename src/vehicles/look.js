@@ -9,7 +9,7 @@ const VERT = 'attribute vec4 aC, aM, iA, iB; varying vec4 vCar, vMat;', FILL = '
 const carPatch = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <begin_vertex>', FILL);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vCar, vMat;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = vCar.rgb;')
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vCar.a < 0. ? vMat.r : mix( .5, vMat.r, min( 1., vCar.a * 2. ) );').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vCar.a < 0. ? vMat.g : vCar.a;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vMat.b * 4.25;')
-    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = vMat.a; material.clearcoatRoughness = .085;'); };
+    .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat = vMat.a; material.clearcoatRoughness = .085;\n#endif'); };
 let solid, glass, solidLo; const list = []; const reg = m => { list.push(m); return m; };
 export const carMaterial = () => solid ||= reg(real(new THREE.MeshPhysicalMaterial({ name: 'car', roughness: .5, metalness: .2, clearcoat: 1 }), null, { key: 'car', coat: true, patch: carPatch }));
 // ความทึบ: โคมไฟใสสุด กระจกหน้า (glassF) ใสกว่ากระจกข้างซึ่งติดฟิล์ม กระจกดำจากโรงงาน (glassP) ทึบสุด แยกด้วยสีของวัสดุใน pack.js

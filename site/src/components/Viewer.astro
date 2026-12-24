@@ -1,10 +1,10 @@
 ---
-interface Props { title: string; open: string }
-const { title, open } = Astro.props;
+interface Props { title: string; open: string; src?: string }
+const { title, open, src = '/viewer/' } = Astro.props;
 ---
 <style is:inline>:root { --sl-content-width: 72rem; }</style>
-<iframe src="/viewer/" title={title} loading="lazy" allow="fullscreen"></iframe>
-<p><a href="/viewer/" target="_blank">{open}</a></p>
+<iframe src={src} title={title} loading="lazy" allow="fullscreen"></iframe>
+<p><a href={src} target="_blank">{open}</a></p>
 <style>
   iframe {
     display: block;

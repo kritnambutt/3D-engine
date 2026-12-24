@@ -16,7 +16,7 @@ export default defineConfig({
       editLink: { baseUrl: `${repo}/edit/main/site/` },
       customCss: ['@fontsource-variable/noto-sans-thai', './src/styles.css'],
       sidebar: [
-        group('Start here', 'เริ่มต้น', ['index', 'library', 'start/install', 'start/first-scene']),
+        group('Start here', 'เริ่มต้น', ['index', 'library', 'drive', 'start/install', 'start/first-scene']),
         group('Parts', 'ชิ้นส่วน', ['assets', 'vehicles', 'car-detail']),
         group('Reference', 'ข้อมูลอ้างอิง', ['commands', 'accuracy', 'credits']),
         group('Project', 'โปรเจกต์', ['support']),

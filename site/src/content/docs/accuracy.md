@@ -19,4 +19,17 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 
 ## Physics
 
-Mass, springs, dampers, engine and gears are estimates by vehicle type. They are a starting point for a game, not data about a real car.
+Eighteen models use published engine, gearbox, tyre and weight figures, with their sources in `vehicles/specs.js`. The other models are estimates based on type and size. Springs, dampers and tyre grip are estimates for every car.
+
+How the simulated cars compare with published results:
+
+| Test | Models | Average difference | Largest |
+|---|---|---|---|
+| 0–100 km/h | 15 | 5% | Hilux, 17% too quick |
+| 100–0 km/h braking | 9 | 3% | AMG GT, 11% too long |
+
+- **Braking is a fit, not a prediction.** Tyre grip was adjusted to match those 9 braking tests.
+- **Top speed is capped** at the published figure. Without the cap, cars would go about 12% faster on average.
+- **Cornering and drifting** have no published figures to compare with. They are checked for sensible behaviour only.
+
+Use it for games and learning, not to judge a real car.
