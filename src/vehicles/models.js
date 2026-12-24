@@ -1,5 +1,5 @@
 // รถทุกรุ่นที่จัดแสดง: ขนาดจริงเป็นมิลลิเมตร ชนิดตัวถัง ระบบขับเคลื่อน และหน้าตาเด่นของรุ่น
-// b: 's' = ขนาดจากแหล่งข้อมูล (Wikipedia infobox อ่าน ธ.ค. 2026)  'e' = ประมาณจากรุ่นใกล้เคียงหรือจากภาพ  รูปทรงทุกคันปั้นเองให้ใกล้ของจริง ไม่ใช่ไฟล์จากค่ายรถ
+// b: 's' = ขนาดจากแหล่งข้อมูล (Wikipedia infobox อ่าน ธ.ค. 2026 ส่วน Toyota กับ Audi ใช้เอกสารของผู้ผลิต ยกเว้น Hyper Z ที่มาจากข่าว)  'e' = ประมาณจากรุ่นใกล้เคียงหรือจากภาพ  รูปทรงทุกคันปั้นเองให้ใกล้ของจริง ไม่ใช่ไฟล์จากค่ายรถ
 import { design, mix } from './shape.js';
 import { DETAIL } from './detail/index.js';
 // ---------- หน้ารถ: ฟังก์ชันรับสัดส่วนของรุ่น (n = ความสูง 0 ใต้ท้อง ถึง 1 ขอบฝากระโปรง, w = สัดส่วนครึ่งกว้าง) ----------
@@ -33,14 +33,14 @@ const f = (k, o = {}) => ({ k, o });
 const SUV = { rails: true }, R = [];
 const add = (...a) => R.push(a);
 // ยุโรป
-add('audi-a5', 'Audi', 'A5', 'fast', 4829, 1860, 1444, 2892, 'fwd', 'multi', f('audi'), f('bar'), 'e', { exhaust: 1 });
-add('audi-q3', 'Audi', 'Q3 Sportback', 'coupe', 4531, 1859, 1560, 2682, 'fwd', 'five', f('audi'), f('bar'), 's', {});
-add('audi-rs5', 'Audi', 'RS5', 'fast', 4896, 1952, 1435, 2900, 'awd', 'multi', f('audi', { frame: 'gloss' }), f('bar'), 'e', { exhaust: 2, o: { fl: .06 } });
+add('audi-a5', 'Audi', 'A5', 'fast', 4829, 1860, 1443, 2892, 'awd', 'multi', f('audi'), f('bar'), 's', { exhaust: 1 });
+add('audi-q3', 'Audi', 'Q3 Sportback', 'coupe', 4531, 1859, 1559, 2681, 'awd', 'five', f('audi'), f('bar'), 's', {});
+add('audi-rs5', 'Audi', 'RS5', 'fast', 4896, 1952, 1428, 2907, 'awd', 'multi', f('audi', { frame: 'gloss' }), f('bar'), 's', { exhaust: 2, o: { fl: .06 } });
 add('audi-rs6', 'Audi', 'RS6 Avant', 'hatch', 4995, 1951, 1460, 2929, 'awd', 'multi', f('audi', { frame: 'gloss' }), f('bar'), 's', { exhaust: 2, o: { fo: .92, cb: .6, yN: .72, yC: .95, bf: .95, br: 1.0, rq: .62, ry: .09, rw: .36, fl: .05, dloLean: -.6 }, t: { rails: 'gloss' } });
-add('audi-a6', 'Audi', 'A6 e-tron', 'fast', 4928, 1923, 1465, 2946, 'evr', 'aero', f('audi', { ev: 1, g1: .7 }), f('bar'), 's', {});
-add('audi-q7', 'Audi', 'Q7', 'suv', 5056, 2010, 1800, 2995, 'awd', 'multi', f('audi'), f('bar'), 's', { t: SUV });
-add('audi-sq5', 'Audi', 'SQ5', 'suv', 4717, 1900, 1647, 2819, 'awd', 'five', f('audi', { frame: 'gloss' }), f('bar'), 's', { t: SUV, exhaust: 2 });
-add('audi-q6', 'Audi', 'Q6 e-tron', 'suv', 4771, 1939, 1648, 2899, 'eva', 'aero', f('audi', { ev: 1, g1: .72 }), f('bar'), 's', { t: SUV });
+add('audi-a6', 'Audi', 'A6 e-tron', 'fast', 4928, 1923, 1465, 2951, 'eva', 'aero', f('audi', { ev: 1, g1: .7 }), f('bar'), 's', {});
+add('audi-q7', 'Audi', 'Q7', 'suv', 5056, 2010, 1757, 2998, 'awd', 'multi', f('audi'), f('bar'), 's', { t: SUV });
+add('audi-sq5', 'Audi', 'SQ5', 'suv', 4717, 1900, 1655, 2820, 'awd', 'five', f('audi', { frame: 'gloss' }), f('bar'), 's', { t: SUV, exhaust: 2 });
+add('audi-q6', 'Audi', 'Q6 e-tron', 'suv', 4771, 1939, 1685, 2889, 'eva', 'aero', f('audi', { ev: 1, g1: .72 }), f('bar'), 's', { t: SUV });
 add('bmw-i7', 'BMW', 'i7', 'sedan', 5391, 1950, 1544, 3215, 'eva', 'multi', f('kidney', { kw: .2, g0: .34, y: .72 }), f('bar', { h1: .03 }), 's', { o: { yN: .84, yC: 1.0, bf: .99, br: 1.04, tail: 1.06, ty: 1.06 } });
 add('bmw-i5', 'BMW', 'i5', 'sedan', 5060, 1900, 1515, 2995, 'evr', 'split', f('kidney', { kw: .16 }), f('pair', { li: .42, h0: .022, h1: .03 }), 's', {});
 add('bmw-x5', 'BMW', 'X5 50e', 'suv', 4994, 2000, 1748, 3035, 'awd', 'five', f('kidney', { kw: .17, g0: .4 }), f('pair', { li: .42, h0: .03, h1: .045 }), 's', { t: SUV });
@@ -68,18 +68,18 @@ add('volvo-ex90', 'Volvo', 'EX90', 'suv', 5037, 2039, 1747, 2985, 'eva', 'aero',
 add('lotus-eletre', 'Lotus', 'Eletre', 'coupe', 5103, 2019, 1630, 3019, 'eva', 'multi', f('split', { y: .92, a: .7, b: .9, c: .56, d: .7, it: .4 }), f('bar'), 's', { t: { flush: 1 } });
 add('lotus-emeya', 'Lotus', 'Emeya', 'fast', 5139, 2005, 1459, 3070, 'eva', 'multi', f('split', { y: .92, a: .7, b: .9, c: .56, d: .7, it: .4 }), f('bar'), 's', { t: { flush: 1 } });
 // ญี่ปุ่น
-add('toyota-hilux', 'Toyota', 'Hilux Travo', 'pickup', 5320, 1855, 1815, 3085, '4x4', 'off', f('truck', { y: .86, li: .58, h0: .022, h1: .036, g0: .3, g1: .78, w0: .54, w1: .6, bars: { n: 6, dir: 'h' } }), f('tall', { h: .15 }), 's', { t: { step: 1, sport: 1 } });
-add('toyota-hyperz', 'Toyota', 'Hilux Hyper Z', 'pickup', 5320, 1960, 1700, 3085, 'rwd', 'ten', f('truck', { y: .86, li: .58, h0: .022, h1: .036, g0: .26, g1: .78, w0: .58, w1: .62, bars: { n: 8, dir: 'x' }, skid: 0 }), f('tall', { h: .15 }), 'e', { o: { gc: .16, fl: .08, rw: .4 }, t: { wing: [.86, 1.5, .1, .3] } });
+add('toyota-hilux', 'Toyota', 'Hilux Travo', 'pickup', 5320, 1885, 1815, 3085, '4x4', 'off', f('truck', { y: .86, li: .58, h0: .022, h1: .036, g0: .3, g1: .78, w0: .54, w1: .6, bars: { n: 6, dir: 'h' } }), f('tall', { h: .15 }), 's', { t: { step: 1, sport: 1 } });
+add('toyota-hyperz', 'Toyota', 'Hilux Hyper Z', 'pickup', 5360, 2203, 1513, 3085, 'rwd', 'ten', f('truck', { y: .86, li: .58, h0: .022, h1: .036, g0: .26, g1: .78, w0: .58, w1: .62, bars: { n: 8, dir: 'x' }, skid: 0 }), f('tall', { h: .15 }), 's', { o: { gc: .16, fl: .08, rw: .4 }, t: { wing: [.86, 1.5, .1, .3] } });
 add('toyota-fortuner', 'Toyota', 'Fortuner', 'suv', 4795, 1855, 1835, 2750, '4x4', 'split', f('grille', { y: .86, g0: .34, g1: .84, bars: { n: 7, dir: 'h' }, frame: 'chrome' }), f('pair', { li: .48, h0: .026, h1: .04 }), 's', { o: { gc: .24 }, t: { rails: true, step: 1 }, rows: 3 });
-add('toyota-fj', 'Toyota', 'Land Cruiser FJ', 'box', 4610, 1855, 1960, 2580, '4x4', 'off', f('split', { y: .8, li: .62, a: .62, b: .92, c: .72, d: .88, g: [.66, .94, .56, .56], bars: { n: 5, dir: 'h' } }), f('tall', { h: .11, y: .72 }), 's', { t: { spare: 1, rails: 'gloss', step: 1 } });
+add('toyota-fj', 'Toyota', 'Land Cruiser FJ', 'box', 4610, 1855, 1890, 2580, '4x4', 'off', f('split', { y: .8, li: .62, a: .62, b: .92, c: .72, d: .88, g: [.66, .94, .56, .56], bars: { n: 5, dir: 'h' } }), f('tall', { h: .11, y: .72 }), 's', { rows: 2, ladder: true });
 add('toyota-bz4x', 'Toyota', 'bZ4X', 'coupe', 4690, 1860, 1650, 2850, 'eva', 'aero', f('ev', { y: .88, li: .44, h0: .016, h1: .032 }), f('bar'), 's', { o: { clad: .09, rq: .75 } });
 add('toyota-ycross', 'Toyota', 'Yaris Cross', 'suv', 4310, 1770, 1615, 2620, 'fwd', 'five', f('grille', { y: .88, g0: .34, g1: .74, w0: .56, w1: .5 }), f('pair', { li: .5, h0: .024, h1: .036 }), 's', { hev: 1, t: SUV });
-add('toyota-ativ', 'Toyota', 'Yaris Ativ', 'sedan', 4425, 1740, 1480, 2620, 'fwd', 'ten', f('grille', { y: .86, g0: .2, g1: .66, w0: .62, w1: .5 }), f('pair', { li: .48, h0: .026, h1: .036 }), 's', {});
+add('toyota-ativ', 'Toyota', 'Yaris Ativ', 'sedan', 4425, 1740, 1480, 2620, 'fwd', 'ten', f('grille', { y: .86, g0: .2, g1: .66, w0: .62, w1: .5 }), f('pair', { li: .48, h0: .026, h1: .036 }), 's', { hev: 1 });
 add('toyota-alphard', 'Toyota', 'Alphard', 'mpv', 5010, 1850, 1950, 3000, 'fwd', 'blade', f('grille'), f('tall'), 's', { hev: 1, rows: 3 }); // หน้า ท้าย ทรง และห้องโดยสารอยู่ใน detail/toyota-alphard.js
-add('toyota-innova', 'Toyota', 'Innova Zenix', 'mpv', 4755, 1850, 1795, 2850, 'fwd', 'ten', f('grille', { y: .86, g0: .34, g1: .84, frame: 'chrome' }), f('pair', { li: .5, h0: .03, h1: .04 }), 's', { hev: 1, rows: 3, o: { cb: .26, yN: .98, yC: 1.12, rw: .355 }, t: SUV });
-add('toyota-ccross', 'Toyota', 'Corolla Cross', 'suv', 4490, 1825, 1620, 2640, 'fwd', 'split', f('grille', { y: .88, g0: .3, g1: .8 }), f('pair', { li: .48, h0: .026, h1: .038 }), 's', { hev: 1, t: SUV });
-add('toyota-gr', 'Toyota', 'GR Yaris', 'hatch', 3995, 1805, 1455, 2560, 'awd', 'ten', f('grille', { y: .84, g0: .14, g1: .6, w0: .66, w1: .52, bars: { n: 9, dir: 'x' } }), f('bar'), 's', { exhaust: 2, o: { doors: 2, fl: .06 } });
-add('toyota-lc', 'Toyota', 'Veloz', 'mpv', 4475, 1750, 1700, 2750, 'fwd', 'split', f('grille', { y: .88, g0: .34, g1: .78 }), f('bar'), 's', { rows: 3, o: { cb: .3, yN: .95, yC: 1.1, gc: .19, rw: .33 }, t: SUV });
+add('toyota-innova', 'Toyota', 'Innova Zenix', 'mpv', 4799, 1850, 1795, 2850, 'fwd', 'ten', f('grille', { y: .86, g0: .34, g1: .84, frame: 'chrome' }), f('pair', { li: .5, h0: .03, h1: .04 }), 's', { hev: 1, rows: 3, o: { cb: .26, yN: .98, yC: 1.12, rw: .355 }, t: SUV });
+add('toyota-ccross', 'Toyota', 'Corolla Cross', 'suv', 4460, 1825, 1620, 2640, 'fwd', 'split', f('grille', { y: .88, g0: .3, g1: .8 }), f('pair', { li: .48, h0: .026, h1: .038 }), 's', { hev: 1, t: SUV });
+add('toyota-gr', 'Toyota', 'GR Yaris', 'hatch', 3995, 1805, 1455, 2560, 'awd', 'ten', f('grille'), f('bar'), 's', {});
+add('toyota-lc', 'Toyota', 'Veloz', 'mpv', 4475, 1750, 1700, 2750, 'fwd', 'split', f('grille'), f('bar'), 's', { rows: 3 }); // Veloz W101 1.5 Premium ไทย  หน้า ท้าย และทรงอยู่ใน detail/toyota-lc.js
 const SP = { g0: .12, g1: .84, w0: .62, w1: .42, wm: -.06, r: .03, bars: { n: 14, dir: 'x' } };
 add('lexus-is', 'Lexus', 'IS 300h', 'sedan', 4710, 1840, 1440, 2800, 'rwd', 'multi', f('grille', SP), f('bar', { h1: .034 }), 's', { hev: 1 });
 add('lexus-rx', 'Lexus', 'RX', 'coupe', 4890, 1920, 1705, 2850, 'awd', 'multi', f('grille', SP), f('bar'), 's', { hev: 1 });

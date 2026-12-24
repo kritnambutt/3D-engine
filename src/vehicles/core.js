@@ -9,8 +9,8 @@ import { pack, GLASS } from './pack.js';
 export { MODELS };
 const FLIP = [[-1, 0, 0], [0, 1, 0], [0, 0, -1]];
 export function carMesh(id, lod = 0) { const m = MODELS[id], R = dress(m, lod), { d } = R.S, tw = d.tw || (m.type === 'kei' ? .165 : d.W > 1.9 ? .255 : m.type === 'pickup' || m.type === 'box' ? .265 : .225), hx = (d.W - tw - .045) / 2, W = new Bag(), rr = d.rw - (d.wall ?? .108);
-  const one = q => { wheel(q, { rw: d.rw, rr: d.rw - (d.wall ?? .108), tw, style: m.wheel || 'split', dark: m.dark }, lod); if (!lod) { brake(q, rr); caliper(q, rr, m.caliper); } };
-  for (const z of [d.za, -d.za]) for (const s of [1, -1]) W.at([s * hx, d.rw, z], one, ...(s < 0 ? FLIP : [])); if (R.spare && lod < 2) W.at(R.spare.p, one, [0, 0, -1], [0, 1, 0], [1, 0, 0]);
+  const one = (q, k) => { wheel(q, { rw: d.rw, rr: d.rw - (d.wall ?? .108), tw, style: m.wheel || 'split', dark: m.dark }, lod); if (!lod) { brake(q, rr); caliper(q, rr, m.caliper, k, !!k); } };
+  for (const z of [d.za, -d.za]) for (const s of [1, -1]) W.at([s * (z < 0 && d.trackR ? d.trackR / 2 : hx), d.rw, z], q => one(q, m.caliperOut ? Math.sign(z) * s : undefined), ...(s < 0 ? FLIP : [])); if (R.spare && lod < 2) W.at(R.spare.p, q => one(q), [0, 0, -1], [0, 1, 0], [1, 0, 0]);
   const L = [...Object.values(R.bags), W]; if (!lod) { const N = chassis(m).nodes, S = N.SteeringWheel, w = new Bag(), t = S.tilt || 0; for (const [k, g] of Object.entries(S.bag.m)) w.put(k, g, (p, n) => { const r = v => [v[0], v[1] * Math.cos(t) - v[2] * Math.sin(t), v[1] * Math.sin(t) + v[2] * Math.cos(t)], a = r(p); return [[a[0] + S.p[0], a[1] + S.p[1], a[2] + S.p[2]], r(n)]; }); L.push(N.Cabin.bag, w); }
   if (lod === 1 && m.type !== 'race') L.push(cabinLow(R.S, R.Z, m)); const clear = lod < 2 && m.type !== 'race' || !lod;
   const solid = pack(L, clear ? { skip: GLASS } : {}), glass = clear ? pack(L, { only: GLASS }) : null; return { solid, glass, plates: R.plates, box: [d.hw, d.H, d.zF, d.zR] }; }

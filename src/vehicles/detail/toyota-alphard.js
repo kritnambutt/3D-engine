@@ -4,7 +4,7 @@
 // ความยาว กว้าง สูง ฐานล้อ อยู่ใน models.js จากหน้าเว็บ Toyota Thailand (สูง 1.95 รวมเสาอากาศ หลังคาจริงราว 1.90)   แกน: z หน้ารถเป็นบวก 0 = กึ่งกลางเพลา  y จากพื้น  หน่วยเมตร
 import { Bag } from '../bag.js';
 import { curve } from '../shape.js';
-import { pad, band, ring, spread, letters, loft, trim, shellMirror, handle, cupEdge } from '../detail.js';
+import { pad, band, ring, spread, letters, loft, trim, shellMirror, handle, cupEdge, onto, dot, seam, spoiler, norm3 as cr } from '../detail.js';
 const zF = 2.46; // p ปลายหน้า
 
 // ---------- กระจกข้าง: กรอบดำผืนเดียวตั้งแต่หน้าถึงท้าย แล้วเจาะกระจกสี่บาน ---------- m
@@ -60,11 +60,8 @@ function front({ b, U, Z, lod, line, mix }) { const at = (x, y) => U.N(Z.pt('fro
   for (const q of TIER) { if (hi && !q[0][2]) { const c = [0, 1].map(m => q.reduce((s, v) => s + v[m] / 4, 0)), g = q.map(([x, y, z]) => [c[0] + (x - c[0]) * 1.17, c[1] + (y - c[1]) * 1.75 - .003, ...(z ? [z] : [])]); tile('gloss', g, { h: -.004, lift: -.024, bev: .05, tip: .003, nu: 2, nv: 1 }); } tile('frost', q, { h: .0015, lift: -.01, bev: .04, tip: .001, nu: 2, nv: 1 }); }
   // คิ้วบูมเมอแรงโครเมียม ช่องลมมีครีบ ไฟตัดหมอก
   { const m = hi ? 22 : 8, on = p => onto(U, p), A = spread(BOOM.map(q => P(q).p), m).map(on), B = spread(BIN.map(q => P(q).p), m).map(on).map((q, i, a) => ({ p: q.p.map((v, j) => v + q.n[j] * .009 * Math.sin(Math.PI * i / (a.length - 1)) ** .5), n: q.n })); band(b, 'chrome', A, B, { h: .009, lift: -.012, bev: .16 }); if (hi) { for (const [x0, x1, y] of SLAT) b.ribbon('gloss', line(4, t => onto(U, at(mix(x0, x1, t), y).p)), t => .0065 * Math.sin(Math.PI * mix(.12, .88, t)), -.022, { lift: -.044, snug: 1 }); const q = P([.829, .516]); b.lathe('chrome', [[.0175, 0], [.0175, .008], [.0135, .008], [.0135, 0]], 24, q.p.map((v, i) => v - q.n[i] * .03), { d: q.n }); b.ball('led', q.p.map((v, i) => v - q.n[i] * .032), [.0125, .0125, .009], 14, 8); } } }
-// ดึงจุดที่จมหรือลอยกลับมาอยู่บนผิวจริง
-const onto = (U, p) => { const { n } = U.N(p); return U.N(U.cast(p.map((v, i) => v - n[i] * .1), n, .1)); };
 // ชายล่างกันชนหน้า ขอบบางสีรถ มีครีบที่ x = .555   [x, y, z]   p
 const LIP = [[0, .264, 2.45], [.2, .263, 2.45], [.3, .263, 2.442], [.4, .263, 2.432], [.5, .261, 2.424], [.555, .257, 2.43], [.613, .259, 2.408], [.692, .25, 2.344], [.741, .245, 2.3], [.84, .239, 2.229], [.889, .235, 2.151], [.908, .234, 2.06], [.913, .233, 1.94]];
-const cr = (a, b) => { const c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...c); return c.map(v => v / l); };
 
 // ---------- ท้ายรถ [x, y] มองตรงจากหลัง ---------- m จากคลิป 5 เฟรมกับภาพข้างและภาพทางการ คลาดราว 1-2 ซม.
 const GLASS = [[0, 1.8], [.7, 1.78], [.752, 1.725], [.8, 1.362], [.8, 1.356], [0, 1.356]], PANE = [[0, 1.76], [.63, 1.75], [.68, 1.71], [.7, 1.385], [0, 1.385]];
@@ -90,15 +87,12 @@ function rear({ H, U, S, Z, lod, line, mix }) { const hi = !lod, g = H.gate, b =
   for (const [x, y] of [[.837, .619], [.319, .52]]) if (hi) dot(b, at(x, y));
   if (hi) b.pipe('gap', Array.from({ length: 24 }, (_, i) => { const a = i / 24 * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), r = (c ** 6 + s ** 6) ** (-1 / 6) * .029; return at(.668 + c * r, .479 + s * r).p; }), .0011, 4, true); // ฝาปิดหูลาก
   // สปอยเลอร์: ต่อจากหลังคา ปลายสีรถ ใต้ปลายดำ มีไฟเบรกดวงที่สาม
-  const cv = (T, x) => { let i = 1; while (i < T.length - 1 && T[i][0] < x) i++; const [a, c] = [T[i - 1], T[i]], t = (x - a[0]) / (c[0] - a[0]); return [1, 2].map(j => mix(a[j], c[j], t)); }, TIP = [[0, 1.81, -2.515], [.3, 1.812, -2.5], [.51, 1.822, -2.425], [.64, 1.826, -2.395], [.69, 1.812, -2.36], [.735, 1.79, -2.24]], N = hi ? 22 : 6, top = [], low = [];
-  for (let i = 0; i <= N; i++) { const x = .735 * i / N, [y, z] = cv(TIP, x), z0 = S.zQ + .02 + .18 * (x / .735) ** 3, A = U.top(x, z0).p, B = U.top(x, z0 + .04).p, k = (A[1] - B[1]) / -.04, l = z0 - z, C = [x, A[1] - Math.abs(k) * l * .45, z0 - l * .45], q = t => [0, 1, 2].map(j => (1 - t) ** 2 * (A[j] + (j === 1 ? .002 : 0)) + 2 * t * (1 - t) * C[j] + t * t * [x, y, z][j]), d = .052 * (1 - (x / .735) ** 4) + .006, G = U.cast([x, y - d - .035, S.zQ + .3], [0, 0, -1], .8);
-    const lip = Math.min(.034, d - .004); top.push([...line(hi ? 6 : 2, q), [x, y - lip, z + .004]]); low.push([[x, y - lip, z + .004], [x, y - d, z + .03], [x, G[1], Math.max(G[2] + .006, z + .04)]]); }
+  const TIP = [[0, 1.81, -2.515], [.3, 1.812, -2.5], [.51, 1.822, -2.425], [.64, 1.826, -2.395], [.69, 1.812, -2.36], [.735, 1.79, -2.24]];
   { const e = q => ({ p: q, n: [.8, .57, -.18] }), k = hi ? 18 : 6; band(g, 'chrome', spread(FIN[0], k).map(e), spread(FIN[1], k).map(e), { h: .003, lift: -.012, bev: .1 }); } // คิ้วโครเมียมข้างสปอยเลอร์ ไปกับฝาท้าย
-  const m = top[0].length - 2; loft(g, 'paint', top, { cut: [m], c: [0, 1.6, -2.2] }); loft(g, 'gloss', low, { cut: [1], c: [0, 1.9, -2.2] }); g.ribbon('tailSeg', line(6, t => ({ p: [.132 * t, 1.772, -2.499 + .003 * t], n: [0, -.35, -.94] })), .008, .003); } // p
+  spoiler(g, U, S, TIP, { lod }); g.ribbon('tailSeg', line(6, t => ({ p: [.132 * t, 1.772, -2.499 + .003 * t], n: [0, -.35, -.94] })), .008, .003); } // p
 
 // ขอบบนและล่างของคิ้วข้างสปอยเลอร์ จากรอยต่อฝาท้ายไล่ขึ้นปลาย [x, y, z]   p
 const FIN = [[[.75, 1.777, -2.158], [.74, 1.792, -2.22], [.716, 1.814, -2.3], [.692, 1.83, -2.355], [.665, 1.837, -2.385], [.6, 1.833, -2.408], [.511, 1.826, -2.42]], [[.756, 1.727, -2.18], [.752, 1.743, -2.23], [.736, 1.772, -2.3], [.713, 1.8, -2.355], [.682, 1.818, -2.392], [.605, 1.819, -2.418], [.511, 1.817, -2.43]]];
-const dot = (b, q) => { const X = cr([0, 1, 0], q.n), Y = cr(q.n, X); b.pipe('gap', Array.from({ length: 10 }, (_, i) => { const a = i / 10 * 2 * Math.PI; return q.p.map((v, j) => v + (X[j] * Math.cos(a) + Y[j] * Math.sin(a)) * .0115); }), .0012, 4, true); }; // เซนเซอร์จอด
 
 // ---------- ข้างรถ ----------
 const ARROW = [[-.184, 1.262], [-.19, 1.27], [-.184, 1.281], [-.085, 1.35], [-.019, 1.355], [-.019, 1.25]]; // p สามเหลี่ยมโครเมียมหลังเสากลาง
@@ -119,8 +113,7 @@ function side({ H, U, Z, lod, line, mix }) { const hi = !lod, P = ([z, y]) => U.
   if (hi) {     dot(H.body, U.side(1.949, .69)); dot(H.body, U.side(-2.332, .617));
     const o = (H.once ||= {}).body = new Bag(), c = [[-1.577, .991], [-1.811, .991], [-1.811, 1.157], [-1.577, 1.157]].map(([z, y]) => [z, y + .012]); o.pipe('gap', c.flatMap(([z, y], i) => { const n = c[(i + 1) % 4]; return line(5, t => U.side(mix(mix(z, n[0], .1), mix(z, n[0], .9), t), mix(mix(y, n[1], .1), mix(y, n[1], .9), t)).p); }), .0016, 5, true); } } // บรรทัดบน: ฝาถังน้ำมันฝั่งซ้าย
 
-// รอยต่อแผ่นตัวถัง ตัดลงบนผิวเป็นร่องกว้าง 4 มม.   p
-const seam = (on, L) => { const e = L.map(([u, v, ...o], i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], dx = on === 'side' ? b[0] - a[0] : 1, dy = on === 'side' ? b[1] - a[1] : 0, l = Math.hypot(dx, dy); return s => [u - s * dy / l, v + s * dx / l, ...o]; }); return { on, k: 'gap', lod: 0, pts: [...e.map(f => f(.0021)), ...e.reverse().map(f => f(-.0021))] }; };
+// รอยต่อแผ่นตัวถัง   p
 const SEAMS = [seam('side', [[1.075, .369], [-.015, .373], [-1.07, .382]]), // ใต้ประตูจากซุ้มล้อถึงซุ้มล้อ
   seam('side', [[1.918, .945], [1.875, .867], [1.81, .785], [1.735, .7]]), seam('side', [[2.06, 1.102], [2.041, 1.08], [2.028, 1.059], [2.017, 1.03]]), // กันชนหน้ากับแก้ม จากฝากระโปรงถึงโคม แล้วจากโคมถึงซุ้มล้อ
   seam('rear', [[-1.78, .661, 'z'], [-2.05, .677, 'z'], [-2.28, .69, 'z'], [.86, .692], [.8, .692], [.729, .693]]), seam('side', [[-2.236, 1.225], [-2.3, .95], [-2.352, .69]])]; // กันชนหลัง และแนวตั้งใต้ไฟท้าย

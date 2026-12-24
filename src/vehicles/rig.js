@@ -5,12 +5,12 @@ import { Bag } from './bag.js';
 import { chassis } from './chassis.js';
 import { dress, thicken } from './dress.js';
 import { wheel, link } from './parts.js';
-import { pack, geometry, carMaterial, glassMaterial, paintAttr, GLASS } from './look.js';
+import { pack, geometry, carMaterial, glassMaterial, underMaterial, paintAttr, GLASS } from './look.js';
 const V = (...a) => new THREE.Vector3(...a), D2R = Math.PI / 180, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
 const ONE = new THREE.Matrix4();
 export function solid(k, q, mat = carMaterial()) { const g = geometry(k), a = paintAttr([q]); g.setAttribute('iA', a.A); g.setAttribute('iB', a.B); const m = new THREE.InstancedMesh(g, mat, 1); m.setMatrixAt(0, ONE); m.castShadow = m.receiveShadow = true; return m; }
 export const LAYERS = { skin: 'ผิวตัวถัง', cage: 'โครงเก๋ง', frame: 'เฟรมและช่วงล่าง', drive: 'เครื่อง มอเตอร์ ดิฟ เพลา', cabin: 'ห้องโดยสาร' };
-const layerOf = n => n === 'BodyCage' ? 'cage' : /Cabin|SteeringWheel/.test(n) ? 'cabin' : /Battery|Motor|HighV|Engine|Gearbox|Transfer|^Diff(Front|Rear)|Prop|Exhaust|Radiator|DriveShaft/.test(n) ? 'drive' : /^Wheel|^Disc/.test(n) ? 'wheel' : 'frame';
+const layerOf = n => n === 'BodyCage' ? 'cage' : /Cabin|SteeringWheel/.test(n) ? 'cabin' : /Battery|Motor|HighV|Engine|Gearbox|Transfer|^Diff(Front|Rear)|Prop|Exhaust|Radiator|DriveShaft/.test(n) ? 'drive' : /^Wheel|^Disc|^Caliper/.test(n) ? 'wheel' : 'frame';
 export function buildRig(m, q = {}, { doors = true } = {}) { const C = chassis(m), root = new THREE.Group(), body = new THREE.Group(), N = {}, { d } = C.S; root.name = m.id || 'Vehicle'; body.name = 'Body'; root.add(body); const layers = {}; const tag = (o, l) => { (layers[l] ||= []).push(o); o.userData.layer = l; return o; };
   for (const [n, v] of Object.entries(C.nodes)) { const g = N[n] = new THREE.Group(); g.name = n; g.position.set(...v.p); if (v.tilt) g.rotation.x = v.tilt; if (v.bag.tris()) g.add(tag(solid(pack(v.bag), q), layerOf(n))); }
   for (const [n, v] of Object.entries(C.nodes)) (v.parent ? N[v.parent] : body).add(N[n]);
@@ -35,7 +35,7 @@ export function buildRig(m, q = {}, { doors = true } = {}) { const C = chassis(m
     for (const [n, v] of Object.entries(st.doors)) { const k = panels[n]; if (!k?.h) continue; if (k.h.slide) k.g.position.set(...k.h.slide.map((x, i) => i === 0 ? x * Math.min(1, v * 4) : x * v)); else k.g.quaternion.setFromAxisAngle(X.set(...k.h.a), k.h.s * k.h.max * v); } root.updateMatrixWorld(true); }
   // ล้อในเลี้ยวมากกว่าล้อนอก (Ackermann)  steer + คือเลี้ยวขวา (−x)
   function ackermann(a, s) { if (Math.abs(a) < 1e-4) return a; const wb = W0.za * 2, r = wb / Math.tan(a) + s * W0.hx; return Math.atan(wb / r); }
-  const show = o => { for (const [l, v] of Object.entries(o)) for (const x of layers[l] || []) x.visible = v; }; pose();
+  const dim = v => { for (const l of ['frame', 'drive']) for (const x of layers[l] || []) x.material = v ? underMaterial() : carMaterial(); }, show = o => { for (const [l, v] of Object.entries(o)) for (const x of layers[l] || []) x.visible = v; if ('skin' in o) dim(o.skin); }; dim(true); pose();
   return { model: m, root, body, nodes: N, links: L, panels, layers, pose, show, state: st, C, get R() { return R; }, setSkin, settings: C.pf, dispose() { root.traverse(o => { if (o.isInstancedMesh) { o.geometry.dispose(); o.dispose(); } }); } }; }
 // ---------- ขับจำลอง: สปริงกับโช้กแบกตัวถัง ล้อตามพื้น ----------
 export function createDrive(rig) { const { vehicle: v } = rig.settings, H = rig.C.rest, n = 4, s = { x: 0, z: 0, yaw: 0, v: 0, steer: 0, up: [0, 0, 0, 0], uv: [0, 0, 0, 0], spin: [0, 0, 0, 0], y: 0, vy: 0, roll: 0, vr: 0, pitch: 0, vp: 0 }, M = v.mass, Ir = M * .42, Ip = M * v.axles[0].position * 1.25;
