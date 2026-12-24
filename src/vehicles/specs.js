@@ -72,7 +72,8 @@ export function tune(m, { drv, ev, ladder, mass, track, travel, rw }) {
   const S = SPECS[m.id] || {}, p = { ...S.e, ...S }, from = {}, get = (k, est) => { from[k] = S[k] == null ? 'e' : 's'; return p[k] ?? est; };
   const T = TYPE[m.type], hot = m.exhaust === 2, Y = m.type === 'race', kg = get('kg', mass), front = get('front', FRONT[drv]), driven = { front: !/^(rwd|evr)$/.test(drv), rear: !/^(fwd|evf)$/.test(drv) };
   const h = m.H * (Y ? .36 : ev ? .3 : ladder ? .38 : .36), group = p.tireKind || (hot ? 'uhp' : ladder ? 'all-terrain' : T.tire), size = [].concat(get('tire', [])), { peakAngle, ...rubber } = TIRES[group];
-  const tire = i => ({ kind: group, size: size[i] || size[0], ...rubber, peakAngle: +Math.tan(peakAngle * PI / 180).toFixed(4), ratedLoad: round(kg * G / 4) });
+  // เพลาหลังเกาะข้างได้มากกว่าหน้าเล็กน้อยและตอบสนองที่มุมแคบกว่า เหมือนรถบ้านทุกคันที่ตั้งมาให้หน้าไถลก่อนท้าย
+  const tire = i => ({ kind: group, size: size[i] || size[0], ...rubber, gripLat: +(rubber.gripLat * (i ? 1.08 : 1)).toFixed(3), peakAngle: +Math.tan(peakAngle * (i ? .8 : 1) * PI / 180).toFixed(4), ratedLoad: round(kg * G / 4) });
   // สปริงจากความถี่ เหล็กกันโคลงจากมุมที่ยอมให้เอียง: รถขับหน้าแบ่งความแข็งไปท้ายมากกว่า
   const stiff = hot ? 1.15 : 1, load = [front, 1 - front].map(q => kg * q / 2), k = load.map((q, i) => q * (2 * PI * T.hz[i] * stiff) ** 2), roll = kg * G * h / (T.lean / stiff * PI / 180), split = drv === 'fwd' || drv === 'evf' ? .53 : .58, bar = k.map((q, i) => max(0, (roll * (i ? 1 - split : split) - q * track * track / 2) / track ** 2)), damp = k.map((q, i) => 2 * T.damp * sqrt(q * load[i]));
   const axle = i => ({ springRate: round(k[i]), damperRate: round(damp[i]), antiRollRate: round(bar[i]), limitedSlip: p.lsd?.[i] ?? (Y && i ? .6 : i && (hot || ladder) ? .3 : 0), tire: tire(i), tireRadius: +((size.length && tireRadius(size[i] || size[0])) || rw).toFixed(4) });
