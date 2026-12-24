@@ -70,6 +70,8 @@ For uneven ground, pass a function `(x, z) => height` as the third value.
 `step` returns `x`, `z`, `yaw`, `v`, `speed`, `gear`, `rpm`, `slide` (the slide angle in radians) and `wheels`, in the order FL, FR, RL, RR. A wheel's `use` is 1 when the tyre has no grip left to give.
 
 - **Start again:** `drive.reset({ x, z, yaw, v })`.
+- **Driver's view:** `rig.C.eye` is where the driver's eyes are in that model, as `[x, y, z]` inside the body. Multiply it by `rig.body.matrixWorld` to place the camera. Use a `near` of about 0.04 and hide the body frame tubes with `rig.show({ cage: false })`.
+- **Brake lamps:** set `BRAKE.value` from `3d-engine/vehicles/look.js` between 0 and 1. One value covers the whole scene.
 - **Driver aids:** `drive.aids.abs`, `drive.aids.tc` (traction control) and `drive.aids.steer` (steering help) are on. Set one to `false` at any time.
 - **Drift:** tap the handbrake in a corner for less than 0.7 seconds, then stay on the throttle. The front wheels countersteer for you. Hold the handbrake longer to spin the car around.
 - **Same input, same result:** time moves in steps of 4 milliseconds, whatever the screen's frame rate.

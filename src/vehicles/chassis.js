@@ -5,7 +5,7 @@ import { shape, grad } from './shape.js';
 import { zones } from './skin.js';
 import { Bag, add } from './bag.js';
 import { tune } from './specs.js';
-import { cabin, layout, rails, bow, pillarB, sink } from './cabin.js';
+import { cabin, driverEye, layout, rails, bow, pillarB, sink } from './cabin.js';
 import { loungeWheel } from './lounge.js';
 import { brake, caliper, steeringWheel, engine, gearbox, eaxle, diff, battery, link } from './parts.js';
 const { min, max, abs, sin, cos, PI, sign, round } = Math, mix = (a, b, t) => a + (b - a) * t, G = 9.81;
@@ -43,7 +43,7 @@ export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track
     if (!race) node('ExhaustAndFuel', null, [0, 0, 0], b => { const sx = ladder ? -.3 : 0, yy = ladder ? gc + .1 : gc + .13, ze = d.zR + .35; b.pipe('exhaust', [[-.2, y - .16, z - .1], [-.18, yy + .06, z - .42], [sx, yy, za - .9], [sx, yy, -.1], [sx - .02, yy, -za + .75], [-.3, yy + .08, -za + .42], [-.42, rw + .16, -za], [-.4, gc + .18, -za - .34], [-.4, gc + .16, ze]], .028, 10); b.at([sx, yy, .35], q => q.lathe('exhaust', [[.03, -.2], [.07, -.14], [.07, .14], [.03, .2]], 18, [0, 0, 0], { d: ZZ })); b.box('exhaust', [-.36, gc + .17, ze + .06], [.42, .17, .2], .07); b.box('trim', [ladder ? .02 : 0, gc + (ladder ? .07 : .06), -za + (ladder ? 1.0 : .62)], [ladder ? .56 : 1.0, ladder ? .2 : .14, ladder ? .8 : .42], .06); if (m.hev) { b.box('battery', [0, gc + .07, -za + .7], [.9, .11, .34], .03); const af = min(zC, za - .35); b.pipe('hv', [[.3, gc + .07, -za + .86], [.26, gc + .045, -za + 1.02], [.26, gc + .045, af - .1], [.26, gc + .06, af + .1], [.26, rw + .2, max(af + .25, za - .2)]], .012, 7); } }); }
   if (!race) node('Radiator', null, [0, 0, 0], b => { const z = d.zF - .36, y = mix(gc, d.yN, .47), h = (d.yN - gc) * .55; b.box('alu', [0, y, z], [hw * 1.15, h, .04], .006); for (let i = 0; i < 13; i++) b.box('iron', [0, y - h / 2 + (i + .5) * h / 13, z + .022], [hw * 1.1, .006, .008], .001); for (const s of [-1, 1]) b.lathe('trim', [[.17, 0], [.18, -.05], [.16, -.05]], 24, [s * hw * .28, y, z - .02], { d: ZZ }); });
   // ---------- พวงมาลัย (ขวา = −x ตามรถในไทย) ----------
-  const dx = race ? -.2 : A.dx, rz = za - .15, ry = rw - .06, sw = race ? [dx, .62, .25] : A.wheel, tilt = race ? .2 : A.tilt;
+  const dx = race ? -.2 : A.dx, rz = za - .15, ry = rw - .06, sw = race ? [dx, .5, .25] : A.wheel, tilt = race ? .2 : A.tilt;
   node('SteeringRack', null, [0, ry, rz], b => { b.tube('alu', [-.3, 0, 0], [.3, 0, 0], .024, .024, 14); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.lathe('rubber', [[.02, 0], [.034, .008], [.02, .016]], 12, [s * .3 - (s < 0 ? .08 : 0) + i * .016, 0, 0], { d: X }); b.tube('iron', [dx, 0, 0], [dx, .09, -.04], .03, .024, 12); }); lk('SteeringColumn', 'column', ['SteeringRack', [dx, .08, -.04]], [null, add(sw, [0, -.03 * sin(tilt), .06])]);
   node('SteeringWheel', null, sw, b => m.lounge ? loungeWheel(b) : steeringWheel(b, race ? .16 : .182)); N.SteeringWheel.tilt = tilt;
   // ---------- มุมล้อทั้งสี่ ----------
@@ -62,7 +62,7 @@ export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track
   // ---------- ห้องโดยสาร ----------
   node('Cabin', null, [0, 0, 0], b => cabin(b, S, Z, m, A, { hump: ev ? gc + .2 : ladder || drv === 'rwd' ? max(N.Gearbox.top, rw + .08) : max(gc + .24, rear ? rw + .09 : 0), lon: !ev && (ladder || drv === 'rwd'), tc: N.TransferCase ? [N.TransferCase.p[1] + .13, N.TransferCase.p[2]] : null }));
   tuck(N, S);
-  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za } }; }
+  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za }, eye: driverEye(S, sw, race ? -.32 : A.zs, race ? .02 : A.fy) }; }
 // โครงต้องอยู่ใต้ผิวเสมอ: S.f คือระยะจากผิว (ลบ = ข้างใน) ชิ้นไหนโผล่พ้นผิวให้กดกลับเข้าไป เครื่องยนต์เลื่อนลงทั้งก้อนก่อน
 const GAP = { Engine: .03, Cabin: .035, BodyCage: .018, Frame: .02 };
 function tuck(N, S) { const n = [0, 0, 0]; for (const [name, gap] of Object.entries(GAP)) { const v = N[name]; if (!v) continue; const [ox, oy, oz] = v.p, B = Object.values(v.bag.m); if (name === 'Engine') { let w = 0; for (const { P } of B) for (let i = 0; i < P.length; i += 3) w = max(w, S.f(P[i] + ox, P[i + 1] + oy, P[i + 2] + oz) + gap); v.p[1] -= min(w, .11); }
