@@ -1,0 +1,40 @@
+---
+title: ติดตั้ง
+description: เพิ่ม 3D Engine ในโปรเจกต์ด้วยคำสั่งเดียว
+---
+import Install from '../../../../components/Install.astro';
+
+ต้องมี [Node.js](https://nodejs.org/) 20 ขึ้นไป และ [pnpm](https://pnpm.io/installation)
+
+## เพิ่มในโปรเจกต์
+
+รันในโฟลเดอร์ของโปรเจกต์:
+
+<Install />
+
+คำสั่งนี้โหลดคลังจาก GitHub ตามเวอร์ชันที่ระบุ พร้อม Three.js
+
+`--allow-build=esbuild` อนุญาตให้ pnpm ติดตั้ง esbuild ซึ่งใช้รวมโปรเจกต์เป็นไฟล์เดียว ถ้าไม่ใส่ pnpm จะหยุดพร้อมข้อความ `Ignored build scripts: esbuild`
+
+## เปลี่ยนเวอร์ชัน
+
+รันคำสั่งเดิม แต่เปลี่ยนเลขหลัง `v` ดูเวอร์ชันที่มีได้จาก [tag บน GitHub](https://github.com/kritnambutt/3D-engine/tags)
+
+ดูเวอร์ชันที่ติดตั้งอยู่:
+
+```sh
+pnpm list 3d-engine
+```
+
+## แก้คลังพร้อมกับโปรเจกต์
+
+clone ทั้งสองไว้ข้างกันแล้วเชื่อมโฟลเดอร์ โปรเจกต์จะใช้โฟลเดอร์นั้นตรงๆ แก้คลังแล้วเห็นผลตอนสร้างครั้งถัดไป
+
+```sh
+pnpm link ../3D-engine     # รันในโปรเจกต์
+pnpm unlink 3d-engine      # กลับไปใช้เวอร์ชันที่ติดตั้ง
+```
+
+ต้อง unlink ก่อน commit ไม่งั้นเครื่องอื่นจะติดตั้งโปรเจกต์ไม่ได้
+
+ต่อไป: [สร้างฉากแรก](/th/start/first-scene/)

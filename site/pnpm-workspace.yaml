@@ -1,0 +1,3 @@
+# makes this folder its own project, separate from the engine
+allowBuilds:
+  sharp: true

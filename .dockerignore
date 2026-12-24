@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/.astro
+.transfer
+.claude
+export
+site/public/viewer
+docs/superpowers

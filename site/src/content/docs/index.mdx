@@ -1,0 +1,49 @@
+---
+title: 3D Engine
+description: Ready-made cars, trees, buildings, surfaces and lighting for Three.js maps and games.
+sidebar:
+  label: Introduction
+---
+import { Image } from 'astro:assets';
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+import engine from '../../../../package.json';
+import street from '../../assets/street.webp';
+
+Build a street, a map or a game scene from parts that are already made. 3D Engine is a set of cars, trees, buildings, props, surfaces and lighting for [Three.js](https://threejs.org/), all sized in real metres.
+
+<Image src={street} alt="A pickup, a van and an off-roader without its body panels, parked in front of Thai shophouses with a mango tree" loading="eager" />
+
+Everything in this picture comes from the library. The car on the right has its body hidden, so you can see the frame, seats and engine underneath.
+
+<CardGrid>
+  <LinkCard title="Look around the library" description="Turn every part, hide its layers, open the car doors." href="/library/" />
+  <LinkCard title="Install it" description="One command, no need to clone the repo." href="/start/install/" />
+  <LinkCard title="Build your first scene" description="A tree, a building and a car in about 40 lines." href="/start/first-scene/" />
+  <LinkCard title="Use it outside JavaScript" description="Save parts as GLB for Blender, Unity, Unreal or Godot." href="/commands/#save-parts-as-glb" />
+</CardGrid>
+
+## What is inside
+
+| Part | What you get |
+|---|---|
+| Vehicles | 202 car models and 6 motorcycle shapes, with working doors, steering and suspension |
+| Trees | 20 trees and shrubs common in Thailand |
+| Buildings | 8 styles that fit any outline and number of floors |
+| Props | Street furniture, lamps, signs, indoor items and structural parts |
+| Surfaces | Asphalt, concrete, wood, grass, tiles and more. No UV work needed |
+| Trade-show parts | Booths, stages and LED walls |
+| Light and sky | Sun, shadows, sky, show lighting and floor reflections |
+
+## Made in layers
+
+Every part is built like a body, from the inside out:
+
+- **structure** is the bones: columns and beams, a trunk, a car's frame
+- **skin** is the surface: walls and windows, leaves, body panels
+- **dressing** is what you add on top: railings, signs, water tanks
+
+You can hide or replace a layer without touching the others.
+
+## Where it is used
+
+[3D-map](https://3d-map.yoplayground.com/) is built with this library. These pages describe version {engine.version}.

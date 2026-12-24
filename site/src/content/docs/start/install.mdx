@@ -1,0 +1,40 @@
+---
+title: Install
+description: Add 3D Engine to a project with one command.
+---
+import Install from '../../../components/Install.astro';
+
+You need [Node.js](https://nodejs.org/) 20 or later and [pnpm](https://pnpm.io/installation).
+
+## Add it to a project
+
+Run this in your project's folder:
+
+<Install />
+
+This downloads the library from GitHub at a fixed version, together with Three.js.
+
+`--allow-build=esbuild` lets pnpm set up esbuild, the tool that packs your project into one file. Without it, pnpm stops with `Ignored build scripts: esbuild`.
+
+## Change the version
+
+Run the same command with another version number after `v`. The [tags on GitHub](https://github.com/kritnambutt/3D-engine/tags) show what is available.
+
+To see which version you have:
+
+```sh
+pnpm list 3d-engine
+```
+
+## Change the library and your project together
+
+Clone both next to each other, then link them. Your project then uses the folder directly, so changes show up at its next build.
+
+```sh
+pnpm link ../3D-engine     # in your project
+pnpm unlink 3d-engine      # go back to the installed version
+```
+
+Unlink before you commit, or the project will not install on another computer.
+
+Next: [build your first scene](/start/first-scene/).

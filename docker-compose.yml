@@ -1,0 +1,17 @@
+name: 3d-engine
+
+services:
+  web:
+    container_name: 3d-engine-web
+    image: 3d-engine-site:${APP_TAG:-latest}
+    build: .
+    ports:
+      # localhost only: the public route is the Cloudflare tunnel
+      - "127.0.0.1:${APP_PORT:-8096}:80"
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

@@ -14,5 +14,8 @@
 - ภาพผิวต้องเป็นสัญญาอนุญาตที่แจกต่อได้ (ตอนนี้ CC0) repo นี้เป็นสาธารณะ ไม่ใส่โลโก้ยี่ห้อหรือภาพของคนอื่น
 - `README.md` เขียนเป็นภาษาอังกฤษเสมอ
 
+## เว็บเอกสาร
+อยู่ใน `site/` (Astro Starlight) push เข้า `main` แล้ว GitHub Actions อัปเดต https://3d-engine.yoplayground.com บน Raspberry Pi เอง ห้ามใส่ trigger `pull_request` ใน workflow ที่ใช้ runner ของ Pi (repo สาธารณะ) ดู `deploy/README.md` · หน้าไทยของแอสเซต รถ และไฟล์รายละเอียดรถสร้างจาก `docs/*.md` ให้แก้ที่นั่น หน้าอังกฤษอยู่ใน `site/src/content/docs/` แก้ `docs/` แล้วต้องแก้หน้าอังกฤษให้ตรงกัน · ลองดูด้วย `pnpm run dev` ใน `site/` ลิงก์เสียทำให้ build ไม่ผ่าน
+
 ## คำสั่ง
 ใช้ pnpm ไม่ใช้ npm (ไม่สร้าง `package-lock.json`) · `pnpm install` ครั้งแรก · `pnpm run build` สร้างหน้าคลัง `dist/index.html` · `pnpm run check` ตรวจช่องประตูและห้องโดยสารของรถทุกรุ่น ราว 2 นาที · `pnpm run export:cars` และ `pnpm run export:assets` สร้าง GLB (ต้องมี Playwright)

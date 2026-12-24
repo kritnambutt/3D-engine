@@ -1,0 +1,42 @@
+---
+title: คำสั่ง
+description: สร้างหน้าคลัง ตรวจรถ และบันทึกเป็น GLB
+---
+
+คำสั่งเหล่านี้รันในสำเนาของ [repo 3D-engine](https://github.com/kritnambutt/3D-engine) ถ้าแค่ใช้คลังในโปรเจกต์ของตัวเอง ไม่ต้องใช้
+
+```sh
+git clone https://github.com/kritnambutt/3D-engine
+cd 3D-engine
+pnpm install
+```
+
+| คำสั่ง | ทำอะไร |
+|---|---|
+| `pnpm run build` | สร้างหน้าคลัง 3D เป็นไฟล์เดียว `dist/index.html` |
+| `pnpm run check` | ตรวจช่องประตูและห้องโดยสารของรถทุกรุ่น ราว 2 นาที |
+| `pnpm run export:cars` | บันทึกรถตัวอย่างลง `export/vehicles/` |
+| `pnpm run export:assets` | บันทึกชิ้นอื่นทั้งหมดลง `export/assets/` ต้องรัน `pnpm run build` ก่อน |
+
+## บันทึกเป็น GLB
+
+ถ้าต้องการชิ้นเดียว กดบันทึกใน[คลัง 3D](/th/library/) ได้เลย ไม่ต้องติดตั้งอะไร
+
+ถ้าต้องการหลายชิ้น ใช้สองคำสั่ง export ซึ่งต้องมี [Playwright](https://playwright.dev/) กับ Chromium สำหรับรถระบุรุ่นได้:
+
+```sh
+node tools/export-cars.mjs toyota-hilux honda-civic
+node tools/export-cars.mjs all
+```
+
+จะได้ `vehicles.json` ที่มีขนาดและค่าฟิสิกส์ของรถทั้ง 202 รุ่นด้วย
+
+## แก้เว็บนี้
+
+```sh
+cd site
+pnpm install
+pnpm run dev
+```
+
+หน้าแอสเซต รถ และไฟล์รายละเอียดรถภาษาไทยสร้างจาก `docs/*.md` ให้แก้ที่นั่น

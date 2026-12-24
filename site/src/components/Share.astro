@@ -1,0 +1,47 @@
+---
+interface Props { text: string; copy: string; copied: string }
+const { text, copy, copied } = Astro.props;
+const home = new URL('/', Astro.site).href;
+const u = encodeURIComponent(home);
+const t = encodeURIComponent(text);
+const links = [
+  ['X', `https://x.com/intent/post?text=${t}&url=${u}`],
+  ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+  ['LINE', `https://social-plugins.line.me/lineit/share?url=${u}`],
+  ['Reddit', `https://www.reddit.com/submit?url=${u}&title=${t}`],
+  ['LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+];
+---
+<div class="share not-content">
+  {links.map(([name, href]) => <a href={href} target="_blank" rel="noopener">{name}</a>)}
+  <button type="button" data-url={home} data-copied={copied}>{copy}</button>
+</div>
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.share button')) {
+    const label = b.textContent;
+    b.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(b.dataset.url!);
+        b.textContent = b.dataset.copied!;
+      } catch {
+        b.textContent = b.dataset.url!; // clipboard blocked: show the address so it can be copied by hand
+      }
+      setTimeout(() => (b.textContent = label), 3000);
+    });
+  }
+</script>
+<style>
+  .share { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 1rem; }
+  .share a, .share button {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--sl-color-white);
+    font: inherit;
+    line-height: 1.5;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .share a:hover, .share button:hover { border-color: var(--sl-color-accent); }
+</style>

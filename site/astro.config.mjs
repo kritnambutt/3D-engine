@@ -1,0 +1,26 @@
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+
+const repo = 'https://github.com/kritnambutt/3D-engine';
+const group = (label, th, items) => ({ label, translations: { th }, items });
+
+export default defineConfig({
+  site: 'https://3d-engine.yoplayground.com',
+  trailingSlash: 'always',
+  integrations: [
+    starlight({
+      title: '3D Engine',
+      description: 'Ready-made cars, trees, buildings, surfaces and lighting for Three.js maps and games.',
+      locales: { root: { label: 'English', lang: 'en' }, th: { label: 'ไทย', lang: 'th' } },
+      social: [{ icon: 'github', label: 'GitHub', href: repo }],
+      editLink: { baseUrl: `${repo}/edit/main/site/` },
+      customCss: ['@fontsource-variable/noto-sans-thai', './src/styles.css'],
+      sidebar: [
+        group('Start here', 'เริ่มต้น', ['index', 'library', 'start/install', 'start/first-scene']),
+        group('Parts', 'ชิ้นส่วน', ['assets', 'vehicles', 'car-detail']),
+        group('Reference', 'ข้อมูลอ้างอิง', ['commands', 'accuracy', 'credits']),
+        group('Project', 'โปรเจกต์', ['support']),
+      ],
+    }),
+  ],
+});

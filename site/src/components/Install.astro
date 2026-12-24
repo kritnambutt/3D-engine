@@ -1,0 +1,7 @@
+---
+// The version always matches package.json of the engine
+import { Code } from '@astrojs/starlight/components';
+import engine from '../../../package.json';
+const three = engine.peerDependencies.three;
+---
+<Code lang="sh" code={`pnpm add --allow-build=esbuild github:kritnambutt/3D-engine#v${engine.version} "three@${three}"`} />

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+# made by scripts/prepare.mjs
+public/viewer/
+src/content/docs/th/assets.md
+src/content/docs/th/vehicles.md
+src/content/docs/th/car-detail.md

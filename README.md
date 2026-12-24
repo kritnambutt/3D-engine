@@ -4,6 +4,8 @@ The shared core for our 3D projects. It holds the 3D assets, surface textures, m
 
 Projects take their parts from here instead of keeping their own copies. Fix or add something once, and every map and game that uses it gets the change.
 
+**Documentation and live 3D library: https://3d-engine.yoplayground.com**
+
 Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the same way.
 
 ## What is inside
@@ -104,6 +106,12 @@ Outside JavaScript, use the GLB files instead of the code.
 The two export commands need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.
 
 A car's GLB is a tree of parts with pivots in the right place, named materials, physics values, and 4 animations: OpenDoors, Steer, Suspension, and Drive.
+
+## Documentation site
+
+The site is in `site/` and is built with [Astro Starlight](https://starlight.astro.build/). To see it while you edit, run `pnpm install` here, then `cd site`, `pnpm install` and `pnpm run dev`. The Thai reference pages are made from `docs/*.md`, so edit them there.
+
+Every push to `main` is deployed to the Raspberry Pi by GitHub Actions. See [deploy/README.md](deploy/README.md).
 
 ## What belongs here
 

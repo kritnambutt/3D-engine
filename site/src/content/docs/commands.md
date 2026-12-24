@@ -1,0 +1,42 @@
+---
+title: Commands
+description: Build the library, check the cars and save parts as GLB.
+---
+
+These run inside a copy of the [3D-engine repo](https://github.com/kritnambutt/3D-engine). You don't need them to use the library in your own project.
+
+```sh
+git clone https://github.com/kritnambutt/3D-engine
+cd 3D-engine
+pnpm install
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm run build` | Builds the 3D library as one file, `dist/index.html` |
+| `pnpm run check` | Tests the door openings and cabin of every car. Takes about 2 minutes |
+| `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
+| `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
+
+## Save parts as GLB
+
+For a single part, use the save button in the [3D library](/library/). Nothing needs to be installed.
+
+To save many, use the two export commands. They need [Playwright](https://playwright.dev/) with Chromium. For cars you can name the models you want:
+
+```sh
+node tools/export-cars.mjs toyota-hilux honda-civic
+node tools/export-cars.mjs all
+```
+
+This also writes `vehicles.json`, with the size and physics values of all 202 cars.
+
+## Work on this website
+
+```sh
+cd site
+pnpm install
+pnpm run dev
+```
+
+The Thai reference pages are made from `docs/*.md`, so change them there.

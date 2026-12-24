@@ -1,0 +1,12 @@
+:root {
+  --sl-font: 'Noto Sans Thai Variable', system-ui, sans-serif;
+  --sl-color-accent-low: #45170e;
+  --sl-color-accent: #cf3f29;
+  --sl-color-accent-high: #ffb9aa;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #fbdcd5;
+  --sl-color-accent: #b93420;
+  --sl-color-accent-high: #6b1d10;
+}
+.sl-markdown-content img { border-radius: 0.5rem; }
