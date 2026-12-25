@@ -88,25 +88,40 @@ For uneven ground, pass a function `ground = (x, z) => height` as the third valu
 - **Steering beats the throttle:** steer hard with the throttle down and the tyres turn the car first. The engine gets the grip that is left. This needs both `tc` and `steer` on.
 - **Braking:** the brake always beats the throttle, and the pedal never locks the rear wheels, even with ABS off. A stopped car stays where it is, even on a hill, until you use the throttle. Reverse goes up to about 23 km/h, or 11 at full lock.
 - **Drift:** only the handbrake starts one. Above 25 km/h, steer and pull the handbrake. The tail comes out to about 35 degrees, the front wheels countersteer for you, and the car curves the way its nose points. You can keep the throttle down while you pull: once the car has its angle, the handbrake is eased so that the engine can drive the wheels again. Release the handbrake and press the throttle to drive on at once. If you also let go of the steering, the car is straight in 0.6 seconds. Keep steering, and a rear-wheel drive car goes on sliding. `s.drifting` is true during a drift.
+- **Automatic gears:** the gearbox remembers how hard you last pressed the throttle. It holds a low gear while you brake and through a bend, and it can skip several gears in one shift. After hard braking, every car pulls again within 0.6 seconds.
 - **Turning around:** at about 45 km/h, lift off, steer, and hold the handbrake until the car stops, about 2.5 seconds. It ends up facing the other way. Faster than that it turns too far, and slower not far enough.
 - **Where `steer` help goes beyond a real car:** in a drift, the car's path bends more than its tyres could manage, by about 40% of their grip. When the car hits a rail, its nose is turned along the road so that you can drive on without reversing. With the help off, both are plain physics.
+- **Staying on the road:** `road` is off until you use it with `createAssist` from `track/assist.js`. It looks at the road ahead and changes the driver's input only as much as needed: it brakes before a bend and turns the wheel back when the car is about to leave the road. With `road` on, tyres brake and corner with `STICK` = 1.25 times their real grip. Acceleration stays the same. In reverse and below about 10 km/h, the driver steers freely.
 - **No drift by accident:** steering and braking together keep the tail in line, even with ABS or stability control off. Pulled in a straight line, the handbrake only slows the car. With every aid off, a touch of the brake in a bend at about 200 km/h can still spin the car.
 - **Same input, same result:** time moves in steps of 4 milliseconds, whatever the screen's frame rate.
 - **Limits:** cars can't roll over, rails from `ground.wall` are the only thing they can hit, brakes don't fade and tyres don't wear.
+
+```js
+import { createAssist } from '3d-engine/track/assist.js';
+
+const drive = createDrive(car, { road: true });
+const assist = createAssist(course, car.settings);
+
+// every frame
+const s = drive.step(dt, assist.step(drive.state, input, dt), course.ground);
+```
+
+`assist.help.brake` and `assist.help.steer` show how much it is helping, from 0 to 1. Call `assist.reset()` when you place the car somewhere else. `course` can be the road of your own game, as long as it has `near`, `along`, `point`, `L` and `R` like the one from `createCourse()`.
 
 To use the physics without Three.js, call `createSim(platform(MODELS[id]))` from `vehicles/physics.js` and `vehicles/chassis.js`.
 
 ### The test course
 
-The test drive runs on a 2.3 km loop with 29 bends. Its three files are in `src/track/`:
+The test drive runs on a 2.3 km loop with 29 bends. Its files are in `src/track/`:
 
 | File | What it does |
 |---|---|
 | `course.js` | The road, as plain maths without Three.js. `COURSE` has one row per section: turn in degrees, radius or length, height, width, shoulders and area. `createCourse()` returns `ground` for the physics, `near(x, z)` to find where you are on the road and `point(s, side)` for the position at distance `s` |
 | `driver.js` | A computer driver with the same skill in every car. `lap(course, sim, pf)` gives the lap time, top speed, and the speed in the hairpin and the fast bend. With `{ keys: true }` it can only press or release, like a keyboard. `createWatch(course)` is the lap timer |
+| `assist.js` | Keeps the player's car on the road, together with `aids.road` above |
 | `scenery.js` | `createScenery(course)` makes the hills, sea, road surface, rails, signs, trees and buildings. Call `update(x, z, yaw)` when the viewer moves |
 
-Change a row in `COURSE` and the road, rails, bend signs, trees and small map follow. The two sections with length 0 are worked out so that the ends meet. The lake, the port and the tall buildings stay where `scenery.js` puts them. Then run `pnpm run check:course`. It also drifts every car into a rail in four ways: 4 seconds after the handbrake is released, the car must be doing over 25 km/h and facing the right way. A car parked against a rail must be able to reverse and drive off.
+Change a row in `COURSE` and the road, rails, bend signs, trees and small map follow. The two sections with length 0 are worked out so that the ends meet. The lake, the port and the tall buildings stay where `scenery.js` puts them. Then run `pnpm run check:course`. The computer drives two laps in every car. With *Stay on road* on, a driver who never lifts off the throttle and doesn't look, and one who drifts through every big bend, must stay on the road too. With it off, the check drifts every car into a rail in four ways: 4 seconds after the handbrake is released, the car must be doing over 25 km/h and facing the right way. A car parked against a rail must be able to reverse and drive off.
 
 ### Each car's numbers
 
