@@ -70,7 +70,7 @@ const torqueCurve = (nm, [a, b = a], kw, at, idle, red, low) => [[idle, low], [a
 
 export function tune(m, { drv, ev, ladder, mass, track, travel, rw }) {
   const S = SPECS[m.id] || {}, p = { ...S.e, ...S }, from = {}, get = (k, est) => { from[k] = S[k] == null ? 'e' : 's'; return p[k] ?? est; };
-  const T = TYPE[m.type], hot = m.exhaust === 2, Y = m.type === 'race', kg = get('kg', mass), front = get('front', FRONT[drv]), driven = { front: !/^(rwd|evr)$/.test(drv), rear: !/^(fwd|evf)$/.test(drv) };
+  const T = TYPE[m.type], pipes = m.pipes ?? m.exhaust, hot = pipes === 2, Y = m.type === 'race', kg = get('kg', mass), front = get('front', FRONT[drv]), driven = { front: !/^(rwd|evr)$/.test(drv), rear: !/^(fwd|evf)$/.test(drv) };
   const h = m.H * (Y ? .36 : ev ? .3 : ladder ? .38 : .36), group = p.tireKind || (hot ? 'uhp' : ladder ? 'all-terrain' : T.tire), size = [].concat(get('tire', [])), { peakAngle, ...rubber } = TIRES[group];
   const tire = i => ({ kind: group, size: size[i] || size[0], ...rubber, peakAngle: +Math.tan(peakAngle * PI / 180).toFixed(4), ratedLoad: round(kg * G / 4) });
   // สปริงจากความถี่ เหล็กกันโคลงจากมุมที่ยอมให้เอียง: รถขับหน้าแบ่งความแข็งไปท้ายมากกว่า
@@ -84,7 +84,7 @@ export function tune(m, { drv, ev, ladder, mass, track, travel, rw }) {
     const motor = (axle, q, i) => { const g = [].concat(ratio[both ? i : 0] ?? ratio[0]), k = g.at(-1); return { axle, maxPower: round((p.kwAxle?.[i] ?? kw * q) * 1000 * min(1, kw / sum)), maxTorque: round(p.nmAxle?.[i] ?? nm * q), gearRatio: k, ...(g.length > 1 && { gearRatios: g }), maxRpm: p.red || max(16500, round(V.speedLimit / 3.6 / ((size.length && tireRadius(size[i] || size[0])) || rw) * k * 10.5)), inertia: .05, efficiency: .93, regen: .12 }; };
     power = { kw, nm, box: 'single', motors: [driven.front && motor('front', part, 0), driven.rear && motor('rear', 1 - part, 1)].filter(Boolean) };
   } else {
-    const cyl = m.cyl || 4, kw = get('kw', round(max(kg / 1000 * T.kwt * (/awd/.test(drv) && !m.hev ? 1.3 : m.hev && drv === 'awd' ? 1.4 : 1) * (hot ? 1.9 : m.exhaust ? 1.12 : 1), cyl > 4 && !Y ? cyl * 36 : 0))), diesel = p.diesel ?? (ladder && !m.hev), na = p.na ?? (kw < 95 || Y);
+    const cyl = m.cyl || 4, kw = get('kw', round(max(kg / 1000 * T.kwt * (/awd/.test(drv) && !m.hev ? 1.3 : m.hev && drv === 'awd' ? 1.4 : 1) * (hot ? 1.9 : pipes ? 1.12 : 1), cyl > 4 && !Y ? cyl * 36 : 0))), diesel = p.diesel ?? (ladder && !m.hev), na = p.na ?? (kw < 95 || Y);
     const nm = get('nm', round(kw * (diesel ? 2.9 : Y ? 1.05 : na && !m.hev ? 1.35 : 1.8))), at = p.kwRpm || (diesel ? 3600 : Y ? 8000 : na ? 6000 : 5600), band = p.nmRpm || (diesel ? [1600, 2600] : Y ? [6000] : na ? [4200] : [1700, 4200]), red = p.red || round(at * (diesel ? 1.25 : Y ? 1.05 : 1.12)), idle = diesel ? 750 : Y ? 1200 : 800;
     from.gears = S.gears ? 's' : 'e'; from.fd = S.fd ? 's' : 'e'; const g = p.gears ? p : GEARS[p.like || (Y ? 'race5' : m.hev || m.type !== 'fast' && kw < 80 && !ladder ? 'cvt' : ladder ? 'truck6' : driven.front && !driven.rear ? 'dct7' : 'auto8')];
     V.speedLimit = top || (kw / kg > .16 ? 250 : ladder ? 180 : 0);
