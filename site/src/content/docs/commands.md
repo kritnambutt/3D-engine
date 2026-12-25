@@ -14,17 +14,19 @@ pnpm install
 | Command | What it does |
 |---|---|
 | `pnpm run build` | Builds the 3D library, `dist/index.html`, and the test drive, `dist/test-drive.html`. Each is one file you can open directly |
-| `pnpm run check` | Tests the door openings, cabin, driver's view and driving of every car, then the test course. Takes 1 to 5 minutes, depending on your computer |
+| `pnpm run check` | Tests the door openings, cabin, driver's view and driving of every car, then the test course and the characters. Takes 1 to 5 minutes, depending on your computer |
 | `pnpm run check:drive` | Tests only the driving, in 30 to 60 seconds: 0–100, braking, cornering and drifting, next to published figures. Then the gears, the steering and driving on after a drift or hard braking |
 | `pnpm run check:course` | Tests only the course, in under a minute: the computer drives two laps in every car without leaving the road or touching a rail. A careless driver with *Stay on road* on must not leave it either, and Auto Pilot must keep to its lane. Then it drifts every car into a rail to check that it can drive on |
+| `pnpm run check:characters` | Tests only the characters, in about 15 seconds: skin, feet, hands and clothes in every pose and motion clip |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
+| `pnpm run export:characters` | Saves the characters to `export/characters/`, with skeleton, expressions and animations |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 
 ## Save parts as GLB
 
 For a single part, use the save button in the [3D library](/library/). Nothing needs to be installed.
 
-To save many, use the two export commands. They need [Playwright](https://playwright.dev/) with Chromium. For cars you can name the models you want:
+To save many, use the export commands. Cars and other parts need [Playwright](https://playwright.dev/) with Chromium. Characters don't. For cars you can name the models you want:
 
 ```sh
 node tools/export-cars.mjs toyota-hilux honda-civic

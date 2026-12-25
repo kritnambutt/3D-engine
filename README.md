@@ -18,11 +18,12 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
+| Characters | 3 rigged cartoon characters with swappable hair, faces and outfits, 13 emotions, 11 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
 | Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
 | Building kit | Walls, floors, stairs, and the walkable areas that go with them | `src/struct.js`, `src/kit.js`, `src/mesher.js` |
-| Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js` |
+| Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js`, `src/characters/glb.js` |
 
 Every part is made of layers, like a body: `structure` (bones), `skin` (surface), and `dressing` (accessories). Each layer can be hidden or replaced on its own.
 
@@ -90,7 +91,7 @@ import { bundle, page } from '3d-engine/bundle';
 page(await bundle('src/main.js'), 'src/index.html', 'dist/index.html'); // the HTML needs a /*APP*/ marker inside a <script>
 ```
 
-Units are metres. For places and props, x is east, y is up, and z is south. For vehicles, x is the car's left, y is up, and z is forward.
+Units are metres. For places and props, x is east, y is up, and z is south. For vehicles and characters, x is their left, y is up, and z is forward.
 
 Outside JavaScript, use the GLB files instead of the code.
 
@@ -99,14 +100,16 @@ Outside JavaScript, use the GLB files instead of the code.
 | Command | What it does |
 |---|---|
 | `pnpm run build` | Builds the library page, `dist/index.html`, and the test drive page, `dist/test-drive.html` |
-| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view and the live speed and gear must be readable. Then runs `check:drive` and `check:course`. Takes 1 to 5 minutes, depending on the computer |
+| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view and the live speed and gear must be readable. Then runs `check:drive`, `check:course` and `check:characters`. Takes 1 to 5 minutes, depending on the computer |
 | `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 203 cars with key presses: none may slide unless the handbrake is pulled, or change between D and R while rolling. The steering wheel must reach full lock at any speed, and after a drift or hard braking the car must drive on. Tyres may smoke only in a drift or under hard braking. Takes 30 to 60 seconds |
 | `pnpm run check:course` | Has the computer drive two laps of the test course in every car: none may leave the road or touch a rail. A driver who never lifts off the gas must stay on the road too when the "stay on road" aid is on, and Auto Pilot must keep to its lane. Then drifts every car into a rail, and it must be able to drive on. Also checks that nothing sticks out over the road and that a car parked on a slope sits on the ground and doesn't roll away. Takes under a minute |
+| `pnpm run check:characters` | Checks every character without a browser, in about 15 seconds: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 203 cars |
+| `pnpm run export:characters` | Saves the characters to `export/characters/`, with their skeleton, expressions and animations. Doesn't need a browser |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
 
-The two export commands need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.
+`export:cars` and `export:assets` need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.
 
 A car's GLB is a tree of parts with pivots in the right place, named materials, physics values, and 4 animations: OpenDoors, Steer, Suspension, and Drive.
 
@@ -121,7 +124,7 @@ Every push to `main` is deployed to the Raspberry Pi by GitHub Actions. See [dep
 - **Here**: anything a second project could use, such as a tree, a surface, a car, or a lighting effect.
 - **In the project**: anything tied to one place or one game, such as a building's dimensions, a booth layout, or game rules.
 
-The engine never imports from a project. How to add parts is described in `docs/assets.md` and `docs/vehicles.md` (in Thai).
+The engine never imports from a project. How to add parts is described in `docs/assets.md`, `docs/vehicles.md` and `docs/characters.md` (in Thai).
 
 ## Accuracy
 
@@ -133,4 +136,5 @@ The engine never imports from a project. How to add parts is described in `docs/
 
 - **Surface textures**: [Meshy free texture library](https://www.meshy.ai/textures), sourced from ambientCG and others, CC0 1.0
 - **Vehicle structure and field names**: based on [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (code under MIT-0). All geometry here is our own
+- **Character motion clips** (`src/characters/clips/`) and bone names: converted from the examples of [Kimodo](https://github.com/nv-tlabs/kimodo), © 2026 NVIDIA, Apache-2.0. The characters are our own designs
 - **Car dimensions**: Wikipedia articles of each model. Toyota Alphard: Toyota Thailand's published figures (the 1.95 m height includes the antenna). Mercedes-Benz GLE, C-Class and G-Class: figures published in Thailand for the versions sold there

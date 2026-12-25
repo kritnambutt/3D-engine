@@ -1,0 +1,98 @@
+---
+title: Characters
+description: Rigged characters with swappable outfits, faces and emotions, and motion from NVIDIA Kimodo.
+---
+
+Characters are built from the inside out, like the cars: bones first, then skin, then clothes. Poses are stored as joint angles, so one pose works on every character in every outfit. All of them are original designs, modelled in code. See them in the [3D library](/library/), under the third tab.
+
+## Quick start
+
+```js
+import { createCharacter } from '3d-engine/characters/rig.js';
+
+const c = createCharacter('mint'); // mint, ton, khaopun, or your own entry (see people.js)
+scene.add(c.root);
+
+c.play('walk');       // a pose from POSES
+c.express('happy');   // an emotion from EMOTIONS
+c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // works while moving
+
+c.step(dt);           // every frame, dt in seconds
+```
+
+Units are metres. x is the character's left, y is up, z is forward, and the origin is on the ground.
+
+## Files
+
+| File | What it holds |
+|---|---|
+| `people.js` | The ready-made characters, `PEOPLE`. A new character is one new entry |
+| `skeleton.js` | Bones, proportions (`SHAPE`) and joint positions |
+| `pose.js` | Poses (`POSES`), hand shapes, IK, walking and running |
+| `kimodo.js` | Reads motion from Kimodo |
+| `body.js`, `head.js` | The body and head shapes, and which bones each point follows |
+| `face.js` | Eyes, eyebrows, mouths and emotions |
+| `wear.js` | Hair, tops, bottoms, shoes, hats and glasses |
+| `mesh.js` | Turns shape formulas into meshes and cuts hems |
+| `build.js` | Puts a whole character together, bound to its bones |
+| `rig.js` | The character in Three.js |
+| `glb.js` | GLB export |
+
+Every file except `rig.js` is plain maths and runs in Node.
+
+## Three layers
+
+| Layer | Contents | Change it with |
+|---|---|---|
+| `structure` | 53 bones, plus 16 helper bones that turn by themselves (half-angle joints and skirts) | the character's `shape` |
+| `skin` | Body, head, hands, eyes, eyebrows, mouth, cheeks | `skin eyes eyeC brows mouth face` |
+| `dressing` | Hair, top, bottom, shoes, hat, glasses | `hair hairC top bottom shoes hat glasses colors` |
+
+- Clothes are grown from that character's own body shape, so they fit any proportions, and they follow the same bones as the body.
+- Skin that is fully covered is removed, so it can't poke through. A hat presses the hair down under it.
+- Every skirt comes with shorts under it (`liner` in `wear.js`). Keep them.
+
+## Emotions
+
+`EMOTIONS` has 13: neutral, happy, laugh, sad, cry, angry, surprised, shy, scared, sleepy, think, wink and smug. Every style of eyes, eyebrows and mouth answers the same set, so swapping a part keeps its emotions.
+
+`c.control('lookLeft', 1)` drives single movements: blinks, four gaze directions, and the mouth shapes `aa ih ou ee oh`. They use the VRM names, ready for lip sync.
+
+## Poses
+
+| Field | Meaning |
+|---|---|
+| `r` | Joint angles in degrees, `[x, y, z]`, from the T-pose |
+| `hands` | Left and right hand shape: `relax open flat fist point thumb peace` |
+| `reach` | Where a wrist goes, relative to another bone and measured in upper-arm lengths, so palms meet on every body |
+| `at(t)`, `dur` | A pose that moves in a loop |
+| `gait` | Walking or running. Feet are placed first and the knees follow, so they don't slide |
+
+Feet are put on the ground for you. For the sitting pose, `c.seat` is the seat height.
+
+## Motion from Kimodo
+
+[Kimodo](https://github.com/nv-tlabs/kimodo) by NVIDIA makes motion from a sentence. Our bones use the names of the SOMA skeleton that Kimodo exports, so its motion plays directly.
+
+1. Make a file with a SOMA model: `kimodo_gen "A person waves hello" --duration 4 --output wave`
+2. Try it: in the library, open a character and choose the last entry of the pose menu to open the `.npz` file.
+3. Keep it: `node tools/kimodo.mjs wave.npz wave.json "Wave"`, then `c.play(openClip(data))` with the contents of `wave.json`.
+
+- Kimodo needs an NVIDIA graphics card. Its docs give about 17 GB of memory, or under 3 GB with `TEXT_ENCODER_DEVICE=cpu`.
+- Only the SOMA models work (77 or 30 joints). The SMPL-X model has a research-only licence, so leave it out.
+- Kimodo only moves the bones. The skin weights and facial expressions come from this library.
+- The clips in `clips/` are converted from the examples in the Kimodo repo (Apache-2.0). Each file names its source in `from`. Any clip you add must be free to share too.
+
+## Save as GLB
+
+Use the save button in the library, or `pnpm run export:characters`. The file holds the skeleton, skin weights, expressions as shape keys, and every pose as an animation, and opens in Blender as it is. The helper bones are already recorded in every animation. If you animate by hand in Blender, turn each bone ending in `Half` by half of its joint's angle.
+
+## Check
+
+`pnpm run check:characters` takes about 15 seconds. It tests that bone weights are complete, surfaces have no holes, feet touch the ground, hands reach their target without sinking into the body, knees don't bend backwards, and inner layers stay under outer ones in every pose and clip. It also builds every style of every part and tests every emotion on each. Run it after adding a pose or an outfit.
+
+## Not there yet
+
+- Hair and cloth that swing with momentum. For now the legs push the skirt, and nothing else does.
+- Toes, a separately moving tongue, and the inside of the mouth.
+- Drivers in the cars and riders on the motorcycles.

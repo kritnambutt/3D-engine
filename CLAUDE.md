@@ -10,12 +10,13 @@
 - ทุกชิ้นแยกชั้น `structure` `skin` `dressing` อ่าน `docs/assets.md` ก่อนเพิ่มชิ้นใหม่
 - รถทุกคันปั้นจากโครงข้างในก่อน อ่าน `docs/vehicles.md` ขนาดรถใส่ที่มา `'s'` หรือ `'e'` (ประมาณ)
 - เปิดประตูรถแล้วต้องก้าวเข้าได้: ไม่มีโครงขวางช่องประตู และห้องโดยสารต้องปิดมิด ไม่เห็นล้อ โช้ก เฟรม หรือพื้นถนน ทั้งจากในรถ ผ่านกระจก และตอนเปิดประตูหรือฝาท้าย ตรวจด้วย `pnpm run check`
+- ตัวละครใช้โครงกระดูกเดียวกันทุกตัว ท่าเก็บเป็นมุมข้อต่อ เสื้อผ้าปั้นจากสูตรร่างกาย อ่าน `docs/characters.md` เพิ่มท่าหรือชุดแล้วรัน `pnpm run check:characters`
 - กระจกหน้าต้องใส เห็นเบาะเหมือนกระจกข้าง พวงมาลัยหงายหาคนขับ หลังคามีคานจริงใต้ผิวและผ้าบุ
-- ภาพผิวต้องเป็นสัญญาอนุญาตที่แจกต่อได้ (ตอนนี้ CC0) repo นี้เป็นสาธารณะ ไม่ใส่โลโก้ยี่ห้อหรือภาพของคนอื่น
+- ภาพผิวและคลิปท่าทางต้องเป็นสัญญาอนุญาตที่แจกต่อได้ (ตอนนี้ CC0 และ Apache-2.0) repo นี้เป็นสาธารณะ ไม่ใส่โลโก้ยี่ห้อหรือภาพของคนอื่น
 - `README.md` เขียนเป็นภาษาอังกฤษเสมอ
 
 ## เว็บเอกสาร
-อยู่ใน `site/` (Astro Starlight) push เข้า `main` แล้ว GitHub Actions อัปเดต https://3d-engine.yoplayground.com บน Raspberry Pi เอง ห้ามใส่ trigger `pull_request` ใน workflow ที่ใช้ runner ของ Pi (repo สาธารณะ) ดู `deploy/README.md` · หน้าไทยของแอสเซต รถ และไฟล์รายละเอียดรถสร้างจาก `docs/*.md` ให้แก้ที่นั่น หน้าอังกฤษอยู่ใน `site/src/content/docs/` แก้ `docs/` แล้วต้องแก้หน้าอังกฤษให้ตรงกัน · ลองดูด้วย `pnpm run dev` ใน `site/` ลิงก์เสียทำให้ build ไม่ผ่าน
+อยู่ใน `site/` (Astro Starlight) push เข้า `main` แล้ว GitHub Actions อัปเดต https://3d-engine.yoplayground.com บน Raspberry Pi เอง ห้ามใส่ trigger `pull_request` ใน workflow ที่ใช้ runner ของ Pi (repo สาธารณะ) ดู `deploy/README.md` · หน้าไทยของแอสเซต รถ ไฟล์รายละเอียดรถ และตัวละครสร้างจาก `docs/*.md` ให้แก้ที่นั่น หน้าอังกฤษอยู่ใน `site/src/content/docs/` แก้ `docs/` แล้วต้องแก้หน้าอังกฤษให้ตรงกัน · ลองดูด้วย `pnpm run dev` ใน `site/` ลิงก์เสียทำให้ build ไม่ผ่าน
 
 ## คำสั่ง
-ใช้ pnpm ไม่ใช้ npm (ไม่สร้าง `package-lock.json`) · `pnpm install` ครั้งแรก · `pnpm run build` สร้างหน้าคลัง `dist/index.html` และหน้าลองขับ `dist/test-drive.html` · `pnpm run check` ตรวจช่องประตู ห้องโดยสาร การขับ และสนามลองขับกับรถทุกรุ่น ราว 1–5 นาทีแล้วแต่เครื่อง (`check:drive` เฉพาะการขับ กับ `check:course` เฉพาะสนาม อย่างละไม่เกินราวหนึ่งนาที) · `pnpm run export:cars` และ `pnpm run export:assets` สร้าง GLB (ต้องมี Playwright)
+ใช้ pnpm ไม่ใช้ npm (ไม่สร้าง `package-lock.json`) · `pnpm install` ครั้งแรก · `pnpm run build` สร้างหน้าคลัง `dist/index.html` และหน้าลองขับ `dist/test-drive.html` · `pnpm run check` ตรวจช่องประตู ห้องโดยสาร การขับ และสนามลองขับกับรถทุกรุ่น แล้วตรวจตัวละคร ราว 1–5 นาทีแล้วแต่เครื่อง (`check:drive` เฉพาะการขับ กับ `check:course` เฉพาะสนาม อย่างละไม่เกินราวหนึ่งนาที `check:characters` เฉพาะตัวละคร ราว 15 วินาที) · `pnpm run export:cars` และ `pnpm run export:assets` สร้าง GLB (ต้องมี Playwright) ส่วน `pnpm run export:characters` ไม่ต้องมี
