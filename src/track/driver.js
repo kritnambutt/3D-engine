@@ -1,6 +1,6 @@
 // คนขับคอมพิวเตอร์: ขับตามกลางถนนด้วยฝีมือเดียวกันทุกคัน เวลาต่อรอบที่ต่างกันจึงมาจากตัวรถล้วนๆ  คณิตศาสตร์ล้วน ไม่พึ่ง three.js
-import { hands } from '../vehicles/physics.js';
-const { min, max, abs, sin, cos, atan2, sqrt, sign, floor, PI } = Math, G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+import { hands, steering, STICK } from '../vehicles/physics.js';
+const { min, max, abs, sin, cos, tan, atan2, sqrt, sign, floor, round, PI } = Math, G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => a - 2 * PI * round(a / 2 / PI);
 // skill = ใช้แรงยางกี่ส่วนในโค้ง   keys = กดได้แค่สุดกับปล่อยแบบคีย์บอร์ด   lag = ช้ากว่าที่ตาเห็นกี่วินาที   quick = ความไวพวงมาลัยที่ตั้งไว้ (aids.quick)
 export function createDriver(course, pf, { keys = false, lag = keys ? .2 : 0, skill = keys ? .5 : .66, quick = 0 } = {}) {
   const { vehicle: V } = pf, F = V.axles[0].tire, WB = V.axles[0].position - V.axles[1].position, lat = F.gripLat * G, tight = 2 / sqrt(max(1, V.turningCircle ** 2 - 4 * WB ** 2)), N = course.count, ds = course.step, top = (V.speedLimit || 400) / 3.6, plan = new Float64Array(N), queue = [];
@@ -12,6 +12,27 @@ export function createDriver(course, pf, { keys = false, lag = keys ? .2 : 0, sk
     let e = 1e9; for (const m of [.15, .4, .7]) e = min(e, ahead(plan, p, v * (m + lag)) - s.v); if (abs(want) > .97) e = min(e, 0); let steer = want, power = clamp(e * .6, -1, 1); // หักสุดแล้วรถยังบานออก = ยกคันเร่ง
     if (keys) { let hand = s.turn; for (const q of queue) hand = hands(hand, q.steer, quick, dt); /* มือจำได้ว่าสั่งอะไรไปแล้วบ้าง */ steer = abs(want) < .1 ? 0 : want * hand < 0 || abs(hand) < abs(want) ? sign(want) : 0; power = gas = e > 1 ? 1 : e < -1 ? -1 : gas > 0 && e > 0 || gas < 0 && e < 0 ? gas : 0; }
     queue.push({ steer, throttle: max(0, power), brake: max(0, -power) }); return queue.length > lag / dt ? queue.shift() : {}; };
+}
+// Auto Pilot: ขับสบายๆ อยู่กลางเลนซ้าย (เลนของเราตามกฎจราจรไทย) เบรกก่อนโค้งและเร่งออกเอง วนไปเรื่อยๆ ไม่หยุด  เปิดเมื่อไรที่ไหนก็ได้ หันผิดทางหรือจอดชิดราวอยู่ก็กลับรถให้เอง
+// ใช้: const pilot = createPilot(course, pf, drive.aids);  drive.step(dt, pilot.step(drive.state, dt), course.ground)   เลนขวา lane: -1   วางรถใหม่เรียก pilot.reset()
+// side = แรงเข้าโค้ง  slow = แรงเบรก  go = แรงออกตัว (ม./วิ²)  top = ความเร็วสูงสุด (กม./ชม.)
+export function createPilot(course, pf, aids = {}, { lane = 1, side = 3.8, slow = 2.6, go = 2.4, top = 100 } = {}) {
+  const { vehicle: V, S } = pf, [F, R] = V.axles, WB = F.position - R.position, tight = tan(steering(pf).lock) / WB, N = course.count, ds = course.step, half = (S?.d?.W ?? F.trackWidth + .2) / 2, nose = S?.d?.zF ?? F.position + .85, tail = S?.d?.zR ?? R.position - .85, plan = new Float64Array(N), mid = new Float64Array(N), out = { steer: 0, throttle: 0, brake: 0, handbrake: 0, guide: 1 };
+  for (let i = 0; i < N; i++) mid[i] = lane * min(course.W[i] / 2, 3); // ถนนกว้างเป็นลานก็ยังวิ่งใกล้เส้นกลาง
+  for (let i = 0; i < N; i++) { const k = course.K[i]; plan[i] = min(top, V.speedLimit || top) / 3.6; plan[i] = min(plan[i], sqrt(side / max(1e-4, abs(k / max(.3, 1 - k * mid[i]))))); }
+  for (let r = 0; r < 2; r++) { for (let i = N - 1; i >= 0; i--) plan[i] = min(plan[i], sqrt(plan[(i + 1) % N] ** 2 + 2 * ds * slow)); for (let i = 0; i < N; i++) plan[i] = min(plan[i], sqrt(plan[(i + N - 1) % N] ** 2 + 2 * ds * go)); }
+  const at = (A, p, m) => { const f = p.f + m / ds, i = floor(f), a = A[(p.i + i + N) % N]; return a + (A[(p.i + i + 1 + N) % N] - a) * (f - i); }, deep = (s, z, x) => course.ground.wall(s.x + sin(s.yaw) * z + cos(s.yaw) * x, s.z + cos(s.yaw) * z - sin(s.yaw) * x, 2)?.[2] ?? 0, blocked = (s, z, from) => [half, -half].some(x => { const d = deep(s, z, x); return d > 1.65 && d > deep(s, from, x) + .1; }); // มุมรถที่ยื่นไปถึง z ใกล้ราวกว่า .35 เมตร และกำลังเข้าหาราว ไม่ใช่แค่จอดขนานอยู่
+  let back = false, stuck = 0, turning = 0, leg = 9, thr = 0, brk = 0, press = 0; const pedal = (want, dt) => { const push = max(.5, min(F.tire.gripLong * G, pf.power.kw * 800 / V.mass / max(abs(want.v), 7))); press = want.a > 0 && abs(want.v) < .8 ? min(.7, press + .4 * dt) : max(0, press - .5 * dt); /* ยังไม่ขยับ (หญ้า เนิน หักสุดวง) ค่อยๆ เหยียบลึกขึ้น */ thr += clamp(clamp(want.a / push + press, 0, 1) - thr, -4 * dt, 1.6 * dt); brk += clamp(clamp(-want.a * V.mass * F.wheelRadius / V.maxBrakeTorque, 0, 1) - brk, -5 * dt, 3 * dt); };
+  return { reset() { back = false; stuck = turning = thr = brk = press = 0; leg = 9; }, plan, mid, step(s, dt) {
+    const p = { ...course.near(s.x, s.z) }, /* near คืนวัตถุเดิมทุกครั้ง ต้องคัดลอก */ v = max(s.v, 2), off = wrap(s.yaw + s.slide * min(1, max(0, s.v) / 5) - p.a), lost = abs(wrap(s.yaw - p.a)); out.handbrake = 0;
+    // หันผิดทาง: หักสุดเดินหน้า ใกล้ราวแล้วถอยหักกลับอีกข้าง จนหัวรถชี้ไปทางวิ่ง   ออกตัวแล้วไม่ไปเกิน 1.5 วินาทีก็สลับทางเหมือนกัน
+    if (lost > 1 || turning && lost > .45) turning ||= lost > 2.2 && abs(p.side) > 1 ? -sign(p.side) : sign(wrap(s.yaw - p.a)); else if (!back) turning = 0; stuck = s.speed < .25 ? stuck + dt : 0; leg += dt; const near = leg < 1.6 ? .15 : .6, free = back ? !blocked(s, tail - near, tail) : !blocked(s, nose + near, nose); // เพิ่งสลับทางมา ขยับได้จนเกือบชิดราว ไม่อย่างนั้นติดอยู่กับที่ถ้าสองทางแคบ
+    if (turning || back) { if (!free && s.speed < .4 || stuck > 1.5) { back = !back; stuck = leg = 0; } else if (back && lost < .45 && !blocked(s, nose + .9, nose)) back = false; const w = back ? -1 : 1, e = 2.2 - abs(s.v), wrong = s.v * w < -.3; pedal({ v: s.v, a: !free || wrong || e < -3 ? -8 : e * 1.5 }, dt); out.steer = (turning || sign(off) || 1) * w; out.throttle = brk > .03 || !free ? 0 : max(.08, thr) * w; out.brake = brk; return out; }
+    if (blocked(s, nose + .25, nose) && s.speed < .5) { back = true; leg = 0; return out; }
+    // พวงมาลัย: ตามโค้งที่จะถึงใน .3 วินาที แล้วแก้ตามระยะที่เยื้องจากกลางเลน   แป้น: ตามความเร็วที่วางไว้ โค้งข้างหน้าทำให้ช้าลงก่อนเสมอ
+    const T = .3, w = 1.25 / max(v, 5), gap = p.side + v * sin(off) * T - at(mid, p, v * T), k = at(course.K, p, v * T), bend = k / max(.3, 1 - k * at(mid, p, v * T)) - w * w * clamp(gap, -4, 4) - 1.9 * w * off, grip = (aids.steer === false ? 1 : .8) * F.tire.gripLat * G * (aids.road ? STICK : 1);
+    out.steer = clamp(-bend / min(tight, grip / (v * v)), -1, 1); const goal = at(plan, p, v * .25), rise = (at(plan, p, v * .25 + 2) ** 2 - goal * goal) / 4, a = clamp(rise + (goal * (abs(gap) > 2.5 ? .6 : 1) - s.v) * 1.2, -5, go * 1.2); pedal({ v: s.v, a: a + (a > -.4 ? .25 + .6 * V.dragArea * s.v * s.v / V.mass + G * (course.Y[(p.i + 3) % N] - course.Y[p.i]) / 3 / ds : 0) }, dt); if (s.v < -.3) { thr = 0; brk = .6; }
+    out.throttle = brk > .02 ? 0 : thr; out.brake = brk > .02 ? brk : 0; return out; } };
 }
 // นาฬิกาจับเวลา ใช้ทั้งกับคนและคอมพิวเตอร์: step คืนผลของรอบที่เพิ่งจบ หรือ null   ในผลมีเวลา ความเร็วสูงสุด และความเร็วต่ำสุดในช่วงที่มีชื่อ
 export function createWatch(course) { const L = course.length, w = { t: 0, gone: 0, lap: 0, running: false }; let was = 0, top = 0, slow = {};

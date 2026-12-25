@@ -4,6 +4,7 @@ import { MODELS } from '../src/vehicles/models.js';
 import { platform } from '../src/vehicles/chassis.js';
 import { createSim, REST } from '../src/vehicles/physics.js';
 import { SPECS } from '../src/vehicles/specs.js';
+import { burn } from '../src/vehicles/smoke.js';
 const D = 180 / Math.PI, dt = .004, { abs, max, min, hypot, sign } = Math, LIMIT = { t100: .2, t50: .2, stop: .15 };
 const only = process.argv.slice(2), tested = only.length ? only : Object.keys(SPECS), bad = [], must = (ok, msg) => { if (!ok) bad.push(msg); return ok; };
 const make = (id, aids) => { const pf = platform(MODELS[id]); return { id, pf, sim: createSim(pf, aids) }; };
@@ -55,7 +56,10 @@ function slide(id) { const { sim, pf } = make(id), usual = sim.aids.quick; { let
 // ---------- กันหลุดโค้ง (aids.road): เบรกสั้นลงชัดเจน แต่ออกตัวเท่าเดิม   เกียร์: เบรกหนักจาก 110 เหลือ 50 แล้วเหยียบต่อ ต้องพุ่งทันที ----------
 function firm(id) { const c = make(id), a = stop(c), t = launch(c, 60); c.sim.aids.road = true; const b = stop(c), u = launch(c, 60); must(b < a * .9 && b > a * .7 && abs(u / t - 1) < .04, `${id}: เปิดกันหลุดโค้งแล้วเบรก 100–0 ${b.toFixed(1)} ม. (ปิด ${a.toFixed(1)}) 0–60 ${u.toFixed(1)} วิ (ปิด ${t.toFixed(1)})`);
   c.sim.aids.road = false; let s = c.sim.reset({ v: 110 / 3.6 }), wait = 0; s = c.sim.step(.5, { throttle: 1 }); for (let i = 0; i < 240 && s.speed > 50 / 3.6; i++) s = c.sim.step(1 / 60, { brake: 1 }); for (; wait < 2 && s.ax < 1; wait += 1 / 60) s = c.sim.step(1 / 60, { throttle: 1 }); must(wait < .6, `${id}: เบรกหนักแล้วเหยียบต่อ รอ ${wait.toFixed(2)} วิ กว่ารถจะพุ่ง`); }
-const hands = id => { keys(id); gears(id); wheel(id); slide(id); firm(id); };
+// ---------- ควันจากล้อ: วิ่งปกติไม่มี เบรกสุดเห็นชัด ดริฟต์หนาสุด วิ่งบนหญ้ามีฝุ่น ----------
+function smoky(id) { const { sim } = make(id), most = (kmh, T, input, from = .3) => { let m = 0; run(sim, kmh, T, input, (s, t) => { if (t > from) m = max(m, ...s.wheels.map(q => burn(q, s.speed))); }); return m; };
+  const cruise = most(100, 2, () => ({ throttle: .3 })), bend = most(60, 2, () => ({ throttle: .3, steer: .3 })), brake = most(100, 1.5, () => ({ brake: 1 })), drift = most(60, 1.6, t => ({ steer: 1, throttle: 1, handbrake: +(t < .8) })); must(cruise < .02 && bend < .05 && brake > .3 && drift > .5 && drift > brake, `${id}: ควันจากล้อผิดจังหวะ วิ่งตรง ${cruise.toFixed(2)} โค้งเบา ${bend.toFixed(2)} เบรกสุด ${brake.toFixed(2)} ดริฟต์ ${drift.toFixed(2)}`); }
+const hands = id => { keys(id); gears(id); wheel(id); slide(id); firm(id); smoky(id); };
 
 const cell = (v, want, d = 1) => v.toFixed(d) + (want ? `/${want}` : ''), rows = [], near = (id, k, got, want, unit) => want && must(abs(got / want - 1) <= LIMIT[k], `${id} ${k}: จำลอง ${got.toFixed(1)} เผยแพร่ ${want} ${unit}`);
 for (const id of tested) { const c = make(id), q = SPECS[id] || {}, t100 = launch(c, 100), t50 = launch(c, 50), s100 = stop(c), locked = stop(c, false), k = corner(id), r = drift(id), hb = turn(id, 1), no = turn(id, 0), o = circle(id), drv = c.pf.drv, rear = /^(rwd|evr)$/.test(drv), fwd = /^(fwd|evf)$/.test(drv), want = c.pf.vehicle.turningCircle;
