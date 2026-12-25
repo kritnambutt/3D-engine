@@ -60,7 +60,7 @@ export function createSim(pf, aids = {}) {
 
   function tick(dt, inp, ground) {
     let thr = clamp(inp.throttle || 0, -1, 1), brake = clamp(inp.brake || 0, 0, 1); const hand = clamp(inp.handbrake || 0, 0, 1), sy = sin(yaw), cy = cos(yaw), u = vx * sy + vz * cy, w = vx * cy - vz * sy, speed = hypot(u, w);
-    thr = select(dt, thr, speed); const back = range === 'R', way = back ? -1 : 1, on = range !== 'P' && !lever; if (back) { const most = mix(6.5, 3, abs(turn)); thr = max(thr, -.5) * ramp(most, most - 1.5, -u); } // ถอยเบาๆ ไม่เกินราว 20 กม./ชม. หักเลี้ยวสุดเหลือราว 10
+    thr = select(dt, thr, speed); const back = range === 'R', way = back ? -1 : 1, on = range !== 'P' && !lever; if (back) { const most = mix(6.5, 3, abs(turn)); thr = max(thr, -mix(1, .5, ramp(.5, 1.6, -ax))) * ramp(most, most - 1.5, -u); } // ถอยเบาๆ ไม่เกินราว 23 กม./ชม. หักเลี้ยวสุดเหลือราว 11 รถไม่ค่อยไปค่อยเติมแรง (ถอยขึ้นเนินหรือบนหญ้า)
     if (brake > .05) thr = 0; // เหยียบสองแป้นพร้อมกัน เบรกชนะเสมอ
     // ปล่อยคันเร่งแล้วช้าลงจนเกือบหยุด: creep = เกียร์ออโต้ดันรถไหลเองราว 5 กม./ชม.  hold = มอเตอร์หน่วงจนหยุดแล้วเบรกค้างให้เอง (Tesla)  roll = ไหลฟรีเหมือนเหยียบคลัตช์
     const idle = on && !thr && !brake && !hand, creep = idle && coast === 'creep' ? m * .6 * ramp(1.8, .4, u * way) * way : 0; if (idle && coast === 'hold') brake = .12 * ramp(3.5, 1.5, abs(u)); s.stopping = inp.brake > .05 || !!motors && !thr && speed > 1 && ax < -1.3; // ไฟเบรก: แป้นเบรก หรือมอเตอร์หน่วงแรงกว่า 1.3 ม./วิ²
@@ -88,7 +88,7 @@ export function createSim(pf, aids = {}) {
     // 3 แรงบิดจากเครื่องหรือมอเตอร์ ตัดเมื่อถึงความเร็วที่จำกัดไว้
     const D = motors ? electric(thr, u) : engine(dt, thr, back, u, W.some(q => q.N > 0 && share[q.front ? 0 : 1])), cap = V.speedLimit ? ramp(V.speedLimit / 3.6 + .5, V.speedLimit / 3.6 - .5, abs(u)) : 1;
     let fx = 0, fz = 0, Mz = 0, Mr = 0, Mp = 0, up = 0;
-    pairs.forEach(([l, r], i) => { const a = l.a, lever = pull * a.handbrakeShare; let [T, Ia] = D[i]; T += creep * share[i] * W[2].r; if (T * u > 0) T *= cap; T *= 1 - pull; Ia *= 1 - pull; // ดึงเบรกมือ = เหยียบคลัตช์ ไม่มีล้อไหนถูกขับ
+    pairs.forEach(([l, r], i) => { const a = l.a, lever = pull * a.handbrakeShare; let [T, Ia] = D[i]; T += creep * share[i] * W[2].r; if (T * u > 0) T *= cap; T *= 1 - pull; Ia *= 1 - pull; // ดึงเบรกมือ = เหยียบคลัตช์ ไม่มีล้อไหนถูกขับ  ดริฟต์แล้วกดเร่งค้างไว้ด้วย ตัวช่วยผ่อนเบรกมือ (pull) ให้เองเมื่อได้มุม แรงจึงกลับมาที่ล้อ
       const d = a.limitedSlip * abs(T) / 2 * clamp((l.w - r.w) / 4, -1, 1); // ลิมิเต็ดสลิปย้ายแรงไปล้อที่หมุนช้ากว่า
       for (const q of [l, r]) { let Tq = T / 2 - q.s * d; const t = a.tire, I = q.I + Ia / 2; q.steer = q.front ? ackermann(steer, q.s, WB, hx) : 0; const c = cos(q.steer), n = sin(q.steer), lx = w + yr * q.z, lz = u - yr * q.x, vl = lz * c - lx * n, vs = lx * c + lz * n, ref = max(abs(vl), 2), peak = q.N * q.mu * loadGrip(t, q.N) * t.gripLong * q.r, rest = sqrt(max(.04, 1 - min(1, q.side * (q.front ? 1 : 1.25)) ** 2));
         // 4 ตัวช่วย: ไม่ให้แรงบิดเกินที่ยางรับได้หลังหักแรงเข้าโค้ง
@@ -110,12 +110,12 @@ export function createSim(pf, aids = {}) {
     x += vx * dt; z += vz * dt; yaw += yr * dt; y += vy * dt; roll = clamp(roll + vr * dt, -.35, .35); pitch = clamp(pitch + vp * dt, -.35, .35); // shortcut: มุมเอียงเล็ก รถพลิกคว่ำไม่ได้ เปลี่ยนเป็นวัตถุแข็งเต็มตัวเมื่อเกมต้องการให้คว่ำ
   }
   // ชนหรือครูดราว: มุมตัวถังที่เลยราวถูกดันกลับ เด้งนิดเดียวและเสียความเร็วจากแรงเสียดทาน ซึ่งหน่วงทั้งคันแต่ไม่เหนี่ยวหัวรถให้หันกลับหลัง   wall(x, z) = null หรือ [ทิศเข้าถนน x, z, ระยะที่เลย]   s.bump = ความเร็วที่กระแทก (ม./วิ)
-  // มีตัวช่วยเลี้ยว: หัวรถที่ปักเข้าหาราวถูกพาให้ขนานราวไปทางที่รถกำลังไถล ยิ่งชนเร็วยิ่งหันเร็ว เหมือนราวกั้นจริงที่ออกแบบให้เบนรถไปตามทาง เหยียบคันเร่งต่อได้โดยไม่ต้องถอยก่อน
+  // มีตัวช่วยเลี้ยว: มุมหน้าชนแล้วหัวรถปักเข้าหาราวเกินราว 7 องศา ถูกพาให้ขนานราวไปทางที่รถกำลังไถล ยิ่งชนเร็วยิ่งหันเร็ว เหมือนราวกั้นจริงที่ออกแบบให้เบนรถไปตามทาง เหยียบคันเร่งต่อได้โดยไม่ต้องถอยก่อน  จอดแนบราวหรือกำลังถอยไม่ต้องช่วย ถ้าช่วยท้ายจะไปเบียดราวจนรถไม่ไป
   function scrape(wall) { const sy = sin(yaw), cy = cos(yaw), fast = hypot(vx, vz); s.bump = max(0, s.bump - .02);
-    if (along > 0) { along -= STEP; const a = way - yaw, off = atan2(sin(a), cos(a)); if (abs(off) < .04) along = 0; else yr += (clamp(off * 6, -swing, swing) - yr) * .15; }
+    if (along > 0) { along -= STEP; const a = way - yaw, off = atan2(sin(a), cos(a)); if (abs(off) < .06) along = 0; else yr += (clamp(off * 6, -swing, swing) - yr) * .15; }
     if (!wall(x, z, 6)) return; for (const [lx, lz] of [[box[2], box[0]], [-box[2], box[0]], [box[2], box[1]], [-box[2], box[1]]]) { const rx = lx * cy + lz * sy, rz = lz * cy - lx * sy, c = wall(x + rx, z + rz); if (!c) continue; const [nx, nz, deep] = c, px = vx + yr * rz, pz = vz - yr * rx, vn = px * nx + pz * nz; x += nx * deep * .4; z += nz * deep * .4; if (vn >= 0) continue;
       const tx = -nz, tz = nx, vt = vx * tx + vz * tz, an = rz * nx - rx * nz, jn = -1.15 * vn / (1 / m + an * an / Iz), jt = clamp(-vt * m, -.3 * jn, .3 * jn); vx += (nx * jn + tx * jt) / m; vz += (nz * jn + tz * jt) / m; yr += an * jn / Iz; s.bump = max(s.bump, -vn);
-      if (aids.steer && !(along > 0) && sy * nx + cy * nz < 0) { way = atan2(tx * sign(vt), tz * sign(vt)); swing = min(4, .3 * fast); along = .6; } } }
+      if (aids.steer && lz > 0 && !(along > 0) && range !== 'R' && sy * nx + cy * nz < -.12) { const go = vt < 0 ? -1 : 1; way = atan2(tx * go, tz * go); swing = min(4, .3 * fast); along = .6; } } }
   // ค่าที่ใช้วาด: ต่อเวลาที่เหลือไม่ถึงหนึ่งก้าวด้วยความเร็วปัจจุบัน ภาพจึงไม่กระตุกเมื่อจอไม่ลงตัวกับ 250 ครั้งต่อวินาที
   function view() { const t = yaw + yr * left; s.gear = range === 'P' ? 0 : range === 'R' ? -1 : max(1, s.gear); Object.assign(s, { range, yaw: t, x: x + vx * left - sin(t) * zc, z: z + vz * left - cos(t) * zc, v: vx * sin(yaw) + vz * cos(yaw), speed: hypot(vx, vz), steer, y: y + pitch * zc, roll, pitch, yawRate: yr, ax, ay, turn, wheel: wheel * gearing }); for (let i = 0; i < 4; i++) { s.up[i] = clamp(W[i].u, -.12, .1); s.spin[i] = W[i].spin + W[i].w * left; } return s; }
   // input = { throttle −1..1 (ลบ = ถอย), brake 0..1, handbrake 0..1, steer −1..1 }   ground(x, z) = ความสูงพื้น ไม่ใส่ = พื้นราบ   ground.grip(x, z) = ความเกาะ 0..1   ground.wall(x, z, เผื่อ) = ราวกั้น ดู scrape

@@ -27,7 +27,8 @@ Values you leave out stay as they were.
 
 | Value | Meaning |
 |---|---|
-| `steer` | Steering angle in radians. Plus is right |
+| `steer` | Angle of the front wheels in radians. Plus is right |
+| `wheel` | Angle of the steering wheel in radians. Leave it out and it follows `steer` |
 | `doors` | From 0 (closed) to 1 (open). Names: `doorFL` `doorFR` `doorRL` `doorRR` `hood` `gate` |
 | `up` | Height change of each wheel in metres, as `[FL, FR, RL, RR]` |
 | `spin` | Rotation of each wheel in radians, in the same order |
@@ -68,21 +69,27 @@ For uneven ground, pass a function `ground = (x, z) => height` as the third valu
 
 | Input | Meaning |
 |---|---|
-| `throttle` | From -1 to 1. Below 0 the car brakes, then reverses |
+| `throttle` | From -1 to 1. Above 0 asks for D and drives off. Below 0 asks for R and reverses. It never brakes |
 | `brake`, `handbrake` | From 0 to 1 |
 | `steer` | From -1 (left) to 1 (right) |
 
-`step` returns `x`, `z`, `yaw`, `v`, `speed`, `gear`, `rpm`, `slide` (the slide angle in radians) and `wheels`, in the order FL, FR, RL, RR. A wheel's `use` is 1 when the tyre has no grip left to give. `bump` is the speed of the last hit against a rail, in metres per second.
+`step` returns `x`, `z`, `yaw`, `v`, `speed`, `rpm`, `slide` (the slide angle in radians) and `wheels`, in the order FL, FR, RL, RR. `range` is where the gear lever is: `P`, `R` or `D`. `gear` is 0 in P, -1 in R, and 1 or more in D. A wheel's `use` is 1 when the tyre has no grip left to give. `bump` is the speed of the last hit against a rail, in metres per second. `step` returns the same object every time, so copy any value you want to keep.
 
-- **Start again:** `drive.reset({ x, z, yaw, v })`.
+- **Start again:** `drive.reset({ x, z, yaw, v })`. The car starts in P unless you give it a speed.
 - **Driver's view:** `rig.C.eye` is where the driver's eyes are in that model, as `[x, y, z]` inside the body. Multiply it by `rig.body.matrixWorld` to place the camera. Use a `near` of about 0.04 and hide the body frame tubes with `rig.show({ cage: false })`.
-- **Brake lamps:** set `BRAKE.value` from `3d-engine/vehicles/look.js` between 0 and 1. One value covers the whole scene.
+- **Brake lamps:** set `BRAKE.value` from `3d-engine/vehicles/look.js` between 0 and 1. One value covers the whole scene. `s.stopping` tells you when they should be lit: when the driver brakes, or when an electric motor slows the car hard.
+- **Live gauge:** `createGauge()` from `vehicles/gauge.js` draws the speed, gear, revs and pedals on the car's own screen. Call `fit(rig)` when you change cars and `draw(s, gas, brake)` every frame.
 - **Driver aids:** `drive.aids.abs`, `drive.aids.tc` (traction control), `drive.aids.esc` (stability control) and `drive.aids.steer` (steering help) are on. Set one to `false` at any time. When the tail starts to step out, stability control cuts the throttle, brakes one front wheel and unwinds the steering. `s.esc` shows how hard it is working, from 0 to 1.
-- **Steering:** send full `steer` straight away. The wheel takes about 0.7 seconds to reach it and 0.35 seconds to come back. The faster the car goes, the less the front wheels turn. Keep holding and the driver winds on more. `s.turn` is how far the input has got, from -1 to 1, and `s.steer` is the angle of the front wheels.
+- **Gears:** the lever works like the one in a real car. It only moves between D and R when the car has stopped. Ask while the car is still rolling and nothing changes: the car doesn't brake, and `s.refused` holds the gear you asked for. Getting into gear takes 0.25 to 0.4 seconds, less in an EV. After 0.6 seconds at rest without the throttle, the car goes into P. The [Kia](https://ownersmanual.kia.com/full_webhelp/ON/2024/en_US/topics/t00323.html) and [Mazda](https://www.mazdausa.com/static/manuals/2019/mx5/contents/05290100.html) manuals tell drivers to stop completely first. A [Tesla](https://www.tesla.com/ownersmanual/modely/en_ca/GUID-E9B387D7-AFEF-4AAF-8685-4FE71E09287D.html) refuses to shift above 8 km/h and shows an alert.
+- **Off the throttle:** `platform(m).power.coast` says what the car does. With `creep` (automatics and most EVs) it rolls on at about 5 km/h until you brake. With `hold` (Tesla) the motor slows it to a stop. With `roll` (manual gearbox) it rolls freely until it runs out of speed.
+- **Steering:** send full `steer` straight away. `drive.aids.quick`, from 0 to 1, sets how fast the car answers, and you can change it at any time. At 60 km/h and the normal setting of 0.6, the car reaches half of the turn you asked for in 0.22 seconds. At 0 it is as slow as a person turning a real wheel, 0.53 seconds. At 1 it takes 0.13 seconds. The car straightens just as quickly when you let go. `s.turn` is how far the input has got, from -1 to 1, and `s.steer` is the angle of the front wheels.
+- **Steering wheel:** hold the steering and the wheel keeps turning, about 1.2 turns per second, all the way to full lock. It does this at any speed. `s.wheel` is its angle in radians. It turns as far as the real car's does: `platform(m).vehicle.steeringTurns` is the number of turns from full left to full right, such as 2.2 for the Model 3 and 3.84 for the D-Max. `steering(platform(m))` from `physics.js` returns `ratio`, how many times further the steering wheel turns than the front wheels.
+- **Turning hard:** with `steer` help on, the front wheels stop at the angle where the tyres grip best. Turning the wheel further eases the throttle and brakes the inside rear wheel instead, so the car turns as hard as its tyres allow, even with the throttle down. With the help off, the front wheels follow your hands, and too much angle makes the car slide wide.
 - **Steering beats the throttle:** steer hard with the throttle down and the tyres turn the car first. The engine gets the grip that is left. This needs both `tc` and `steer` on.
-- **Steering wheel:** it turns as far as the real car's does. `platform(m).vehicle.steeringTurns` is the number of turns from full left to full right, such as 2.2 for the Model 3 and 3.84 for the D-Max. `steering(platform(m))` from `physics.js` returns `ratio`, how many times further the steering wheel turns than the front wheels. Accelerating from 20 km/h, it reaches almost full lock. From 40 km/h it makes about one turn, and from 60 km/h about three quarters of a turn.
-- **Braking:** the brake always beats the throttle, and the pedal never locks the rear wheels, even with ABS off. A stopped car stays where it is, even on a hill, until you use the throttle. Keep `throttle` below 0 for another 0.4 seconds to reverse, at up to about 23 km/h, or 10 at full lock.
-- **Drift:** only the handbrake starts one. Above 25 km/h, hold the steering past half (about 0.4 seconds), pull the handbrake, then stay on the throttle. The front wheels countersteer for you. The steering key sets the slide angle, and letting go of it straightens the car so it can drive on. With the throttle down, the car releases the handbrake itself once the tail is out by 20 degrees, so a long pull doesn't spin it. You can also lift off while pulling and press the throttle again. Below 50 km/h without the throttle, holding the handbrake for more than 0.8 seconds spins the car around. For about 2.5 seconds after a drift, the throttle comes before the steering again. Touching a barrier slows the car but doesn't turn it around. Most rear-wheel drive cars hold a slide. The others straighten up after about a second. `s.drifting` is true during a drift.
+- **Braking:** the brake always beats the throttle, and the pedal never locks the rear wheels, even with ABS off. A stopped car stays where it is, even on a hill, until you use the throttle. Reverse goes up to about 23 km/h, or 11 at full lock.
+- **Drift:** only the handbrake starts one. Above 25 km/h, steer and pull the handbrake. The tail comes out to about 35 degrees, the front wheels countersteer for you, and the car curves the way its nose points. You can keep the throttle down while you pull: once the car has its angle, the handbrake is eased so that the engine can drive the wheels again. Release the handbrake and press the throttle to drive on at once. If you also let go of the steering, the car is straight in 0.6 seconds. Keep steering, and a rear-wheel drive car goes on sliding. `s.drifting` is true during a drift.
+- **Turning around:** at about 45 km/h, lift off, steer, and hold the handbrake until the car stops, about 2.5 seconds. It ends up facing the other way. Faster than that it turns too far, and slower not far enough.
+- **Where `steer` help goes beyond a real car:** in a drift, the car's path bends more than its tyres could manage, by about 40% of their grip. When the car hits a rail, its nose is turned along the road so that you can drive on without reversing. With the help off, both are plain physics.
 - **No drift by accident:** steering and braking together keep the tail in line, even with ABS or stability control off. Pulled in a straight line, the handbrake only slows the car. With every aid off, a touch of the brake in a bend at about 200 km/h can still spin the car.
 - **Same input, same result:** time moves in steps of 4 milliseconds, whatever the screen's frame rate.
 - **Limits:** cars can't roll over, rails from `ground.wall` are the only thing they can hit, brakes don't fade and tyres don't wear.
@@ -99,7 +106,7 @@ The test drive runs on a 2.3 km loop with 29 bends. Its three files are in `src/
 | `driver.js` | A computer driver with the same skill in every car. `lap(course, sim, pf)` gives the lap time, top speed, and the speed in the hairpin and the fast bend. With `{ keys: true }` it can only press or release, like a keyboard. `createWatch(course)` is the lap timer |
 | `scenery.js` | `createScenery(course)` makes the hills, sea, road surface, rails, signs, trees and buildings. Call `update(x, z, yaw)` when the viewer moves |
 
-Change a row in `COURSE` and the road, rails, bend signs, trees and small map follow. The two sections with length 0 are worked out so that the ends meet. The lake, the port and the tall buildings stay where `scenery.js` puts them. Then run `pnpm run check:course`.
+Change a row in `COURSE` and the road, rails, bend signs, trees and small map follow. The two sections with length 0 are worked out so that the ends meet. The lake, the port and the tall buildings stay where `scenery.js` puts them. Then run `pnpm run check:course`. It also drifts every car into a rail in four ways: 4 seconds after the handbrake is released, the car must be doing over 25 km/h and facing the right way. A car parked against a rail must be able to reverse and drive off.
 
 ### Each car's numbers
 

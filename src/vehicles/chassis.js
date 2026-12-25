@@ -5,7 +5,7 @@ import { shape, grad } from './shape.js';
 import { zones } from './skin.js';
 import { Bag, add } from './bag.js';
 import { tune } from './specs.js';
-import { cabin, driverEye, layout, rails, bow, pillarB, sink } from './cabin.js';
+import { cabin, dash, driverEye, layout, rails, bow, pillarB, sink } from './cabin.js';
 import { loungeWheel } from './lounge.js';
 import { brake, caliper, steeringWheel, engine, gearbox, eaxle, diff, battery, link } from './parts.js';
 const { min, max, abs, sin, cos, PI, sign, round } = Math, mix = (a, b, t) => a + (b - a) * t, G = 9.81;
@@ -63,7 +63,7 @@ export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track
   // ---------- ห้องโดยสาร ----------
   node('Cabin', null, [0, 0, 0], b => cabin(b, S, Z, m, A, { hump: ev ? gc + .2 : ladder || drv === 'rwd' ? max(N.Gearbox.top, rw + .08) : max(gc + .24, rear ? rw + .09 : 0), lon: !ev && (ladder || drv === 'rwd'), tc: N.TransferCase ? [N.TransferCase.p[1] + .13, N.TransferCase.p[2]] : null }));
   tuck(N, S);
-  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za }, eye: driverEye(S, sw, race ? -.32 : A.zs, race ? .02 : A.fy) }; }
+  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za }, eye: driverEye(S, sw, race ? -.32 : A.zs, race ? .02 : A.fy), dash: dash(S, A, m) }; }
 // โครงต้องอยู่ใต้ผิวเสมอ: S.f คือระยะจากผิว (ลบ = ข้างใน) ชิ้นไหนโผล่พ้นผิวให้กดกลับเข้าไป เครื่องยนต์เลื่อนลงทั้งก้อนก่อน
 const GAP = { Engine: .03, Cabin: .035, BodyCage: .018, Frame: .02 };
 function tuck(N, S) { const n = [0, 0, 0]; for (const [name, gap] of Object.entries(GAP)) { const v = N[name]; if (!v) continue; const [ox, oy, oz] = v.p, B = Object.values(v.bag.m); if (name === 'Engine') { let w = 0; for (const { P } of B) for (let i = 0; i < P.length; i += 3) w = max(w, S.f(P[i] + ox, P[i + 1] + oy, P[i + 2] + oz) + gap); v.p[1] -= min(w, .11); }
