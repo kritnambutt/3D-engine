@@ -21,6 +21,16 @@ scene.add(forest([
 
 Use `forest` for more than a few trees. It draws them together, which is much faster.
 
+For a viewer who moves fast, such as a driver, use `grove` with the same list. Trees near the viewer are drawn in full, trees far away use a lighter shape, and trees out of view are skipped. Call it again when the viewer has moved or turned:
+
+```js
+import { grove } from '3d-engine/assets/trees.js';
+
+const woods = grove(list);
+scene.add(woods);
+woods.update(x, z, yaw); // yaw is the direction of view; null means all around
+```
+
 ## Buildings
 
 Give a building its outline in metres. Any shape works.
@@ -56,7 +66,8 @@ import { prop, scatter } from '3d-engine/assets/props.js';
 
 scene.add(prop('bench'));
 
-// many at once: a turns the prop, c sets its colour
+// many at once: a turns the prop, s scales it, c sets its colour,
+// and up, the direction the ground faces, tilts it to match a slope
 scene.add(scatter([
   { id: 'cone', x: 0, z: 0 },
   { id: 'cone', x: 1.5, z: 0 },
@@ -89,6 +100,7 @@ scene.add(floor);
 | `assets/export.js` | `toGLB(group)` saves a part as GLB |
 | `look/` | Sun, shadows, sky, show lighting, floor reflections |
 | `struct.js`, `kit.js` | Buildings with floors and stairs you can walk on |
+| `track/` | The [test course](/vehicles/#the-test-course): road, scenery and computer driver |
 
 ## Add a part
 
