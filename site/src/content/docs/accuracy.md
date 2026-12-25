@@ -15,9 +15,9 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 - **Eleven Toyota models** follow points measured from press photos and walk-around videos. At those points they are about 5–15 mm off on average, and 2–4 cm at the worst ones. The Fortuner and GR Yaris have no final check yet.
 - **Seven Mercedes-Benz models** (GLC, electric GLC, CLA, GLE, C-Class, G-Class and AMG GT) follow points measured from press photos. Their outlines are about 7–12 mm off on average, and up to about 5 cm at the worst lower bumper corners. Two sizes cover one version only: the C-Class is the longer C 350 e, and the G-Class width includes the wheel flares.
 - **Four Tesla models** use model-specific curves, wheel covers and lighting from real-car photos and published dimensions. These are provisional visual upgrades; calibrated outline/point errors are above the Toyota target for several models. Cybercab wheelbase and some body dimensions are estimated.
-- **The Porsche 718 Cayman GT4** follows points measured from three studio images of one car. Its outlines are about 4 mm off those images on average, and 2 cm at the worst point. It has not been checked against photos of a real one. The underside, the bays under the lids and the cabin are estimates.
+- **The Porsche 718 Cayman GT4** follows points measured from three studio images of one car. Its outlines are about 4 mm off those images on average, and 2 cm at the worst point. Its cabin follows one image of the interior, with the parts seen there placed to within about 2 cm. Neither has been checked against photos of a real car. The underside, the bays under the lids and the cabin parts outside that image (seat backs, clutch pedal, left air vent, mirror) are estimates.
 - **Lamps, creases and small parts** are simplified.
-- **Cabins** are generic, except the Alphard's, which is matched by eye, and the Tesla-specific seat layout, central display and Cybercab controls.
+- **Cabins** are generic, except the 718 Cayman GT4's, which is measured from one image, the Alphard's, which is matched by eye, and the Tesla-specific seat layout, central display and Cybercab controls.
 - **Motorcycles** are generic shapes, not real models.
 
 ## Physics
