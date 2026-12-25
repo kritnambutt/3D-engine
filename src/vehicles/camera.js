@@ -14,7 +14,7 @@ export const VIEWS = {
   far: { kind: 'orbit', az: 0, d: q => q.L * 2.1 + 5.5, h: q => q.H + 2.1, aim: .8, fwd: 3, fov: 40, pull: 1, low: .7 },
   side: { kind: 'orbit', az: 96, d: q => q.L * .62 + q.W / 2 + 1.1, h: () => .85, aim: .46, fov: 46 },
   wheel: { kind: 'mount', at: q => [-q.W / 2 - .55, .5, q.ax - .95], yaw: 13, pitch: -5, sway: .6, fov: 56 },
-  under: { kind: 'mount', at: q => [0, max(.12, q.gc * .55), q.ax - .75], yaw: 0, pitch: -4, sway: 1, fov: 74 },
+  under: { kind: 'mount', at: q => [0, max(.05, q.gc * .5), q.ax - .75], yaw: 0, pitch: -4, sway: 1, fov: 74 },
   front: { kind: 'orbit', az: 158, d: q => q.L * .5 + 4.2, h: () => .95, aim: .5, fov: 46 },
   low: { kind: 'orbit', az: -16, d: q => q.L * .5 + 3, h: () => .42, aim: .55, fov: 56 },
   out: { kind: 'out', az: 118, d: q => q.L * .5 + .4, h: q => q.H + .55, fov: 58 },
@@ -32,7 +32,7 @@ export function createCam(camera, { floor = () => 0, open = () => true, posts = 
   // กล้องริมทางตัวที่ดูแลช่วงนี้ และอีกกี่เมตรจะพ้นช่วง
   let here = 0; const which = () => { let best = 0, gap = 1e9; posts.forEach((p, i) => { const d = ((p.end - here) % length + length) % length; if (d < gap) { gap = d; best = i; } }); return [best, gap]; }, ahead = () => which()[1];
   // ยึดกับตัวถัง เส้นขอบฟ้าเอียงตามรถแค่ sway ส่วน ไม่เวียนหัว
-  const fixed = (p, yaw, pitch, sway) => { rig.root.updateMatrixWorld(true); camera.position.set(...p).applyMatrix4(rig.body.matrixWorld); camera.position.y = max(camera.position.y, floor(camera.position.x, camera.position.z) + .07); E.set(pitch, yaw + PI, 0); camera.quaternion.copy(rig.root.quaternion).multiply(tilt.identity().slerp(rig.body.quaternion, sway)).multiply(aimed.setFromEuler(E)); };
+  const fixed = (p, yaw, pitch, sway) => { rig.root.updateMatrixWorld(true); camera.position.set(...p).applyMatrix4(rig.body.matrixWorld); camera.position.y = max(camera.position.y, floor(camera.position.x, camera.position.z) + .05); E.set(pitch, yaw + PI, 0); camera.quaternion.copy(rig.root.quaternion).multiply(tilt.identity().slerp(rig.body.quaternion, sway)).multiply(aimed.setFromEuler(E)); };
   const facing = (x, y, z) => { camera.position.copy(eye); camera.lookAt(look.set(x, y, z)); };
   // กล้องริมทาง: ตั้งนิ่ง หันตามรถ และซูมให้รถใหญ่พอดีจอ
   function trackside(s) { const [i] = which(); if (i !== post) { if (view === 'film' && !fresh) return play(reel + 1); post = i; } const p = posts[i]; eye.set(p.x, p.y, p.z); facing(s.x, s.y + Q.H * .5, s.z); const f = clamp(2 * atan(Q.L * .95 * mine().k / max(1, eye.distanceTo(look)) / clamp(camera.aspect, .7, 1.7)) / RAD, 8, 62); if (abs(f - camera.fov) > .02) { camera.fov = f; camera.updateProjectionMatrix(); } }
@@ -52,7 +52,7 @@ export function createCam(camera, { floor = () => 0, open = () => true, posts = 
     hold(on) { dragging = on; still = 0; }, turn(x, y) { const m = mine(), o = round(); if (V().kind === 'road' || view === 'film') return; m.a = wrap(m.a + (o ? -x : x)); m.e = clamp(m.e + y, o ? -1.5 : -.9, o ? 1.5 : .9); if (V().kind === 'seat') m.a = clamp(m.a, -2.7, 2.7); still = 0; },
     // เข้าใกล้หรือถอยห่าง: รอบรถ = ระยะ  นอกนั้น = เลนส์
     zoom(k) { if (view === 'film') return; const m = mine(); m.k = clamp(m.k * k, .4, round() ? 2.2 : 1.35); still = 0; if (!round()) cut(); },
-    lens() { const v = V(), k = round() || v.kind === 'road' ? 1 : mine().k; let fov = v.fov; if (camera.aspect < 1) fov = v.tall || min(80, fov * 1.32); return { fov: 2 * atan(tan(fov * RAD / 2) * k) / RAD, near: v.kind === 'mount' || v.kind === 'seat' ? .06 : .2 }; },
+    lens() { const v = V(), k = round() || v.kind === 'road' ? 1 : mine().k; let fov = v.fov; if (camera.aspect < 1) fov = v.tall || min(80, fov * 1.32); return { fov: 2 * atan(tan(fov * RAD / 2) * k) / RAD, near: v.kind === 'mount' ? .04 : v.kind === 'seat' ? .06 : .2 }; },
     step(s, dt, { free = false } = {}) { if (!rig) return; here = at(s); pace = s.speed; const m = mine(); jolt = max(0, max(jolt, min(1, s.bump * .12)) - dt * 3); if (!dragging) still += dt;
       if (VIEWS[view].back && !free && !dragging && still > 1.5 && s.speed > 1.4) { m.a = ease(m.a, 0, 3, dt); m.e = ease(m.e, 0, 3, dt); } // จอดอยู่ปล่อยไว้ให้ดูรถได้
       if (view === 'film' && (left -= dt) <= 0) play(reel + 1); const draw = () => { const v = V(); if (v.kind === 'road') trackside(s); else if (v.kind === 'seat') fixed(rig.C.eye, m.a, m.e - .07, .5); else if (v.kind === 'mount') fixed(v.at(Q), v.yaw * RAD + m.a, v.pitch * RAD + m.e, v.sway); else around(s, dt); }, was = shot; draw(); if (shot !== was) draw(); fresh = false; } }; }

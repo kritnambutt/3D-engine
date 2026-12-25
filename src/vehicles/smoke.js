@@ -54,7 +54,7 @@ export function createSmoke({ most = 360, sun = new THREE.Vector3(.38, .62, .68)
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uTime: { value: 0 }, uNear: { value: .4 }, uPuff: { value: puffs() }, uSunV: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color(.92, .84, .7) }, uSky: { value: new THREE.Color(.3, .34, .4) }, uCar: { value: new THREE.Vector4(0, -99, 0, 0) }, uBox: { value: new THREE.Vector3() } } }), U = mat.uniforms;
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.onBeforeRender = (r, sc, cam) => { U.uSunV.value.copy(dir).transformDirection(cam.matrixWorldInverse); };
   let time = 0, next = 0, last = null, mid = 0; const owed = [0, 0, 0, 0], was = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, z: 0 })), P = { x: 0, y: 0, z: 0 };
-  const clear = () => { next = 0; last = null; owed.fill(0); geo.instanceCount = 0; from.array.fill(-1e6); from.needsUpdate = true; mesh.visible = false; };
+  const clear = () => { next = 0; last = null; owed.fill(0); geo.instanceCount = 1; from.array.fill(-1e6); from.needsUpdate = true; }; // เหลือก้อนที่หมดอายุแล้วหนึ่งก้อน มองไม่เห็นแต่ถูกวาด การ์ดจอจึงเตรียมโปรแกรมควันตั้งแต่ภาพแรก ไม่กระตุกตอนดริฟต์ครั้งแรก
   // near = ใกล้กล้องกว่านี้ (เมตร) ไม่วาด   density 0..1 = ลดจำนวนก้อนบนเครื่องช้า
   function step(s, dt, ground, { near = .35, density = 1 } = {}) {
     time += dt; U.uCar.value.set(s.x + mid * sin(s.yaw), s.y, s.z + mid * cos(s.yaw), s.yaw); U.uTime.value = time; U.uNear.value = near; const n = sin(s.yaw), c = cos(s.yaw), jump = !last || hypot(s.x - last.x, s.z - last.z) > 6, vx = jump || !dt ? 0 : (s.x - last.x) / dt, vz = jump || !dt ? 0 : (s.z - last.z) / dt; let made = 0;
@@ -64,7 +64,7 @@ export function createSmoke({ most = 360, sun = new THREE.Vector3(.38, .62, .68)
         from.setXYZW(j, w.x + (P.x - w.x) * t + r() * .16, w.y + (P.y - w.y) * t, w.z + (P.z - w.z) * t + r() * .16, time - dt * (1 - t)); go.setXYZW(j, vx * carry - n * spin * 14 + r() * 1.1, .45 + random() * .6 + heat * .5, vz * carry - c * spin * 14 + r() * 1.1, (.8 + 1.7 * heat) * (.7 + random() * .6));
         look.setXYZW(j, .22 + .2 * heat, (.8 + (dust ? 1.4 : 2.1) * heat) * (.75 + random() * .5), random(), (dust ? .6 : .74) * (.25 + .75 * heat)); kind.setX(j, dust ? 1 : 0); } } else owed[i] = min(owed[i], .9);
       Object.assign(w, P); });
-    last ||= {}; last.x = s.x; last.z = s.z; if (made) { geo.instanceCount = min(next, most); for (const a of [from, go, look, kind]) a.needsUpdate = true; mesh.visible = true; }
+    last ||= {}; last.x = s.x; last.z = s.z; if (made) { geo.instanceCount = min(next, most); for (const a of [from, go, look, kind]) a.needsUpdate = true; }
   }
   clear(); return { mesh, step, clear, fit({ S }) { mid = (S.d.zF + S.d.zR) / 2; U.uBox.value.set(S.d.W / 2, S.d.H, (S.d.zF - S.d.zR) / 2); }, dispose() { geo.dispose(); U.uPuff.value.dispose(); mat.dispose(); } };
 }
