@@ -17,18 +17,21 @@ const loadGrip = (t, N) => clamp(1 - t.loadLoss * (N / t.ratedLoad - 1), .6, 1.3
 // มุมล้อซ้าย (s = 1) หรือขวา (s = −1) จากมุมกลาง: ล้อในเลี้ยวมากกว่าล้อนอก
 export const ackermann = (a, s, wb, hx) => abs(a) < 1e-4 ? a : atan(wb / (wb / tan(a) + s * hx));
 
+// พวงมาลัยของแต่ละรุ่น: lock = ล้อหน้าหักได้สุดกี่เรเดียน (จากวงเลี้ยวที่วัดที่ล้อหน้าตัวนอก)   ratio = พวงมาลัยหมุนกี่เท่าของล้อ   pace = ล้อหน้าหักได้กี่เรเดียนต่อวินาที มือหมุนได้ราว 680 องศาต่อวินาทีเท่ากันทุกคัน รถที่ต้องหมุนหลายรอบจึงหักสุดช้ากว่า
+export function steering({ vehicle: V }) { const [f, r] = V.axles, WB = f.position - r.position, lock = atan(WB / (sqrt((V.turningCircle / 2) ** 2 - WB ** 2) - f.trackWidth / 2)), most = V.steeringTurns * PI; return { lock, ratio: most / lock, pace: 11.8 * lock / most }; }
+
 // pf = ค่าจาก platform(m)   aids: abs กันล้อล็อก, tc กันล้อหมุนฟรี, esc กันท้ายปัด, steer ช่วยเลี้ยว (คีย์บอร์ด) เปิดปิดได้ตลอดเวลา
 export function createSim(pf, aids = {}) {
   aids = { abs: true, tc: true, esc: true, steer: true, ...aids };
   const { vehicle: V, engine: E, gearbox: B, motors } = pf, m = V.mass, [, h, zc] = V.centerOfMass, A = V.axles, WB = A[0].position - A[1].position, hx = A[0].trackWidth / 2;
   const front = (zc - A[1].position) / WB, Iz = m * (A[0].position - zc) * (zc - A[1].position), Ip = Iz * .95, Ir = m * .42; // รัศมีไจเรชันโดยประมาณ
-  const lock = atan(WB / (sqrt((V.turningCircle / 2) ** 2 - WB ** 2) - hx)); // วงเลี้ยววัดที่ล้อหน้าตัวนอก
+  const { lock, pace } = steering(pf);
   const d = pf.S?.d, box = d ? [d.zF - zc, d.zR - zc, d.W / 2] : [A[0].position + .85 - zc, A[1].position - .9 - zc, A[0].trackWidth / 2 + .12]; // กันชนหน้า ท้าย และครึ่งความกว้าง ใช้ตอนครูดราว
   const W = [0, 1, 2, 3].map(i => { const a = A[i >> 1], s = i % 2 ? -1 : 1; return { a, s, front: i < 2, x: s * a.trackWidth / 2, z: a.position - zc, r: a.wheelRadius, I: a.wheelMass * a.wheelRadius ** 2 / 2, rest: m * G * (i < 2 ? front : 1 - front) / 2, N: 0, u: 0, w: 0, mu: 1, slip: 0, angle: 0, use: 0, side: 0, steer: 0, spin: 0, brake: 0, abs: false, tc: false }; });
   const share = A.map(a => a.driveShare), pairs = [[W[0], W[1]], [W[2], W[3]]], peakF = atan(A[0].tire.peakAngle), peakR = atan(A[1].tire.peakAngle);
   const s = { x: 0, z: 0, yaw: 0, v: 0, steer: 0, up: [0, 0, 0, 0], spin: [0, 0, 0, 0], y: 0, roll: 0, pitch: 0, gear: 1, rpm: E ? E.idleRpm : 0, slide: 0, yawRate: 0, ax: 0, ay: 0, wheels: W, drifting: false, esc: 0, bump: 0 };
-  let x, z, yaw, vx, vz, yr, y, vy, roll, vr, pitch, vp, steer, turn, gear, ratio, shift, rpm, drift, pull, wait, left, ax, ay, fresh;
-  function reset(p = {}) { ({ x = 0, z = 0, yaw = 0 } = p); x += sin(yaw) * zc; z += cos(yaw) * zc; const v = p.v || 0; vx = sin(yaw) * v; vz = cos(yaw) * v; yr = y = vy = roll = vr = pitch = vp = steer = turn = gear = shift = drift = pull = wait = left = ax = ay = 0; ratio = B?.ratios[0]; rpm = E ? E.idleRpm : 0; s.slide = s.esc = s.bump = 0; fresh = true; for (const w of W) Object.assign(w, { N: w.rest, mu: 1, u: 0, w: v / w.r, slip: 0, angle: 0, use: 0, side: 0, spin: 0 }); if (B?.kind !== 'cvt' && v) while (gear < B?.ratios.length - 1 && v / W[2].r * B.ratios[gear] * B.finalDrive * RPM > B.shiftUp * .9) gear++; view(); return s; }
+  let x, z, yaw, vx, vz, yr, y, vy, roll, vr, pitch, vp, steer, turn, wind, ask, gear, ratio, shift, rpm, drift, pull, wait, left, ax, ay, fresh;
+  function reset(p = {}) { ({ x = 0, z = 0, yaw = 0 } = p); x += sin(yaw) * zc; z += cos(yaw) * zc; const v = p.v || 0; vx = sin(yaw) * v; vz = cos(yaw) * v; yr = y = vy = roll = vr = pitch = vp = steer = turn = wind = ask = gear = shift = drift = pull = wait = left = ax = ay = 0; ratio = B?.ratios[0]; rpm = E ? E.idleRpm : 0; s.slide = s.esc = s.bump = 0; fresh = true; for (const w of W) Object.assign(w, { N: w.rest, mu: 1, u: 0, w: v / w.r, slip: 0, angle: 0, use: 0, side: 0, spin: 0 }); if (B?.kind !== 'cvt' && v) while (gear < B?.ratios.length - 1 && v / W[2].r * B.ratios[gear] * B.finalDrive * RPM > B.shiftUp * .9) gear++; view(); return s; }
 
   // ---------- เครื่องยนต์และเกียร์ คืนแรงบิดกับแรงเฉื่อยที่แต่ละเพลา ----------
   function engine(dt, thr, back, u, grounded) {
@@ -51,18 +54,22 @@ export function createSim(pf, aids = {}) {
     if (thr < 0) { wait = u > .5 ? .4 : max(0, wait - dt); if (wait) { brake = max(brake, -thr); thr = 0; } else { const most = mix(6.5, 3, abs(turn)); thr = max(thr, -.5) * ramp(most, most - 1.5, -u); } } else wait = 0;
     if (brake > .05) thr = min(thr, 0); // เหยียบสองแป้นพร้อมกัน เบรกชนะเสมอ
     const back = thr < 0 || !thr && s.gear < 0 && u < .5;
-    // 1 เลี้ยว: turn = พวงมาลัยที่มือหมุนไปถึงแล้ว กดค้างราว .7 วินาทีจึงสุด ปล่อยแล้วคืนเร็วกว่าเพราะล้อดึงกลับเอง
+    // 1 เลี้ยว: turn = พวงมาลัยที่มือหมุนไปถึงแล้ว กดค้างราว .7 วินาทีจึงสุด รุ่นที่ต้องหมุนหลายรอบช้ากว่านั้นเล็กน้อย ปล่อยแล้วคืนเร็วกว่าเพราะล้อดึงกลับเอง
     const st = clamp(inp.steer || 0, -1, 1); turn = toward(turn, st, (drift > .5 ? 5 : turn * st < 0 || abs(st) < abs(turn) ? 3 : 1.4) * dt);
     // ดริฟต์: ทางเดียวคือดึงเบรกมือพร้อมหักเลี้ยวที่เร็วกว่า 25 กม./ชม. แล้วเหยียบคันเร่งค้าง เลี้ยวกับแป้นเบรกไม่มีทางเข้ามาถึงตรงนี้ ตัวช่วยจะปล่อยให้ท้ายไถลจนกว่ารถจะกลับมาตรง  ดึงเบรกมือทางตรงแค่ชะลอรถ
-    const tail = atan2(w + yr * W[2].z, abs(u)), out = abs(tail), was = s.slide; s.slide = atan2(w, abs(u)); drift = hand > .3 && speed > (drift ? 4 : 7) && abs(turn) > .5 ? 1 : thr > .2 && out > .1 && speed > 4 ? drift : max(0, drift - dt * 2); s.drifting = drift > .5; pull = hand > .3 && drift ? pull + dt : 0;
+    const tail = atan2(w + yr * W[2].z, abs(u)), out = abs(tail), was = s.slide; s.slide = atan2(w, abs(u));
+    // กดเลี้ยวค้างต่อ = มือหมุนต่อ ยางหน้าลื่นได้ถึงสองเท่าของจุดเกาะสูงสุด แรงเลี้ยวตรงนั้นยังเหลือราว 97%  หยุดหมุนเพิ่มเมื่อเบรกแรง ท้ายใกล้ลื่น หรือรถหมุนเร็วกว่าทางที่วิ่ง และค่อยๆ เลิกตั้งแต่ 60 ถึง 115 กม./ชม.
+    const more = st * turn > .9 && ax > -.5 * G; wind = clamp(wind + (!more ? -5 : abs(yr) - abs(ay) / max(u, 5) < .08 && out < min(.75 * peakR, .09) ? 1.4 : -1) * dt, 0, 1);
+    drift = hand > .3 && speed > (drift ? 4 : 7) && abs(turn) > .5 ? 1 : thr > .2 && out > .1 && speed > 4 ? drift : max(0, drift - dt * 2); s.drifting = drift > .5; pull = hand > .3 && drift ? pull + dt : 0;
     // กันท้ายปัด: ท้ายเริ่มไถล (ล้อหลังเลย 80% ของแรงเกาะ) หรือรถหมุนเร็วกว่าที่ถนนรับไหว = ผ่อนคันเร่ง เบรกล้อหน้านอกโค้งข้างเดียว และคืนพวงมาลัย   save + = เบรกล้อซ้าย
     const most = 1.1 * A[1].tire.gripLat * G / max(speed, 1), save = aids.esc && !s.drifting && speed > 4 && u > 0 ? clamp(sign(tail) * ramp(.7, 1.15, out / peakR) - (yr - clamp(yr, -most, most)) * 2.5, -1, 1) : 0, esc = s.esc = abs(save); thr *= 1 - esc;
     // ยิ่งเร็วยิ่งหักได้น้อย เหมือนคนขับจริง: มีตัวช่วย = เข้าโค้งราว 85% ของแรงยางหน้าที่เหลือหลังหักแรงเบรกและแรงขับ (spare) และล้อหน้าไม่บิดเลยมุมที่ยางยังเกาะ ไม่มีตัวช่วย = หักเกินจนหน้าไถลได้ ท้ายออกเมื่อไรจึงหักสวนได้เต็มวง
-    const follow = atan2(-(w + yr * W[0].z), max(u, 1)), spare = sqrt(max(.15, 1 - (ax * (ax > 0 ? share[0] : 1) / A[0].tire.gripLong / G) ** 2)), bend = WB * A[0].tire.gripLat * G / max(u * u, 1); let aim = turn * min(lock, aids.steer ? bend * (u < 0 ? .4 : .85 * spare) + .62 * (peakF - peakR) + .05 * peakF : mix(bend + 1.2 * peakF, lock, turn * follow > 0 ? ramp(.08, .25, abs(s.slide)) : 0));
-    if (aids.steer && u > 1 && !s.drifting) { const room = mix(lock, .8 * peakF, ramp(1, 4, u)); aim = clamp(aim + .2 * ramp(2, 8, u) * (yr + ay / max(u, 5)), follow - room, follow + room); } // รถหมุนเกินทางที่วิ่งจริงเมื่อไร มือผ่อนพวงมาลัยให้เล็กน้อย รถจึงไม่ส่าย
+    const yields = aids.steer && aids.tc, wide = wind * ramp(32, 17, u), follow = atan2(-(w + yr * W[0].z), max(u, 1)), spare = sqrt(max(.15, 1 - (ax * (ax < 0 ? 1 : yields ? 0 : share[0]) / A[0].tire.gripLong / G) ** 2)), bend = WB * A[0].tire.gripLat * G / max(u * u, 1), far = aids.steer ? bend * (u < 0 ? .4 : mix(.85, .93, wide) * spare) + mix(.67 * peakF - .62 * peakR, 2 * peakF - .65 * peakR, wide) : mix(bend + 1.2 * peakF, lock, max(wind, turn * follow > 0 ? ramp(.08, .25, abs(s.slide)) : 0)); let aim = turn * min(lock, far);
+    ask = yields && u > 0 && !s.drifting ? min(1, abs(turn) * 1.3) * min(1, lock / far) : 0; // เลี้ยวชนะคันเร่ง: มือขอแรงยางไปเลี้ยวกี่ส่วน คันเร่งได้เท่าที่เหลือ เหมือนคนขับจริงที่ผ่อนคันเร่งตอนหักเลี้ยว
+    if (aids.steer && u > 1 && !s.drifting) { const room = mix(lock, mix(.8, 2, wide) * peakF, ramp(1, 4, u)); aim = clamp(aim + .2 * ramp(2, 8, u) * (yr + ay / max(u, 5)), follow - room, follow + room); } // รถหมุนเกินทางที่วิ่งจริงเมื่อไร มือผ่อนพวงมาลัยให้เล็กน้อย รถจึงไม่ส่าย
     if (s.drifting && pull < .7 && aids.steer) { const dir = abs(s.slide) > .05 ? sign(s.slide) : sign(st), want = dir * (st * dir > 0 ? mix(.38, .6, st * dir) : mix(.38, 0, -st * dir)); aim = follow + clamp((want - s.slide) * 5 - (s.slide - was) / dt, -1, 1) * peakF; } // ดึงเบรกมือค้างเกิน .7 วินาที = รถหมุนกลับตัว ดึงสั้นแล้วเหยียบคันเร่ง = ดริฟต์ ปุ่มเลี้ยวเลือกมุมไถล: เลี้ยวเข้าโค้งค้างไว้ = ไถลราว 34 องศา ปล่อยหรือสวนทาง = รถกลับมาตรง
     else if (esc && aids.steer) aim = mix(aim, follow, esc);
-    steer = toward(steer, clamp(aim, -lock, lock), (esc || drift > .5 ? 3 : 1.2) * dt);
+    steer = toward(steer, clamp(aim, -lock, lock), (esc || drift > .5 ? 3 : min(1.2, pace)) * dt);
     // 2 ล้อแตะพื้น สปริง โช้ก เหล็กกันโคลง
     const flat = !ground; for (const q of W) { const gx = x + q.x * cy + q.z * sy, gz = z - q.x * sy + q.z * cy, g = flat ? 0 : ground(gx, gz), c = g - (y + q.x * roll - q.z * pitch), a = q.a; q.du = clamp((c - q.u) / dt, -3, 3); q.u = c; q.gx = flat ? 0 : (ground(gx + .1, gz) - g) / .1; q.gz = flat ? 0 : (ground(gx, gz + .1) - g) / .1; q.mu = ground?.grip ? ground.grip(gx, gz) : 1; q.F = q.rest + a.springRate * c + a.damperRate * q.du + a.springRate * 8 * max(0, c - a.suspensionTravel / 2); }
     for (const [l, r] of pairs) { const b = l.a.antiRollRate * (l.u - r.u); l.N = l.F > 0 ? max(0, l.F + b) : 0; r.N = r.F > 0 ? max(0, r.F - b) : 0; }
@@ -73,7 +80,7 @@ export function createSim(pf, aids = {}) {
       const d = a.limitedSlip * abs(T) / 2 * clamp((l.w - r.w) / 4, -1, 1); // ลิมิเต็ดสลิปย้ายแรงไปล้อที่หมุนช้ากว่า
       for (const q of [l, r]) { let Tq = T / 2 - q.s * d; const t = a.tire, I = q.I + Ia / 2; q.steer = q.front ? ackermann(steer, q.s, WB, hx) : 0; const c = cos(q.steer), n = sin(q.steer), lx = w + yr * q.z, lz = u - yr * q.x, vl = lz * c - lx * n, vs = lx * c + lz * n, ref = max(abs(vl), 2), peak = q.N * q.mu * loadGrip(t, q.N) * t.gripLong * q.r, rest = sqrt(max(.04, 1 - min(1, q.side * (q.front ? 1 : 1.25)) ** 2));
         // 4 ตัวช่วย: ไม่ให้แรงบิดเกินที่ยางรับได้หลังหักแรงเข้าโค้ง
-        q.tc = false; if (aids.tc && drift < 1) { const lim = peak * rest * (abs(q.slip) > 1.5 * t.peakSlip ? .4 : .97) + I * abs(ax) / q.r; if (abs(Tq) > lim) { q.tc = speed > .5; Tq = mix(sign(Tq) * lim, Tq * ramp(.7, .3, abs(q.slip)), drift); } }
+        q.tc = false; if (aids.tc && drift < 1) { const lim = peak * min(rest, sqrt(1 - ask * ask)) * (abs(q.slip) > 1.5 * t.peakSlip ? .4 : .97) + I * abs(ax) / q.r; if (abs(Tq) > lim) { q.tc = speed > .5; Tq = mix(sign(Tq) * lim, Tq * ramp(.7, .3, abs(q.slip)), drift); } }
         // เบรกในโค้ง: ล้อหน้ายังได้แรงเบรกอย่างน้อย 70% ล้อหลังเก็บแรงไว้ยึดทางข้างก่อน และแป้นเบรกไม่มีวันล็อกล้อหลังแม้ปิด ABS (วาล์วแบ่งแรงเบรก)   เบรกมือทางตรงดึงแค่เกือบล็อก หักเลี้ยวด้วยจึงล็อกให้ท้ายกวาด
         const hold = peak * .95 * (q.front ? max(rest, .7) : rest); let foot = V.maxBrakeTorque * brake * a.brakeShare + (q.front ? max(0, save * q.s) * peak * .9 : 0); q.abs = false; if (speed > 1.5 && foot > hold && (aids.abs || !q.front)) { foot = hold * (q.slip < -1.3 * t.peakSlip ? .2 : 1); q.abs = aids.abs; } const pulled = V.maxHandbrakeTorque * lever, Tb = max(foot, drift || speed < 1.5 ? pulled : min(pulled, hold));
         // 5 แรงยางกับการหมุนของล้อ แก้พร้อมกันแบบ implicit จึงนิ่งแม้ล้อเบามาก  เบรกมาทีหลังสุด หยุดล้อได้แต่ไม่ดันให้หมุนกลับ
