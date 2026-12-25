@@ -4,7 +4,7 @@
 import { build } from 'esbuild'; import fs from 'node:fs'; import path from 'node:path'; import { deflateSync } from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { b85 } from '../src/look/b85.js';
 const B85 = fileURLToPath(new URL('../src/look/b85.js', import.meta.url));
 export const base = { bundle: true, minify: !process.env.DEV, format: 'iife', write: false, target: 'es2022', charset: 'utf8' };
-export const loader = { '.json': 'json', '.webp': 'dataurl' };
+export const loader = { '.json': 'json', '.webp': 'dataurl', '.wav': 'dataurl' };
 // ใช้ three ของโปรเจกต์ที่กำลังสร้างชุดเดียว ไม่ปนกับชุดที่ติดมากับ 3d-engine
 export const oneThree = { name: 'one-three', setup(b) { b.onResolve({ filter: /^three($|\/)/ }, a => a.pluginData === 'own' ? null : b.resolve(a.path, { resolveDir: process.cwd(), kind: a.kind, pluginData: 'own' })); } };
 export const pack = { name: 'pack', setup(b) {
