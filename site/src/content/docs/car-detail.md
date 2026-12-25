@@ -3,7 +3,7 @@ title: Car detail files
 description: How a model is matched to the real car.
 ---
 
-Most models share a base shape for their type. Eleven Toyota and seven Mercedes-Benz models go further: each has a file in `src/vehicles/detail/` with points measured from photos or videos of the real car.
+Most models share a base shape for their type. Eleven Toyota, seven Mercedes-Benz and four Tesla models go further: each has a file in `src/vehicles/detail/` with model-specific shape data. The Toyota and Mercedes-Benz files use points measured from photos or videos of the real car; the Tesla files are provisional photo-referenced approximations.
 
 :::note
 This page is a summary. The full reference, with every value and its normal range, is in Thai: [car detail reference](/th/car-detail/).
@@ -24,6 +24,10 @@ The file is named after the model id, is listed in `detail/index.js`, and overri
 
 You model the left half (`x ≥ 0`), and it is mirrored to the right. Heights are from the ground, and `z = 0` is midway between the axles.
 
+## Model-specific cabin and articulation
+
+`o.centerScreenOnly` hides the extra driver display, `o.noSteeringWheel` removes passenger-facing driver controls while retaining road-wheel steering, and `o.captainMiddle` selects a six-seat 2+2+2 cabin for three-row vehicles. `o.fixedHood` disables bonnet articulation and `o.butterfly` sets the front door's inclined hinge (`at: [z, y]`, `axis: [x, y, z]`, `angle` in radians). All are opt-in; the existing generic car behavior is unchanged otherwise.
+
 ## How to work
 
 1. Collect photos of one trim level: side, front, rear, and both three-quarter views. Keep them outside the repo, because they belong to other people.
@@ -43,3 +47,6 @@ You model the left half (`x ≥ 0`), and it is mirrored to the right. Heights ar
 | Two-door coupé | `mb-gt.js` |
 | Boxy off-roader | `mb-g.js` |
 | MPV | `toyota-innova.js` |
+| EV sedan | `tesla-3.js` |
+| Six-seat crossover | `tesla-yl.js` |
+| Driverless coupe | `tesla-cab.js` |
