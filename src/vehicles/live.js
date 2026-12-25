@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { buildRig, LAYERS } from './rig.js';
 import { MODELS } from './models.js';
 export const COLORS = [[0xeef0ef, .1], [0x101113, .45], [0x7e858b, .6], [0xa31418, .35], [0x1f4f96, .55], [0x2f5a40, .45], [0xe2b81c, .2], [0xd8641c, .4]];
+// สีตั้งต้นในหน้าคลังและหน้าลองขับ: สีประจำรุ่น (m.paint) หรือวนตามลำดับ โดยไม่นับรุ่นที่มีสีของตัวเอง คันอื่นจึงไม่เปลี่ยนสีตาม
+const unpainted = Object.values(MODELS).filter(m => !m.paint);
+export const carPaint = m => { const [c, met] = m.paint || COLORS[unpainted.indexOf(m) % COLORS.length]; return { c, met }; };
 const ease = (a, b, k) => Math.abs(b - a) < .0015 ? b : a + (b - a) * k;
 // รุ่นที่ใส่ผิวแทนกันได้: ชนิดโครงเดียวกัน (กระบะกับกระบะ) และฐานล้อต่างกันไม่เกิน 6 ซม.
 export const swaps = id => { const m = MODELS[id], lad = m.type === 'pickup'; return Object.values(MODELS).filter(x => x.id !== id && (x.type === 'pickup') === lad && x.type !== 'race' && m.type !== 'race' && Math.abs(x.WB - m.WB) <= .06 && Math.abs(x.W - m.W) < .09).sort((a, b) => Math.abs(a.WB - m.WB) - Math.abs(b.WB - m.WB)); };

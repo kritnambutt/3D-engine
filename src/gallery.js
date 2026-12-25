@@ -15,7 +15,7 @@ import { MODELS, TYPE_TH, DRV_TH } from './vehicles/models.js';
 import { carMesh } from './vehicles/core.js';
 import { solid } from './vehicles/rig.js';
 import { pack, GLASS, glassMaterial, geometry } from './vehicles/look.js';
-import { createLive, COLORS, LAYERS as CAR } from './vehicles/live.js';
+import { createLive, COLORS, carPaint, LAYERS as CAR } from './vehicles/live.js';
 import { BIKES, bikeBags } from './vehicles/bikes.js';
 import { carGLB, bikeGLB } from './vehicles/glb.js';
 images(PHOTOS); const $ = s => document.querySelector(s), LAYERS = { structure: 'โครงสร้าง', skin: 'ผิว', dressing: 'ของตกแต่ง' };
@@ -24,7 +24,7 @@ const centered = (id, o) => { const p = sample[id], w = p[2][0] / 2, d = p[2][1]
 // รถ: หน้ารวมใช้รูปทรงเบา เปิดดูทีละคันใช้รถที่ประกอบจากโครงข้างในทั้งคัน
 const paintOf = i => { const [c, met] = COLORS[i % COLORS.length]; return { c, met }; }, m2 = v => v.toFixed(2);
 const mini = (m, q) => { const g = new THREE.Group(), r = carMesh(m.id, 1); g.add(solid(r.solid, q)); if (r.glass?.T.length) { const x = solid(r.glass, q, glassMaterial()); x.castShadow = false; x.renderOrder = 3; g.add(x); } return g; };
-const cars = Object.values(MODELS).map((m, i) => ({ id: m.id, name: m.name, cat: m.brand, q: paintOf(i), sub: `${TYPE_TH[m.type]} ${DRV_TH[m.drv] || ''} ยาว ${m2(m.L)} กว้าง ${m2(m.W)} สูง ${m2(m.H)} ฐานล้อ ${m2(m.WB)} ม. (${m.b === 'e' ? 'ขนาดประมาณ' : 'ขนาดจากข้อมูลที่เผยแพร่'}) รูปทรงปั้นให้ใกล้เคียง ไม่ใช่แบบจากโรงงาน`, mini() { return mini(m, this.q); }, make() { const f = { group: new THREE.Group(), names: null, hide() {}, paint() {} }, c = { m, q: { id: m.id, ...this.q }, g: new THREE.Object3D() }; f.group.userData.live = createLive(f, c); return f.group; } }));
+const cars = Object.values(MODELS).map(m => ({ id: m.id, name: m.name, cat: m.brand, q: carPaint(m), sub: `${TYPE_TH[m.type]} ${DRV_TH[m.drv] || ''} ยาว ${m2(m.L)} กว้าง ${m2(m.W)} สูง ${m2(m.H)} ฐานล้อ ${m2(m.WB)} ม. (${m.b === 'e' ? 'ขนาดประมาณ' : 'ขนาดจากข้อมูลที่เผยแพร่'}) รูปทรงปั้นให้ใกล้เคียง ไม่ใช่แบบจากโรงงาน`, mini() { return mini(m, this.q); }, make() { const f = { group: new THREE.Group(), names: null, hide() {}, paint() {} }, c = { m, q: { id: m.id, ...this.q }, g: new THREE.Object3D() }; f.group.userData.live = createLive(f, c); return f.group; } }));
 const bikes = Object.entries(BIKES).map(([id, t], i) => ({ id: 'bike-' + id, bike: id, name: t.name, q: paintOf(i + 3), sub: 'ทรงทั่วไป ขนาดประมาณ ไม่ใช่รุ่นจริง', make() { const { bones, skin } = bikeBags(id, 0), g = new THREE.Group(); for (const [n, b] of [['โครง', bones], ['ผิว', skin]]) { const x = solid(pack(b, { skip: GLASS }), this.q); x.name = n; g.add(x); } return g; } }));
 const CATS = [ { name: 'รถยนต์', items: cars }, { name: 'มอเตอร์ไซค์', items: bikes },
   { name: 'ต้นไม้', items: TREES.map((t, i) => ({ id: t.id, name: t.name, sub: `สูง ${t.h} ม. พุ่มกว้าง ${(t.r * 2).toFixed(1)} ม.`, make: () => tree(t.id) })) },
