@@ -5,7 +5,7 @@ import { shape, grad } from './shape.js';
 import { zones } from './skin.js';
 import { Bag, add } from './bag.js';
 import { tune } from './specs.js';
-import { cabin, driverEye, layout, rails, bow, pillarB, sink } from './cabin.js';
+import { cabin, dash, driverEye, layout, rails, bow, pillarB, sink } from './cabin.js';
 import { loungeWheel } from './lounge.js';
 import { brake, caliper, steeringWheel, engine, gearbox, eaxle, diff, battery, link } from './parts.js';
 const { min, max, abs, sin, cos, PI, sign, round } = Math, mix = (a, b, t) => a + (b - a) * t, G = 9.81;
@@ -14,7 +14,8 @@ const DRIVE = { fwd: [1, 0], rwd: [0, 1], awd: [.4, .6], '4x4': [.5, .5], evr: [
 export function platform(m) { const S = shape(m), { d } = S, ladder = m.ladder ?? (m.type === 'pickup' || m.type === 'box' && !/^ev/.test(m.drv || '')), drv = m.drv || (ladder ? '4x4' : m.type === 'race' ? 'rwd' : 'fwd'), ev = drv.startsWith('ev'), vol = d.L * d.W * d.H, mass = m.mass || round((ev ? 155 : ladder ? 118 : 126) * vol / 10) * 10, tw = d.tw || (m.type === 'kei' ? .165 : d.W > 1.9 ? .255 : ladder ? .265 : .225), track = d.W - tw - .045, travel = ladder ? .24 : m.type === 'race' ? .1 : .18, { V, axles, share, susp, power, from, claims } = tune(m, { drv, ev, ladder, mass, track, rw: d.rw }), sh = share || DRIVE[drv];
   const axle = (label, position, i) => ({ label, position, trackWidth: +track.toFixed(3), mountHeight: +(d.rw + .33).toFixed(3), wheelRadius: d.rw, wheelMass: ladder ? 28 : 21, suspensionTravel: travel, driveShare: sh[i], brakeShare: i ? .5 : 1, handbrakeShare: i, suspension: i ? m.type === 'pickup' ? 'leaf-live-axle' : ladder ? 'coil-live-axle' : d.L < 4.3 && !ev && m.type !== 'race' ? 'twist-beam' : 'multi-link' : ladder || m.type === 'race' || d.L > 4.85 ? 'double-wishbone' : 'macpherson', ...axles[i] });
   const vehicle = { ...V, axles: [axle('front', d.za, 0), axle('rear', -d.za, 1)] };
-  return { vehicle, ...(ev ? { motors: power.motors } : { engine: power.engine, gearbox: power.gearbox }), power: { kw: power.kw, nm: power.nm, box: power.box }, suspension: susp || vehicle.axles.map(a => a.suspension), from, claims, drv, ev, ladder, tw, track, S }; }
+  // power.coast = ปล่อยคันเร่งจนช้าแล้วรถทำอะไร: creep ไหลเองช้าๆ แบบเกียร์ออโต้ (รถไฟฟ้าส่วนใหญ่ทำเหมือนกัน)  hold มอเตอร์หน่วงจนหยุดแล้วเบรกค้างให้ (คู่มือ Tesla เรียก Hold)  roll ไหลฟรี (เกียร์ธรรมดา)
+  return { vehicle, ...(ev ? { motors: power.motors } : { engine: power.engine, gearbox: power.gearbox }), power: { kw: power.kw, nm: power.nm, box: power.box, coast: ev && m.brand === 'Tesla' ? 'hold' : ev || /^(auto|dct|cvt)$/.test(power.box) ? 'creep' : 'roll' }, suspension: susp || vehicle.axles.map(a => a.suspension), from, claims, drv, ev, ladder, tw, track, S }; }
 
 export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track, tw, vehicle } = pf, { d } = S, Z = zones(S), N = {}, K = [], hx = track / 2, { rw, za, gc, hw } = d, rr = rw - (d.wall ?? .108), race = d.type === 'race', pick = d.type === 'pickup';
   Z.hx = hx; const node = (name, parent, p, fn) => { const bag = new Bag(); fn?.(bag); N[name] = { parent, p, bag }; return N[name]; }, lk = (name, kind, a, b, o) => K.push({ name, kind, a, b, ...o }); const X = [1, 0, 0], ZZ = [0, 0, 1];
@@ -62,7 +63,7 @@ export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track
   // ---------- ห้องโดยสาร ----------
   node('Cabin', null, [0, 0, 0], b => cabin(b, S, Z, m, A, { hump: ev ? gc + .2 : m.mid ? gc + .24 : ladder || drv === 'rwd' ? max(N.Gearbox.top, rw + .08) : max(gc + .24, rear ? rw + .09 : 0), lon: !ev && !m.mid && (ladder || drv === 'rwd'), tc: N.TransferCase ? [N.TransferCase.p[1] + .13, N.TransferCase.p[2]] : null }));
   tuck(N, S, m.cockpit ? .004 : GAP.Cabin);
-  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za }, eye: driverEye(S, sw, race ? -.32 : A.zs, race ? .02 : A.fy) }; }
+  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za }, eye: driverEye(S, sw, race ? -.32 : A.zs, race ? .02 : A.fy), dash: dash(S, A, m) }; }
 // โครงต้องอยู่ใต้ผิวเสมอ: S.f คือระยะจากผิว (ลบ = ข้างใน) ชิ้นไหนโผล่พ้นผิวให้กดกลับเข้าไป เครื่องยนต์เลื่อนลงทั้งก้อนก่อน
 const GAP = { Engine: .03, Cabin: .035, BodyCage: .018, Frame: .02 };
 function tuck(N, S, cab) { const n = [0, 0, 0]; for (const [name, gap] of Object.entries({ ...GAP, Cabin: cab })) { const v = N[name]; if (!v) continue; const [ox, oy, oz] = v.p, B = Object.values(v.bag.m); if (name === 'Engine') { let w = 0; for (const { P } of B) for (let i = 0; i < P.length; i += 3) w = max(w, S.f(P[i] + ox, P[i + 1] + oy, P[i + 2] + oz) + gap); v.p[1] -= min(w, .11); }
