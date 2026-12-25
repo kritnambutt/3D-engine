@@ -18,8 +18,9 @@ export function driveMix(p, s, throttle = 0, inside = false) {
   const rolling = clamp(speed / 48), air = clamp((speed - 4) / 55);
   return {
     engine, motor: { gain: ev ? .11 * clamp(speed / 3) * (.35 + .65 * load) * (.65 + .35 * n) : 0, rate: .68 + n * 1.45 },
-    road: { gain: .36 * rolling ** .75, rate: .72 + rolling * .65 },
-    wind: { gain: .34 * air ** 1.5, rate: .85 + air * .4 },
+    // Keep the accepted EV whine; the generic repeating surface loops distract.
+    road: { gain: ev ? 0 : .36 * rolling ** .75, rate: .72 + rolling * .65 },
+    wind: { gain: ev ? 0 : .34 * air ** 1.5, rate: .85 + air * .4 },
     cutoff: inside ? 2400 : 10000,
   };
 }
