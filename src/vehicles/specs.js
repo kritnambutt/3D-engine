@@ -29,6 +29,88 @@ export const SPECS = {
   'changan-lumin': { of: 'Lumin L DC ไทย (กำลังจากสเปกจีน)', kg: 925, tire: '165/70R14', vmax: 101, turn: 9.2, kw: 35, nm: 83, susp: [STRUT, BEAM], t50: 6.2, src: ['https://www.zigwheels.co.th/en/new-cars/changan/lumin-l-dc/specifications', 'https://data.carnewschina.com/changan/changan-lumin/2025/params'] },
 };
 
+// ---------- พวงมาลัยหมุนกี่รอบจากซ้ายสุดถึงขวาสุด: [รอบ, แหล่ง, 'e' = ตัวเลขของรุ่นย่อยหรือปีใกล้เคียง หรือปัดเป็นเลขกลม] ----------
+const AC = 'https://assets.adac.de/image/upload/Autodatenbank/Autotest/', NZ = 'https://autotrader.co.nz/car-reviews/', TY = 'https://media.toyota.co.uk/wp-content/uploads/sites/5/pdf/', LX = 'https://media.lexus.co.uk/wp-content/uploads/sites/3/';
+export const LOCK = {
+  'audi-a5': [2.3, AC + 'AT6534-audi-a5-avant-20-tdi-mhev-plus-s-tronic/audi-a5-avant-20-tdi-mhev-plus-s-tronic.pdf', 'e'],
+  'audi-rs5': [2.2, NZ + '2026-audi-rs-5-avant-review'],
+  'audi-rs6': [2.25, 'https://www.auto-motor-und-sport.de/test/audi-rs-6-bmw-alpina-b5-amg-e-63-s-t/technische-daten/'],
+  'audi-a6': [2.5, AC + 'at6483-audi-a6-avant-e-tron-performance/audi-a6-avant-e-tron-performance.pdf'],
+  'audi-q7': [2.5, AC + 'AT6476-audi-q7-50-tdi-quattro-tiptronic-5-sitzer/audi-q7-50-tdi-quattro-tiptronic-5-sitzer.pdf', 'e'],
+  'audi-sq5': [2.4, NZ + '2025-audi-sq5-review'],
+  'audi-q6': [2.4, AC + 'at6477-audi-q6-e-tron-performance/audi-q6-e-tron-performance.pdf'],
+  'bmw-i7': [2.5, 'https://www.auto-motor-und-sport.de/test/bmw-i7-xdrive60/technische-daten/'],
+  'bmw-i5': [2.5, 'https://www.auto-motor-und-sport.de/test/bmw-i5-edrive40-vs-mercedes-eqe-350/technische-daten/'],
+  'bmw-x5': [2.5, 'https://www.auto-motor-und-sport.de/test/bmw-x5-50e-im-einzeltest/technische-daten/'],
+  'bmw-ix3': [2.9, AC + 'AT6663-bmw-ix3-40/bmw-ix3-40.pdf'],
+  'mini-cooper': [2.2, NZ + '2025-mini-cooper-se-review', 'e'],
+  'mini-aceman': [2.5, AC + 'at6508-mini-aceman-se-favoured-trim/mini-aceman-se-favoured-trim.pdf'],
+  'mb-glc': [2.1, AC + 'at6461-mercedes-benz-glc-300-de-amg-line-premium-4matic-9g-tronic/mercedes-benz-glc-300-de-amg-line-premium-4matic-9g-tronic.pdf', 'e'],
+  'mb-glc-ev': [2.4, AC + 'AT6628-mercedes-benz-glc-400-eq-avantgarde-4matic/mercedes-benz-glc-400-eq-avantgarde-4matic.pdf', 'e'],
+  'mb-cla': [2.5, AC + 'AT6583-mercedes-benz-cla-coupe-350-eq-amg-line-4matic/mercedes-benz-cla-coupe-350-eq-amg-line-4matic.pdf'],
+  'mb-gle': [2.75, 'https://www.auto-motor-und-sport.de/test/kosten-realverbrauch-mercedes-gle-450-4matic/technische-daten/', 'e'],
+  'mb-c': [2.1, 'https://assets.adac.de/image/upload/v1647585330/ADAC-eV/KOR/Text/PDF/mercedes-benz-c-300-d-t-modell-avantgarde-9g-tronic_iol5zd.pdf', 'e'],
+  'mb-g': [2.75, 'https://www.auto-motor-und-sport.de/test/mercedes-g-500/technische-daten/'],
+  'mb-gt': [1.75, 'https://www.auto-motor-und-sport.de/test/mercedes-amg-gt-63-4matic/technische-daten/'],
+  'porsche-911': [2.5, NZ + 'porsche-911-carrera-s', 'e'],
+  'porsche-cayenne': [2.2, NZ + '2026-porsche-cayenne-electric-review', 'e'],
+  'porsche-macan': [2.3, AC + 'at6520-porsche-macan/porsche-macan.pdf', 'e'],
+  'volvo-xc60': [3.1, AC + 'at6562-volvo-xc60-plug-in-hybrid-t6-ultra-dark-awd-geartronic/volvo-xc60-plug-in-hybrid-t6-ultra-dark-awd-geartronic.pdf'],
+  'volvo-xc90': [3, NZ + '2025-volvo-xc90-b5-ultra-bright-review', 'e'],
+  'volvo-ex30': [2.7, AC + 'at6458-volvo-ex30-twin-motor-performance-ultra-awd/volvo-ex30-twin-motor-performance-ultra-awd.pdf'],
+  'volvo-ex90': [3, AC + 'AT6506-volvo-ex90-single-motor-plus-6-7-sitzer/volvo-ex90-single-motor-plus-6-7-sitzer.pdf', 'e'],
+  'lotus-eletre': [2.5, 'https://www.evo.co.uk/lotus/eletre/207515/lotus-eletre-2025-review-is-hethels-hyper-suv-a-cayenne-killer'],
+  'lotus-emeya': [2.3, NZ + '2024-lotus-emeya-s-review'],
+  'toyota-hilux': [3.2, TY + '260531-Hilux-Tech-Spec.pdf'],
+  'toyota-bz4x': [2.81, TY + '260311-bZ4X-Tech-Specs.pdf'],
+  'toyota-ccross': [2.65, 'https://toyotacanada.scene7.com/is/content/toyotacanada/2025%20Corolla%20Cross%20Product%20Informationpdf?bfc=off&%24%3Fcdh=attachment'],
+  'toyota-gr': [2.36, TY + '240704-GR-Yaris-Tech-Specs.pdf'],
+  'lexus-is': [2.8, LX + '2021/06/1612175114210129MISTechSpec.pdf', 'e'],
+  'lexus-rx': [2.76, LX + 'pdf/241009-RX-Tech-Specs.pdf'],
+  'lexus-nx': [2.35, LX + 'pdf/240809-NX-Tech-Specs.pdf'],
+  'lexus-lm': [2.83, LX + 'pdf/240206-LM-Tech-Specs.pdf'],
+  'lexus-lbx': [2.73, LX + 'pdf/250918-LBX-Tech-Spec.pdf'],
+  'honda-hrv': [2.4, 'https://www.honda.co.uk/cars/new/hr-v0/compare.html'],
+  'honda-crv': [2.4, 'https://www.hondainfocenter.com/2025/CR-V/Feature-Guide/Specifications'],
+  'honda-civic': [2.3, 'https://hondanews.com/en-US/releases/release-c28e8d1efb94e520fef21ff3f800cb30-2025-honda-civic-sedan-specifications-features'],
+  'nissan-kicks': [2.57, 'https://usa.nissannews.com/en-US/releases/2025-nissan-kicks-press-kit'],
+  'mazda-2': [2.84, 'https://uk.mazda-press.com/api/assets/download/aba24219-e75e-4c3d-8270-c3d7f90a36de_Pdf?isDownload=false', 'e'],
+  'mitsu-pajero': [3.2, 'https://www.chasingcars.com.au/reviews/large-suvs/mitsubishi-pajero-2027-review-australian-first-drive/'],
+  'mitsu-triton': [3.3, 'https://www.4x4australia.com.au/reviews/2024-mitsubishi-triton-review-australia'],
+  'isuzu-dmax': [3.84, 'https://www.isuzuute.com.au/-/media/d-max/documents/25-5my-isuzu-d-max-vehicle-specifications.pdf?rev=afeb92eea9554d8786f042068dec890a'],
+  'isuzu-vcross': [3.84, 'https://www.isuzuute.com.au/-/media/d-max/documents/25-5my-isuzu-d-max-vehicle-specifications.pdf?rev=afeb92eea9554d8786f042068dec890a', 'e'],
+  'isuzu-mux': [3.84, 'https://resource.digitaldealer.com.au/pdf/106488304567c6a3b85d17f719389775.pdf'],
+  'suzuki-jimny': [4, 'https://bigjimny.com/forum/7-jimny-technical/63187-strange-steering', 'e'],
+  'hyundai-staria': [3.41, 'https://resource.digitaldealer.com.au/pdf/45122616611358b85f1ce945276550.pdf'],
+  'hyundai-ioniq5': [2.67, 'https://www.hyundai.com/content/dam/hyundai/au/en/models/ioniq5/docs/2026-IONIQ-5-Specification-Sheet.pdf'],
+  'hyundai-santafe': [2.53, 'https://www.hyundai.news/newsroom/dam/eu/press-kits/20240807_press_kit_santa_fe/20240902-technical-data-santa-fe.pdf'],
+  'kia-ev5': [2.52, 'https://www.kia.com/content/dam/kwcms/au/en/images/pdf/ev5/kia-ev5-brochure.pdf'],
+  'kia-ev9': [2.93, 'https://www.kia.com/content/dam/kwcms/au/en/images/pdf/ev9/kia-ev9-brochure.pdf'],
+  'kia-sorento': [2.53, 'https://www.kia.com/fj/showroom/sorento-hybrid/specification.html'],
+  'kia-pv5': [3.3, 'https://www.kia.com/content/dam/kwcms/au/en/images/pdf/pv5/kia-pv5-brochure.pdf'],
+  'ford-ranger': [3.25, 'https://www.auto-motor-und-sport.de/test/kosten-realverbrauch-ford-ranger-dc-3-0-ecoblue-e-4wd-wildtrak/technische-daten/'],
+  'ford-everest': [3, NZ + '2023-ford-everest-platinum-review', 'e'],
+  'ford-bronco': [3, 'https://www.auto-motor-und-sport.de/test/der-neue-ford-bronco-im-test/technische-daten/'],
+  'tesla-3': [2.2, AC + 'AT6375_tesla-model-3/tesla-model-3.pdf'],
+  'tesla-y': [2.4, AC + 'AT6613-tesla-model-y/tesla-model-y.pdf'],
+  'tesla-yl': [2.1, NZ + 'electric-car-reviews/2026-tesla-model-y-l-premium-awd-review', 'e'],
+  'byd-sl7': [2.6, AC + 'AT6560_byd-sealion-7-excellence-awd/byd-sealion-7-excellence-awd.pdf'],
+  'byd-atto2': [3, AC + 'at6544-byd-atto-2-boost/byd-atto-2-boost.pdf'],
+  'leap-b10': [2.75, 'https://www.auto-motor-und-sport.de/test/viel-elektroauto-fuer-wenig-geld-der-leapmotor-b10-im-test/technische-daten/'],
+  'leap-c10': [2.75, 'https://www.auto-motor-und-sport.de/test/leapmotor-c10-ueberrascht-im-test/technische-daten/', 'e'],
+  'mg-im5': [2.3, 'https://www.chasingcars.com.au/reviews/large-cars/mg-im5-performance-2025-review/'],
+  'mg-im6': [2.2, NZ + '2026-im6-performance-awd-review'],
+  'mg-4u': [2.9, AC + 'AT6659-mg-mg4-ev-urban-54-kwh-premium/mg-mg4-ev-urban-54-kwh-premium.pdf'],
+  'mg-s5': [2.9, AC + 'AT6540-mg-mgs5-ev-long-range-luxury/mg-mgs5-ev-long-range-luxury.pdf'],
+  'mg-cyberster': [2.75, NZ + '2024-mg-cyberster-review'],
+  'gwm-cat': [2.5, 'https://www.auto-motor-und-sport.de/test/ora-funky-cat/technische-daten'],
+  'smart-1': [2.7, AC + 'AT6485-smart-1-premium-22-kw-obc/smart-1-premium-22-kw-obc.pdf'],
+  'smart-3': [2.7, AC + 'AT6486-smart-3-premium-22-kw-obc/smart-3-premium-22-kw-obc.pdf'],
+  'smart-5': [2.8, AC + 'AT6572_smart-5-premium/smart-5-premium.pdf'],
+  'xpeng-g6': [2.75, 'https://www.auto-motor-und-sport.de/test/xpeng-g6-long-range/technische-daten/', 'e'],
+  'zeekr-7x': [2.7, 'https://www.chasingcars.com.au/reviews/midsize-suvs/zeekr-7x-performance-awd-2026-review/', 'e'],
+};
+
 // ---------- ยาง (ค่าประมาณตามกลุ่มยาง  gripLong ปรับให้ระยะเบรก 100–0 เฉลี่ยใกล้ที่สื่อวัด 9 รุ่นใน SPECS)  gripLat/gripLong = แรงเกาะสูงสุดต่อน้ำหนัก  peakSlip/peakAngle = ลื่นเท่าไรจึงเกาะสูงสุด  slide = แรงที่เหลือตอนไถล  loadLoss = น้ำหนักเพิ่มเท่าตัวเกาะลดเท่าไร ----------
 const TIRES = {
   eco: { gripLat: .95, gripLong: 1.15, peakSlip: .13, peakAngle: 10, slide: .74, loadLoss: .13, rollingResistance: .009 },
@@ -40,19 +122,19 @@ const TIRES = {
 };
 export const TIRE_TH = { eco: 'ประหยัดพลังงาน', touring: 'ทัวริ่ง', sport: 'สปอร์ต', uhp: 'สมรรถนะสูง', slick: 'รถแข่ง', 'all-terrain': 'ทุกสภาพถนน' };
 // ---------- ค่าตั้งต้นตามชนิดรถ (ประมาณ) ----------
-// kwt กิโลวัตต์ต่อตัน (เครื่อง) · ekwt (ไฟฟ้า) · hz ความถี่สปริง หน้า/หลัง · damp สัดส่วนโช้ก · lean องศาที่ตัวถังเอียงต่อ 1 g · cd แรงต้านลม
+// kwt กิโลวัตต์ต่อตัน (เครื่อง) · ekwt (ไฟฟ้า) · hz ความถี่สปริง หน้า/หลัง · damp สัดส่วนโช้ก · lean องศาที่ตัวถังเอียงต่อ 1 g · cd แรงต้านลม · lock รอบพวงมาลัยซ้ายสุดถึงขวาสุด (ค่ากลางของรุ่นชนิดเดียวกันที่มีตัวเลขใน LOCK)
 const TYPE = {
-  sedan: { tire: 'touring', kwt: 78, ekwt: 85, hz: [1.25, 1.4], damp: .3, lean: 4.2, cd: .27 },
-  fast: { tire: 'sport', kwt: 85, ekwt: 100, hz: [1.45, 1.6], damp: .34, lean: 3.2, cd: .25 },
-  hatch: { tire: 'touring', kwt: 72, ekwt: 80, hz: [1.35, 1.5], damp: .3, lean: 4, cd: .3 },
-  suv: { tire: 'touring', kwt: 75, ekwt: 80, hz: [1.3, 1.45], damp: .3, lean: 4.8, cd: .32 },
-  coupe: { tire: 'touring', kwt: 78, ekwt: 88, hz: [1.35, 1.5], damp: .31, lean: 4.4, cd: .29 },
-  mpv: { tire: 'eco', kwt: 60, ekwt: 70, hz: [1.2, 1.3], damp: .28, lean: 5.4, cd: .31 },
-  van: { tire: 'eco', kwt: 55, ekwt: 60, hz: [1.2, 1.45], damp: .28, lean: 5.4, cd: .33 },
-  kei: { tire: 'eco', kwt: 45, ekwt: 28, hz: [1.5, 1.7], damp: .3, lean: 5, cd: .34 },
-  box: { tire: 'touring', kwt: 80, ekwt: 85, hz: [1.25, 1.4], damp: .3, lean: 5.6, cd: .42 },
-  pickup: { tire: 'all-terrain', kwt: 68, ekwt: 80, hz: [1.25, 1.75], damp: .27, lean: 5.6, cd: .42 },
-  race: { tire: 'slick', kwt: 480, ekwt: 480, hz: [2.4, 2.6], damp: .45, lean: 1, cd: .4 },
+  sedan: { tire: 'touring', kwt: 78, ekwt: 85, hz: [1.25, 1.4], damp: .3, lean: 4.2, cd: .27, lock: 2.5 },
+  fast: { tire: 'sport', kwt: 85, ekwt: 100, hz: [1.45, 1.6], damp: .34, lean: 3.2, cd: .25, lock: 2.4 },
+  hatch: { tire: 'touring', kwt: 72, ekwt: 80, hz: [1.35, 1.5], damp: .3, lean: 4, cd: .3, lock: 2.7 },
+  suv: { tire: 'touring', kwt: 75, ekwt: 80, hz: [1.3, 1.45], damp: .3, lean: 4.8, cd: .32, lock: 2.7 },
+  coupe: { tire: 'touring', kwt: 78, ekwt: 88, hz: [1.35, 1.5], damp: .31, lean: 4.4, cd: .29, lock: 2.6 },
+  mpv: { tire: 'eco', kwt: 60, ekwt: 70, hz: [1.2, 1.3], damp: .28, lean: 5.4, cd: .31, lock: 2.9 },
+  van: { tire: 'eco', kwt: 55, ekwt: 60, hz: [1.2, 1.45], damp: .28, lean: 5.4, cd: .33, lock: 3.3 },
+  kei: { tire: 'eco', kwt: 45, ekwt: 28, hz: [1.5, 1.7], damp: .3, lean: 5, cd: .34, lock: 3.2 },
+  box: { tire: 'touring', kwt: 80, ekwt: 85, hz: [1.25, 1.4], damp: .3, lean: 5.6, cd: .42, lock: 2.8 },
+  pickup: { tire: 'all-terrain', kwt: 68, ekwt: 80, hz: [1.25, 1.75], damp: .27, lean: 5.6, cd: .42, lock: 3.3 },
+  race: { tire: 'slick', kwt: 480, ekwt: 480, hz: [2.4, 2.6], damp: .45, lean: 1, cd: .4, lock: 2.2 },
 };
 const FRONT = { fwd: .61, awd: .55, rwd: .52, '4x4': .54, evf: .57, evr: .48, eva: .5 }; // น้ำหนักที่เพลาหน้า
 const GEARS = {
@@ -69,7 +151,7 @@ export const tireRadius = t => { const [, w, a, r] = /^(\d+)\/(\d+)Z?R(\d+)/.exe
 const torqueCurve = (nm, [a, b = a], kw, at, idle, red, low) => [[idle, low], [a, 1], [b, 1], [at, min(1, kw * 9549.3 / at / nm)], [red, min(1, kw * 9549.3 / at / nm) * .84]].filter((p, i, T) => !i || p[0] > T[i - 1][0]);
 
 export function tune(m, { drv, ev, ladder, mass, track, travel, rw }) {
-  const S = SPECS[m.id] || {}, p = { ...S.e, ...S }, from = {}, get = (k, est) => { from[k] = S[k] == null ? 'e' : 's'; return p[k] ?? est; };
+  const S = SPECS[m.id] || {}, p = { ...S.e, ...S }, from = {}, L = LOCK[m.id] || [], get = (k, est) => { from[k] = S[k] == null ? 'e' : 's'; return p[k] ?? est; };
   const T = TYPE[m.type], pipes = m.pipes ?? m.exhaust, hot = pipes === 2, Y = m.type === 'race', kg = get('kg', mass), front = get('front', FRONT[drv]), driven = { front: !/^(rwd|evr)$/.test(drv), rear: !/^(fwd|evf)$/.test(drv) };
   const h = m.H * (Y ? .36 : ev ? .3 : ladder ? .38 : .36), group = p.tireKind || (hot ? 'uhp' : ladder ? 'all-terrain' : T.tire), size = [].concat(get('tire', [])), { peakAngle, ...rubber } = TIRES[group];
   // เพลาหลังเกาะข้างได้มากกว่าหน้าเล็กน้อยและตอบสนองที่มุมแคบกว่า เหมือนรถบ้านทุกคันที่ตั้งมาให้หน้าไถลก่อนท้าย
@@ -78,7 +160,7 @@ export function tune(m, { drv, ev, ladder, mass, track, travel, rw }) {
   const stiff = hot ? 1.15 : 1, load = [front, 1 - front].map(q => kg * q / 2), k = load.map((q, i) => q * (2 * PI * T.hz[i] * stiff) ** 2), roll = kg * G * h / (T.lean / stiff * PI / 180), split = drv === 'fwd' || drv === 'evf' ? .53 : .58, bar = k.map((q, i) => max(0, (roll * (i ? 1 - split : split) - q * track * track / 2) / track ** 2)), damp = k.map((q, i) => 2 * T.damp * sqrt(q * load[i]));
   const axle = i => ({ springRate: round(k[i]), damperRate: round(damp[i]), antiRollRate: round(bar[i]), limitedSlip: p.lsd?.[i] ?? (Y && i ? .6 : i && (hot || ladder) ? .3 : 0), tire: tire(i), tireRadius: +((size.length && tireRadius(size[i] || size[0])) || rw).toFixed(4) });
   const area = p.area || m.W * m.H * .83, cd = get('cd', T.cd), top = get('vmax', null);
-  const V = { mass: kg, centerOfMass: [0, +h.toFixed(3), +(m.WB * (front - .5)).toFixed(3)], turningCircle: +get('turn', m.WB * 3.9).toFixed(1), dragArea: +(cd * area).toFixed(3), maxBrakeTorque: round(kg * 2.4), maxHandbrakeTorque: round(kg * 2.6) };
+  const V = { mass: kg, centerOfMass: [0, +h.toFixed(3), +(m.WB * (front - .5)).toFixed(3)], turningCircle: +get('turn', m.WB * 3.9).toFixed(1), steeringTurns: L[0] ?? (ladder ? 3.4 : T.lock), dragArea: +(cd * area).toFixed(3), maxBrakeTorque: round(kg * 2.4), maxHandbrakeTorque: round(kg * 2.6) };
   let power; if (ev) {
     const kw = get('kw', round(kg / 1000 * T.ekwt * (drv === 'eva' ? 1.45 : 1))), nm = get('nm', round(kw * (drv === 'eva' ? 1.95 : 2))), both = drv === 'eva', part = p.split ?? (both ? .4 : driven.front ? 1 : 0), ratio = [].concat(get('gears', m.type === 'kei' ? 10.5 : 9.6)), sum = p.kwAxle ? p.kwAxle[0] + p.kwAxle[1] : kw;
     V.speedLimit = top || (m.type === 'kei' ? 100 : both ? 190 : 165);
@@ -92,6 +174,6 @@ export function tune(m, { drv, ev, ladder, mass, track, travel, rw }) {
     power = { kw, nm, box: p.box || g.box, engine: { maxTorque: nm, maxPower: kw * 1000, torqueCurve: torqueCurve(nm, band, kw, at, idle, red, na ? .7 : .5).map(q => [q[0], +q[1].toFixed(3)]), idleRpm: idle, maxRpm: red, engineBrakeTorque: round(nm * (diesel ? .16 : .18)), inertia: +(Y ? .12 : .06 + nm * (diesel ? .0005 : .00025)).toFixed(3) },
       gearbox: { kind: p.box || g.box, ratios: g.gears, reverse: p.rev || g.rev || 3.4, finalDrive: p.fd || g.fd, shiftUp: round(min(red * .98, at * 1.07)), launchRpm: round(min(max(band[0], at * (na ? .5 : .4)), at * .6)), efficiency: driven.front && driven.rear ? .86 : (p.box || g.box) === 'cvt' ? .86 : .9 } };
   }
-  from.spring = from.grip = 'e'; if (driven.front && driven.rear) from.share = S.share ? 's' : 'e';
-  return { V, axles: [axle(0), axle(1)], share: p.share || null, susp: get('susp', null), power, from, claims: { t100: p.t100, t50: p.t50, stop: p.stop, vmax: p.vmax, of: p.of, src: p.src } };
+  from.spring = from.grip = 'e'; from.lock = L[0] && !L[2] ? 's' : 'e'; if (driven.front && driven.rear) from.share = S.share ? 's' : 'e';
+  return { V, axles: [axle(0), axle(1)], share: p.share || null, susp: get('susp', null), power, from, claims: { t100: p.t100, t50: p.t50, stop: p.stop, vmax: p.vmax, of: p.of, src: p.src, lock: L[1] } };
 }

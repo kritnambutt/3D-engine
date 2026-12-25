@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Bag } from './bag.js';
 import { chassis } from './chassis.js';
-import { createSim, ackermann } from './physics.js';
+import { createSim, ackermann, steering } from './physics.js';
 import { dress, thicken } from './dress.js';
 import { wheel, link } from './parts.js';
 import { pack, geometry, carMaterial, glassMaterial, underMaterial, paintAttr, GLASS } from './look.js';
@@ -23,14 +23,14 @@ export function buildRig(m, q = {}, { doors = true } = {}) { const C = chassis(m
   // ---------- ผิว ----------
   let skinG = null, R = null; const panels = {}; function setSkin(model, paint = q) { if (skinG) { body.remove(skinG); skinG.traverse(o => o.geometry?.dispose()); layers.skin = []; } skinG = new THREE.Group(); skinG.name = 'Skin'; R = dress(model, 0); if (doors && model.type !== 'race') for (const p in R.hinge) if (R.bags[p]?.tris()) thicken(R, p); for (const [p, b] of Object.entries(R.bags)) { const g = new THREE.Group(), h = R.hinge[p]; g.name = p; const a = solid(pack(b, { skip: GLASS }), paint); a.name = p + '_Panel'; g.add(tag(a, 'skin')); const gk = pack(b, { only: GLASS }); if (gk.T.length) { const x = solid(gk, paint, glassMaterial()); x.name = p + '_Glass'; x.castShadow = false; x.renderOrder = 3; g.add(tag(x, 'skin')); } if (h?.o) { g.position.set(...h.o); for (const c of g.children) c.position.set(-h.o[0], -h.o[1], -h.o[2]); } skinG.add(g); panels[p] = { g, h, open: 0 }; } body.add(skinG); return R; } setSkin(m);
   // ---------- ขยับ ----------
-  const p1 = V(), p2 = V(), Y = V(), Z = V(), X = V(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), st = { steer: 0, up: [0, 0, 0, 0], spin: [0, 0, 0, 0], doors: {}, roll: 0, pitch: 0, heave: 0 }, W0 = C.rest;
+  const p1 = V(), p2 = V(), Y = V(), Z = V(), X = V(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), st = { steer: 0, up: [0, 0, 0, 0], spin: [0, 0, 0, 0], doors: {}, roll: 0, pitch: 0, heave: 0 }, W0 = C.rest, { ratio } = steering(C.pf);
   const sock = ([n, p], out) => { out.set(...p); if (n) { out.applyMatrix4(N[n].matrixWorld).applyMatrix4(I); } return out; };
   function pose(s = {}) { Object.assign(st, s); root.updateWorldMatrix(true, false); body.position.set(0, st.heave, 0); body.rotation.set(st.pitch, 0, st.roll); body.updateMatrixWorld(true); I.copy(body.matrixWorld).invert();
     // 1 carrier ตามความสูงล้อ + แคมเบอร์   2 knuckle ตามมุมเลี้ยว   3 ล้อหมุน
     C.corners.forEach((c, i) => { const u = st.up[i], t = clamp(.5 - u / .18, 0, 1), live = C.pf.vehicle.axles[c.front ? 0 : 1].suspension.includes('live'); const g = N['Carrier' + c.id]; g.position.y = W0.rw + u; g.rotation.z = live ? 0 : c.s * lerp(3.2, -1.6, t) * D2R * -1; const a = c.front ? ackermann(st.steer, c.s, W0.za * 2, W0.hx) : 0; N['Knuckle' + c.id].rotation.y = -a; N['Wheel' + c.id].rotation.x = st.spin[i]; });
     // 4 ชิ้นกลาง: เพลาแข็งและคานบิดอยู่กลางสองล้อ เอียงตามล้อ
     const mid = (n, dy) => { const g = N[n]; if (!g) return; const [a, b] = [st.up[2], st.up[3]]; g.position.y = W0.rw + dy + (a + b) / 2; g.rotation.z = Math.atan2(a - b, W0.hx * 2); }; mid('RearAxle', 0); mid('TwistBeam', -.06); if (N.AntiRollBar) N.AntiRollBar.rotation.z = Math.atan2(st.up[0] - st.up[1], W0.hx * 2) * .5;
-    if (N.SteeringWheel) { const g = N.SteeringWheel; g.rotation.set(C.nodes.SteeringWheel.tilt || 0, 0, 0); g.rotateZ(st.steer * 6); } if (N.SteeringRack) N.SteeringRack.position.x = -Math.sin(st.steer) * .15; body.updateMatrixWorld(true);
+    if (N.SteeringWheel) { const g = N.SteeringWheel; g.rotation.set(C.nodes.SteeringWheel.tilt || 0, 0, 0); g.rotateZ(st.steer * ratio); } if (N.SteeringRack) N.SteeringRack.position.x = -Math.sin(st.steer) * .15; body.updateMatrixWorld(true);
     // 5 ก้านต่อ: ยืดระหว่างสองจุด
     for (const k of L) { sock(k.a, p1); sock(k.b, p2); if (k.kind === 'leaf') { k.g.position.copy(p1); k.g.scale.y = clamp((p2.y - p1.y) / .17, .15, 2); continue; } Y.subVectors(p2, p1); let len = Y.length(); Y.divideScalar(len || 1); if (k.from) { p1.addScaledVector(Y, k.from * len); len *= 1 - k.from; } Z.set(0, 0, 1).addScaledVector(Y, -Y.z); if (Z.lengthSq() < 1e-4) Z.set(0, 1, 0).addScaledVector(Y, -Y.y); Z.normalize(); X.crossVectors(Y, Z); M.makeBasis(X, Y, Z); if (k.body) { k.body.position.copy(p1); k.body.quaternion.setFromRotationMatrix(M); k.rod.position.copy(p2); k.rod.quaternion.copy(k.body.quaternion); } else { k.g.position.copy(p1); k.g.quaternion.setFromRotationMatrix(M); k.g.scale.set(1, len, 1); } }
     for (const [n, v] of Object.entries(st.doors)) { const k = panels[n]; if (!k?.h) continue; if (k.h.slide) k.g.position.set(...k.h.slide.map((x, i) => i === 0 ? x * Math.min(1, v * 4) : x * v)); else k.g.quaternion.setFromAxisAngle(X.set(...k.h.a), k.h.s * k.h.max * v); } root.updateMatrixWorld(true); }
