@@ -3,7 +3,7 @@ title: Car detail files
 description: How a model is matched to the real car.
 ---
 
-Most models share a base shape for their type. Eleven Toyota and four Tesla models go further: each has a file in `src/vehicles/detail/` with model-specific shape data. The Toyota files use measured photographs and videos; the Tesla files are provisional photo-referenced approximations.
+Most models share a base shape for their type. Eleven Toyota, seven Mercedes-Benz and four Tesla models go further: each has a file in `src/vehicles/detail/` with model-specific shape data. The Toyota and Mercedes-Benz files use points measured from photos or videos of the real car; the Tesla files are provisional photo-referenced approximations.
 
 :::note
 This page is a summary. The full reference, with every value and its normal range, is in Thai: [car detail reference](/th/car-detail/).
@@ -20,6 +20,7 @@ The file is named after the model id, is listed in `detail/index.js`, and overri
 | `dressUp` | Raised pieces, such as light strips, mirrors, handles and spoilers |
 | `wheel` | The wheel design: spokes, plates and hub |
 | `trim`, `face`, `back` | Ready-made parts to use, change or leave out |
+| `exhaust`, `pipes` | `exhaust: 0` hides the ready-made tailpipes. Add `pipes: 1` or `2` so the driving figures still count them |
 
 You model the left half (`x ≥ 0`), and it is mirrored to the right. Heights are from the ground, and `z = 0` is midway between the axles.
 
@@ -43,6 +44,8 @@ You model the left half (`x ≥ 0`), and it is mirrored to the right. Heights ar
 | SUV | `toyota-fortuner.js` |
 | Sedan | `toyota-ativ.js` |
 | Three-door hatchback | `toyota-gr.js` |
+| Two-door coupé | `mb-gt.js` |
+| Boxy off-roader | `mb-g.js` |
 | MPV | `toyota-innova.js` |
 | EV sedan | `tesla-3.js` |
 | Six-seat crossover | `tesla-yl.js` |

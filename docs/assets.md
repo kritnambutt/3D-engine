@@ -15,13 +15,14 @@
 ## ไฟล์
 | ไฟล์ | มีอะไร | หยิบใช้ |
 |---|---|---|
-| `src/assets/trees.js` | ต้นไม้ 20 แบบ (`TREES`) | `tree('mango')`, ปลูกหลายต้น `forest([{id, x, y, z, s, a}])` |
+| `src/assets/trees.js` | ต้นไม้ 20 แบบ (`TREES`) | `tree('mango')`, ปลูกหลายต้น `forest([{id, x, y, z, s, a}])`, ผู้ชมเคลื่อนที่เร็ว `grove([...])` แล้วเรียก `update(x, z, ทิศที่มอง)` ต้นไกลใช้แบบเบาเอง |
 | `src/assets/buildings.js` | ตึก 8 แบบ (`STYLES`) | `building('shophouse', [[0,0],[16,0],[16,12],[0,12]], {floors: 4, seed: 3})` ผังเป็นเมตร รูปร่างใดก็ได้, หลายหลัง `town([...])` |
-| `src/assets/props.js` | รถ ไฟ ป้าย ของริมทาง โครงสร้าง ของในอาคาร (`PROPS`) | `prop('bench')`, หลายชิ้น `scatter([{id, x, y, z, a, c}])` |
+| `src/assets/props.js` | รถ ไฟ ป้าย ของริมทาง โครงสร้าง ของในอาคาร (`PROPS`) | `prop('bench')`, หลายชิ้น `scatter([{id, x, y, z, a, s, c}])` วางบนเนินใส่ `up: [x, y, z]` ทิศตั้งฉากกับพื้น ชิ้นนั้นจะเอียงตาม |
 | `src/assets/skins.js` | ผิววัสดุ (`SKINS`) | `skin('plaza', {color: 0x888888})` ลายปูเป็นเมตร ไม่ต้องทำ UV |
 | `src/assets/booth.js`, `src/assets/ledwall.js` | บูธงานแสดง: พื้น เวที จอ โครงไฟ และภาพบนจอ | `showroom(b, {n, r, look, cars}, z)` |
 | `src/assets/wind.js` | ลม: ธง ป้ายผ้า ใบไม้ | ใส่ `Clay.cloth()` ตอนปั้น หรือ `cloth(s)`/`sway(s)` ในวัสดุ |
 | `src/vehicles/` | รถ 202 รุ่น มอเตอร์ไซค์ 6 ทรง | ดู `docs/vehicles.md` |
+| `src/track/` | สนามลองขับ: แนวถนน ฉากข้างทาง คนขับคอมพิวเตอร์ | ดู `docs/vehicles.md` หัวข้อ "สนามลองขับ" |
 | `src/struct.js`, `src/kit.js` | ก่ออาคารหลายชั้นพร้อมพื้นที่เดิน | `place(...)`, `kit({...})` |
 | `src/look/` | แดด เงา ท้องฟ้า ลายผิว ไฟงานแสดง เงาสะท้อนบนพื้น | `real(...)`, `images(PHOTOS)` |
 | `src/assets/export.js` | แปลงเป็น GLB พร้อม UV และภาพผิว | `toGLB(group)` |

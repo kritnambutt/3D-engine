@@ -5,7 +5,7 @@ description: What is measured, what is published and what is a guess.
 
 ## Car sizes
 
-Length, width, height and wheelbase come from published figures for 177 models. The other 25 are estimates, marked `estimate` in `vehicles.json`.
+Length, width, height and wheelbase come from published figures for 181 models. The other 21 are estimates, marked `estimate` in `vehicles.json`.
 
 ## Car shapes
 
@@ -13,6 +13,7 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 
 - **Most cars** share a base shape for their type.
 - **Eleven Toyota models** follow points measured from press photos and walk-around videos. At those points they are about 5–15 mm off on average, and 2–4 cm at the worst ones. The Fortuner and GR Yaris have no final check yet.
+- **Seven Mercedes-Benz models** (GLC, electric GLC, CLA, GLE, C-Class, G-Class and AMG GT) follow points measured from press photos. Their outlines are about 7–12 mm off on average, and up to about 5 cm at the worst lower bumper corners. Two sizes cover one version only: the C-Class is the longer C 350 e, and the G-Class width includes the wheel flares.
 - **Four Tesla models** use model-specific curves, wheel covers and lighting from real-car photos and published dimensions. These are provisional visual upgrades; calibrated outline/point errors are above the Toyota target for several models. Cybercab wheelbase and some body dimensions are estimated.
 - **Lamps, creases and small parts** are simplified.
 - **Cabins** are generic, except the Alphard's, which is matched by eye, and the Tesla-specific seat layout, central display and Cybercab controls.
@@ -20,4 +21,17 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 
 ## Physics
 
-Mass, springs, dampers, engine and gears are estimates by vehicle type. They are a starting point for a game, not data about a real car.
+Eighteen models use published engine, gearbox, tyre and weight figures, with their sources in `vehicles/specs.js`. The other models are estimates based on type and size. Springs, dampers and tyre grip are estimates for every car.
+
+How the simulated cars compare with published results:
+
+| Test | Models | Average difference | Largest |
+|---|---|---|---|
+| 0–100 km/h | 15 | 5% | Hilux, 17% too quick |
+| 100–0 km/h braking | 9 | 3% | AMG GT, 11% too long |
+
+- **Braking is a fit, not a prediction.** Tyre grip was adjusted to match those 9 braking tests.
+- **Top speed is capped** at the published figure. Without the cap, cars would go about 11% faster on average.
+- **Cornering and drifting** have no published figures to compare with. They are checked for sensible behaviour only.
+
+Use it for games and learning, not to judge a real car.
