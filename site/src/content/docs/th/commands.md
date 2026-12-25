@@ -31,7 +31,7 @@ node tools/export-cars.mjs toyota-hilux honda-civic
 node tools/export-cars.mjs all
 ```
 
-จะได้ `vehicles.json` ที่มีขนาดและค่าฟิสิกส์ของรถทั้ง 202 รุ่นด้วย
+จะได้ `vehicles.json` ที่มีขนาดและค่าฟิสิกส์ของรถทั้ง 203 รุ่นด้วย
 
 ## แก้เว็บนี้
 

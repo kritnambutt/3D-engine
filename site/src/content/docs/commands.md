@@ -31,7 +31,7 @@ node tools/export-cars.mjs toyota-hilux honda-civic
 node tools/export-cars.mjs all
 ```
 
-This also writes `vehicles.json`, with the size and physics values of all 202 cars.
+This also writes `vehicles.json`, with the size and physics values of all 203 cars.
 
 ## Work on this website
 

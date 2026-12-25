@@ -21,7 +21,7 @@
 | `src/assets/skins.js` | ผิววัสดุ (`SKINS`) | `skin('plaza', {color: 0x888888})` ลายปูเป็นเมตร ไม่ต้องทำ UV |
 | `src/assets/booth.js`, `src/assets/ledwall.js` | บูธงานแสดง: พื้น เวที จอ โครงไฟ และภาพบนจอ | `showroom(b, {n, r, look, cars}, z)` |
 | `src/assets/wind.js` | ลม: ธง ป้ายผ้า ใบไม้ | ใส่ `Clay.cloth()` ตอนปั้น หรือ `cloth(s)`/`sway(s)` ในวัสดุ |
-| `src/vehicles/` | รถ 202 รุ่น มอเตอร์ไซค์ 6 ทรง | ดู `docs/vehicles.md` |
+| `src/vehicles/` | รถ 203 รุ่น มอเตอร์ไซค์ 6 ทรง | ดู `docs/vehicles.md` |
 | `src/track/` | สนามลองขับ: แนวถนน ฉากข้างทาง คนขับคอมพิวเตอร์ | ดู `docs/vehicles.md` หัวข้อ "สนามลองขับ" |
 | `src/struct.js`, `src/kit.js` | ก่ออาคารหลายชั้นพร้อมพื้นที่เดิน | `place(...)`, `kit({...})` |
 | `src/look/` | แดด เงา ท้องฟ้า ลายผิว ไฟงานแสดง เงาสะท้อนบนพื้น | `real(...)`, `images(PHOTOS)` |
