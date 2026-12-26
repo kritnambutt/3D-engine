@@ -40,6 +40,9 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `pose.js` | Poses (`POSES`), manners (`MANNERS`), hand shapes, IK, walking and running |
 | `motion.js` | Controls for the body and hands (`BODY_DIALS`). They add to any pose, and the feet stay where they are |
 | `talk.js` | Turns Thai or English lines, or live sound, into mouth shapes |
+| `bond.js` | The links (`LINKS`): emotion to the body, eyes before the head, speech to the head and hands |
+| `stage.js` | Scenes for several characters (`Stage`), written as plain data |
+| `handles.js` | Points on the character that you can drag to change the controls |
 | `kimodo.js` | Reads motion from Kimodo |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
 | `face.js` | Eye, eyebrow, mouth and wrinkle styles, how they are drawn, and the emotions |
@@ -62,7 +65,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `studio.js`, `bars.js` | The panel for dressing a character and moving its face, and its sliders |
 | `thumbs.webp`, `thumbs.json` | The thumbnails |
 
-Everything except `rig.js`, `studio.js` and `bars.js` is plain maths and runs in Node.
+Everything except `rig.js`, `studio.js`, `bars.js`, `handles.js` and `stage.js` is plain maths and runs in Node.
 
 ## Three layers
 
@@ -105,6 +108,41 @@ The ready-made face shapes, noses, hairstyles and eyes are starting points. Cont
 - **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length.
 - **Who moves the character:** normally your game moves `c.root`. With `travel: true` the character walks by itself, and `turn` steers it in degrees per second.
 - `c.speeds` gives the natural walking and running speeds of that character.
+
+## Parts that move together
+
+- **Gaze:** `c.lookAt(character | [x, y, z] | Object3D)` keeps looking at it. The eyes arrive first, then the head, and the chest turns too when it is far to the side. `lookAt(null)` stops.
+- **Emotion** reaches the head, shoulders, back, hands, breathing, blinking and walk. The values are in table `F` in `bond.js`.
+- **Speech** makes the head nod, the eyebrows rise on a question, and the hands gesture.
+- **How strong each link is:** `c.link({ body: 1, gesture: 0 })`. 0 turns a link off. See `LINKS`.
+- **Reaching:** `c.reach('L', [x, y, z])` works out the shoulder and elbow angles, and returns how far the hand still is from the point.
+- **Walking to a place:** `c.go([x, z], { speed, face })` turns, speeds up, slows down, stops and then faces the right way. It returns `{ done, busy, stop }`.
+- **Saving:** `c.save()` returns every setting as JSON, and `c.load()` puts it back.
+
+## In games and in stories
+
+![Two characters in one scene: one walks up and asks a question, the other answers angrily, then they make up](../../../../docs/images/characters-acting.webp)
+
+A game can call `walk`, `go`, `lookAt`, `say` and `feel` at any moment. A story is a list of cues:
+
+```js
+import { Stage } from '3d-engine/characters/stage.js';
+
+const s = new Stage({ mint, leo });               // characters from createCharacter
+s.play([
+  { who: 'mint', walk: 'leo', feel: { happy: .6 }, lookAt: 'leo' },
+  { who: 'leo', with: true, lookAt: 'mint' },      // together with the cue before it
+  { who: 'mint', say: 'Shall we go out today?' },
+  { who: 'leo', say: 'No!', feel: { angry: .8 }, only: true, wait: .4 },
+]);
+
+s.step(dt);                                       // every frame, instead of c.step for each one
+```
+
+- Cues follow each other. `at` pins a cue to a time, `with` starts it with the cue before, `delay` waits first, and `wait` pauses after it. The top of `stage.js` lists everything a cue can hold.
+- For video, call `s.step(1 / 30)` once per frame. The same script gives the same pictures every time.
+- If a name or a field is wrong, `play` says which cue it is in.
+- **Dragging the character:** `grips(box, camera, c)` in `handles.js` adds the points. Call `show('face')` or `show('body')`, and `sync()` on every frame. The box has to cover the canvas exactly, and the `.grip` styles are in `src/gallery.html`.
 
 ## A face made of muscles
 
