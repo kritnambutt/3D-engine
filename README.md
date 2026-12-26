@@ -22,7 +22,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
-| Drawn styles | Turns any scene into ink horror manga, muted horror anime, or flat-colour anime, without changing models or materials | `src/look/ink.js` |
+| Drawn styles | Turns any scene into black-and-white ink manga, ink horror in muted colour, or flat-colour anime, without changing models or materials. Adds fog, light beams, depth of field and motion blur | `src/look/ink.js`, `src/look/lens.js` |
 | Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
 | Building kit | Walls, floors, stairs, and the walkable areas that go with them | `src/struct.js`, `src/kit.js`, `src/mesher.js` |
 | Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js`, `src/characters/glb.js` |
