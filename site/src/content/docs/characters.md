@@ -3,7 +3,7 @@ title: Characters
 description: Rigged characters with swappable outfits, faces and emotions, and motion from NVIDIA Kimodo.
 ---
 
-Characters are built from the inside out, like the cars: bones first, then skin, then clothes. Poses are stored as joint angles, so one pose works on every character in every outfit. All of them are original designs, modelled in code. In the [3D library](/library/), the third tab has the ready-made characters and the fourth has every part. From either one you can put your own character together.
+Characters are built from the inside out, like the cars: bones first, then skin, then clothes. Poses are stored as joint angles, so one pose works on every character in every outfit. All of them are original designs, modelled in code. In the [3D library](/library/), the third tab has the ready-made characters and the fourth has every part, with buttons to show one kind at a time. From either one you can put your own character together.
 
 ## Quick start
 
@@ -86,7 +86,7 @@ Feet are put on the ground for you. For sitting poses, `c.seat` is the seat heig
 [Kimodo](https://github.com/nv-tlabs/kimodo) by NVIDIA makes motion from a sentence. Our bones use the names of the SOMA skeleton that Kimodo exports, so its motion plays directly.
 
 1. Make a file with a SOMA model: `kimodo_gen "A person waves hello" --duration 4 --output wave`
-2. Try it: in the library, open a character, go to the last tab of the panel, and open the `.npz` file with the button there.
+2. Try it: in the library, open a character, go to the last tab of the panel, pick the Kimodo button, and open the `.npz` file there.
 3. Keep it: `node tools/kimodo.mjs wave.npz wave.json "Wave"`, then `c.play(openClip(data))` with the contents of `wave.json`.
 
 - Kimodo needs an NVIDIA graphics card. Its docs give about 17 GB of memory, or under 3 GB with `TEXT_ENCODER_DEVICE=cpu`.

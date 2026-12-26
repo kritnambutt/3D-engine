@@ -3,7 +3,7 @@
 import { SLOTS } from './build.js'; import { SKIN, HAIRC, EYEC, BODIES } from './people.js'; import { HAIR } from './hair.js'; import { BEARDS } from './beard.js';
 import { FACES, NOSES } from './head.js'; import { EYES, BROWS, MOUTHS, LINES, EMOTIONS } from './face.js'; import { POSES } from './pose.js';
 export const DYE = [0xf4f1e8, 0xc9ccd0, 0x6b7078, 0x24262c, 0x2f3d57, 0x3f6a96, 0x2f7a78, 0x4f6b45, 0xd8b24a, 0xc8693a, 0xa93a35, 0x7a2e4a, 0xd79aa8, 0x6a4b8a, 0x8a6a4c, 0xd9c3a0];
-export const GROUPS = { body: 'ร่าง', face: 'หน้า', hair: 'ผม', wear: 'เสื้อผ้า', charm: 'เครื่องประดับ', pose: 'ท่าทาง' };
+export const GROUPS = { body: 'ผิวและร่าง', face: 'หน้าตา', hair: 'ผม', wear: 'เสื้อผ้า', charm: 'เครื่องประดับ', mood: 'สีหน้า', pose: 'ท่าทาง' };
 export const PARTS = [
   { key: 'skin', name: 'สีผิว', one: 'ผิว', group: 'body', zoom: 'head', colors: SKIN }, { key: 'shape', name: 'รูปร่าง', group: 'body', list: BODIES },
   { key: 'face', name: 'ทรงหน้า', group: 'face', zoom: 'head', list: FACES }, { key: 'eyes', name: 'ตา', group: 'face', zoom: 'head', list: EYES }, { key: 'eyeC', name: 'สีตา', one: 'สีตา', group: 'face', zoom: 'head', colors: EYEC }, { key: 'brows', name: 'คิ้ว', group: 'face', zoom: 'head', list: BROWS }, { key: 'nose', name: 'จมูก', group: 'face', zoom: 'head', list: NOSES }, { key: 'mouth', name: 'ปาก', group: 'face', zoom: 'head', list: MOUTHS }, { key: 'beard', name: 'หนวดเครา', group: 'face', zoom: 'head', list: BEARDS, free: 1 }, { key: 'lines', name: 'ริ้วรอย', group: 'face', zoom: 'head', list: LINES },
