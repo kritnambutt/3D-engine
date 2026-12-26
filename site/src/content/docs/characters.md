@@ -98,7 +98,7 @@ Use the save button in the library, or `pnpm run export:characters`. The file ho
 
 ## Check
 
-`pnpm run check:characters` takes two to three minutes on a 4-core computer. To test only some characters, name them: `node tools/check-characters.mjs mint leo`. It tests that bone weights are complete, surfaces have no holes, feet touch the ground, hands reach their target without sinking into the body, knees don't bend backwards, and inner layers stay under outer ones in every pose and clip, also with a jacket over different tops. It also builds every style of every part and tests every emotion on each. Run it after adding a pose or an outfit.
+`pnpm run check:characters` takes two to three minutes on a 4-core computer. To test only some characters, name them: `node tools/check-characters.mjs mint leo`. It tests that bone weights are complete, surfaces have no holes, feet touch the ground, hands reach their target without sinking into the body, knees don't bend backwards, and inner layers stay under outer ones in every pose and clip, also with a jacket over different tops. It checks that trouser legs are separate below the crotch, that shirt hems don't hang between spread legs, and that bags don't sink into arms or legs. It also builds every style of every part and tests every emotion on each. Run it after adding a pose or an outfit.
 
 ## Not there yet
 
