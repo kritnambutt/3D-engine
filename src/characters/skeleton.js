@@ -28,17 +28,17 @@ function skirtTurn(n, R) { const s = n.endsWith('Left') ? 'Left' : 'Right', [a, 
 export const BONES = [...TREE, ...Object.entries(HALF).map(([h, b]) => [h, PARENT[b]]), ...SKIRT.map(n => [n, n.includes('Hem') ? n.replace('Hem', 'Front') : 'Hips'])], INDEX = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 function flip(n) { return  n.startsWith('Left') ? 'Right' + n.slice(4) : n.startsWith('Right') ? 'Left' + n.slice(5) : n; } export const mirrorName = flip;
 // ---------- สัดส่วนตัวละคร ----------
-// belly พุงยื่น · neck ความหนาคอ
+// belly พุงยื่น · neck ความหนาคอ · neckLen ความยาวคอ (ไหล่ลดลงตาม ความสูงรวมเท่าเดิม)
 // h ความสูงถึงกลางกระหม่อม · head ความสูงหัว · leg สัดส่วนช่วงขา · sh ไหล่ถึงไหล่ · hip สะโพกถึงสะโพก · arm ความยาวแขนเทียบตัว · fat ความหนาตัว · hand ขนาดมือ · foot ขนาดเท้า
-export const SHAPE = { h: 1.5, head: .275, leg: .475, sh: .255, hip: .15, arm: 1, fat: 1, hand: 1, foot: 1, waist: 1, chest: 1, hips: 1, belly: 0, neck: 1, man: 0, muscle: 0, flab: 0 };
+export const SHAPE = { h: 1.5, head: .275, leg: .475, sh: .255, hip: .15, arm: 1, fat: 1, hand: 1, foot: 1, waist: 1, chest: 1, hips: 1, belly: 0, neck: 1, neckLen: 1, man: 0, muscle: 0, flab: 0 };
 // ตำแหน่งข้อต่อทุกชิ้นตอนกางแขน
-export function joints(shape = {}) { const d = { ...SHAPE, ...shape }, { h } = d, J = {}, hipY = h * d.leg, ank = .062 * d.foot, thigh = (hipY - ank) * .507, neck = h - d.head, tor = neck - hipY, y = t => hipY + tor * t;
-  J.Hips = [0, y(.09), 0]; J.Spine1 = [0, y(.2), -.004]; J.Spine2 = [0, y(.36), -.007]; J.Chest = [0, y(.53), -.01]; J.Neck1 = [0, y(.95), -.012]; J.Neck2 = [0, y(1.02), -.004]; J.Head = [0, neck + .02, .004];
+export function joints(shape = {}) { const d = { ...SHAPE, ...shape }, { h } = d, J = {}, hipY = h * d.leg, ank = .062 * d.foot, thigh = (hipY - ank) * .507, neck = h - d.head, nape = .036 * d.neckLen * (1 - .3 * min(1, d.flab)) * h / 1.5, tor = neck - nape - hipY, y = t => hipY + tor * t;
+  J.Hips = [0, y(.09), 0]; J.Spine1 = [0, y(.2), -.004]; J.Spine2 = [0, y(.36), -.007]; J.Chest = [0, y(.53), -.01]; J.Neck1 = [0, y(.95), -.016 * h / 1.5]; J.Head = [0, neck + .034 * d.head / .25, -.012 * h / 1.5]; J.Neck2 = J.Neck1.map((v, i) => v * .52 + J.Head[i] * .48);
   for (const [s, k] of [['Left', 1], ['Right', -1]]) { const sy = y(.8), aw = d.sh / 2, U = h * .148 * d.arm, F = h * .133 * d.arm, m = d.hand; J[s + 'Shoulder'] = [k * .016, sy + .004, .012]; J[s + 'Arm'] = [k * aw, sy, -.008]; J[s + 'ForeArm'] = [k * (aw + U), sy, -.008]; const w = aw + U + F, H = J[s + 'Hand'] = [k * w, sy, -.008];
     const at = (x, yy, z) => [H[0] + k * x * m, H[1] + yy * m, H[2] + z * m]; J[s + 'HandThumb1'] = at(.018, -.008, .02); J[s + 'HandThumb2'] = at(.044, -.016, .036); J[s + 'HandThumb3'] = at(.063, -.018, .043);
     [['Index', .066, .0235, .024, .019], ['Middle', .069, .0075, .026, .021], ['Ring', .066, -.0085, .024, .019], ['Pinky', .06, -.0235, .019, .015]].forEach(([f, x, z, a, b]) => { J[s + 'Hand' + f + 2] = at(x, 0, z); J[s + 'Hand' + f + 3] = at(x + a, 0, z); J[s + 'Hand' + f + 4] = at(x + a + b, 0, z); });
     const hx = k * d.hip / 2; J[s + 'Leg'] = [hx, hipY, 0]; J[s + 'Shin'] = [hx, hipY - thigh, .002]; J[s + 'Foot'] = [hx, ank, -.012]; J[s + 'ToeBase'] = [hx, .02 * d.foot, .078 * d.foot]; }
-  for (const [n, b] of Object.entries(HALF)) J[n] = J[b]; for (const n of SKIRT) { const u = h / 1.5, k = n.endsWith('Left') ? 1 : -1; J[n] = n.includes('Front') ? [k * d.hip / 2, hipY + .058 * u * d.fat, .062 * u] : n.includes('Hem') ? [k * d.hip / 2, hipY - thigh * .98, .075 * u] : [k * d.hip / 2, hipY - .035 * u, -.085 * u * d.fat]; } Object.defineProperty(J, 'headSize', { value: d.head }); return { J, d, hipY, neck }; }
+  for (const [n, b] of Object.entries(HALF)) J[n] = J[b]; for (const n of SKIRT) { const u = h / 1.5, k = n.endsWith('Left') ? 1 : -1; J[n] = n.includes('Front') ? [k * d.hip / 2, hipY + .058 * u * d.fat, .062 * u] : n.includes('Hem') ? [k * d.hip / 2, hipY - thigh * .98, .075 * u] : [k * d.hip / 2, hipY - .035 * u, -.085 * u * d.fat]; } Object.defineProperty(J, 'headSize', { value: d.head }); Object.defineProperty(J, 'headAt', { value: sub([0, neck + .02, .004], J.Head) }); return { J, d, hipY, neck, nape }; }
 export const offsets = J => Object.fromEntries(BONES.map(([n, p]) => [n, p ? sub(J[n], J[p]) : J[n]]));
 // มุมข้อต่อ → ตำแหน่งและทิศของกระดูกทุกชิ้น   R = {ชื่อ: ควอเทอร์เนียน}  hips = ตำแหน่งสะโพก
 export const local = (n, R) => HALF[n] ? slerp(Q1, R[HALF[n]] || Q1, .5) : n.startsWith('Skirt') ? skirtTurn(n, R) : R[n] || Q1;

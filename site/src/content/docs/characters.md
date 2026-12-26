@@ -85,9 +85,9 @@ Everything except `rig.js`, `studio.js`, `bars.js`, `handles.js` and `stage.js` 
 
 ![Five steps on the sliders for chin and jaw, nose, hair length, height and build](../../../../docs/images/characters-shapes.webp)
 
-The ready-made face shapes, noses, hairstyles and eyes are starting points. Continuous numbers take them from there.
+The ready-made face shapes (oval, square, long, triangular, round, diamond, heart and more), noses, hairstyles and eyes are starting points. Continuous numbers take them from there.
 
-- **`shape`** holds the body's real proportions (`SHAPE` in `skeleton.js`), such as `h` in metres, `leg`, `sh`, `fat`, `belly`, `head` and `hand`.
+- **`shape`** holds the body's real proportions (`SHAPE` in `skeleton.js`), such as `h` in metres, `leg`, `sh`, `fat`, `belly`, `head`, `hand`, `neck` (how thick) and `neckLen` (how long).
 - **`tune`** adds to the chosen style, from −1 to 1, where 0 leaves the style as it is. It covers the face and nose (`HEAD_TUNE`), the hair (`HAIR_TUNE`), and the eyes, eyebrows and mouth (`FACE_TUNE`). The values stay when you change the style.
 - **Live dragging:** `c.set(values, { rough: true })` stretches the bones at once and builds a rough mesh. The full mesh follows by itself about a quarter of a second after the last change, or when you call `c.settle()`.
 - **Adding a slider:** add an entry to `HEAD_TUNE` or `HAIR_TUNE`, use the value in the formula, and add one row to `ranges.js`. The checks then try both of its ends.
@@ -104,19 +104,24 @@ These live in `shape` too. Every value is a number from 0 to 1, and every one ha
 | `muscle` | Muscle over the whole body |
 | `arms`, `delts`, `pecs`, `abs`, `lats`, `legs` | Arms, shoulders, chest, abs, back and legs on their own. Leave one out and it follows `muscle` |
 | `flab` | Fat: thickens everything and smooths out the muscle lines |
+| `faceFat`, `jawline` | Fat on the face and how sharp the jaw is. Leave them out and they follow the body: thin people get hollow cheeks and a clear jaw, heavy people get full cheeks and a soft one. Set them to give a chubby body a slim face |
 | `belly` | Only the belly, so the arms can stay thin |
 
 ```js
 c.shape('lean');                      // thin plain lean dense huge paunch chubby heavy
 c.shape({ muscle: .4, pecs: .9 });    // set some values, keep the rest
 c.shape({ pecs: null });              // let the chest follow muscle again
+c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 { who: 'leo', shape: { arms: 1 } }    // as a cue in a scene
 ```
 
 ![Arms, shoulders, chest and abs at 0, 50 and 100](../../../../docs/images/characters-muscle.webp)
 
-- A build is only a set of values on the same sliders. Height and bones don't change.
+![Face fat and jawline at 0, 50 and 100, front and side](../../../../docs/images/characters-visage.webp)
+
+- A build is only a set of values on the same sliders. The height stays the same. With a lot of fat, the shoulders sit a little closer to the head.
 - A new shape means a new mesh, so it isn't meant to change on every frame. While dragging, pass `{ rough: true }` and finish with `c.settle()`.
+- Every neck shows from the front and the side. `neckLen` makes it longer or shorter without changing the height, and `neck` sets how thick it is.
 - The bare chest (`top: 'bare'`) works for adult men. Anyone else gets the close-fitting sports shirt.
 
 ## Talking
