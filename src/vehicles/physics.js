@@ -5,7 +5,7 @@
 const { min, max, abs, hypot, sign, sqrt, sin, cos, tan, atan, atan2, exp, PI } = Math, G = 9.81, AIR = 1.2, RPM = 30 / PI;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ramp = (a, b, v) => clamp((v - a) / (b - a), 0, 1), toward = (a, b, d) => a + clamp(b - a, -d, d);
 export const STEP = .004;
-// เปิดกันหลุดโค้ง (aids.road): ยางเบรกและเข้าโค้งเกาะเป็นกี่เท่าของจริง แบบเกมขับรถ  อัตราเร่งและการดริฟต์ไม่เปลี่ยน
+// มีตัวช่วยมองทาง (aids.road): ยางเบรกและเข้าโค้งเกาะเป็นกี่เท่าของจริง แบบเกมขับรถ  อัตราเร่งและการดริฟต์ไม่เปลี่ยน
 export const STICK = 1.25, BEND = .9;
 // ชนิดเกียร์: เวลาเปลี่ยน (วินาที) และแรงที่ยังส่งถึงล้อระหว่างเปลี่ยน
 export const BOX = { manual: { time: .4, keep: 0 }, auto: { time: .22, keep: .6 }, dct: { time: .1, keep: .85 }, cvt: { time: 0, keep: 1 } };
@@ -25,8 +25,8 @@ const loadGrip = (t, N) => clamp(1 - t.loadLoss * (N / t.ratedLoad - 1), .6, 1.3
 // มุมล้อซ้าย (s = 1) หรือขวา (s = −1) จากมุมกลาง: ล้อในเลี้ยวมากกว่าล้อนอก
 export const ackermann = (a, s, wb, hx) => abs(a) < 1e-4 ? a : atan(wb / (wb / tan(a) + s * hx));
 
-// pf = ค่าจาก platform(m)   aids: abs กันล้อล็อก, tc กันล้อหมุนฟรี, esc กันท้ายปัด, steer ช่วยเลี้ยว (คีย์บอร์ด) เปิดปิดได้ตลอดเวลา
-// aids.road = มีตัวช่วยกันหลุดโค้ง (track/assist.js) แก้คำสั่งให้ก่อนส่งเข้ามา: ยางเกาะขึ้น STICK เท่า  input.guide 0..1 = ตอนนี้ตัวช่วยเป็นคนหมุนพวงมาลัย จึงหมุนได้ทันทีไม่ต้องรอมือ
+// pf = ค่าจาก platform(m)   aids: abs กันล้อล็อก, tc กันล้อหมุนฟรี, esc กันท้ายปัด, steer ช่วยหักเลี้ยวและคุมดริฟต์ (คีย์บอร์ด) เปิดปิดได้ตลอดเวลา
+// aids.road = มีตัวช่วยมองทาง (track/assist.js) ชะลอก่อนโค้งและคุมเลน แก้คำสั่งให้ก่อนส่งเข้ามา: ยางเกาะขึ้น STICK เท่า  input.guide 0..1 = ตอนนี้ตัวช่วยเป็นคนหมุนพวงมาลัย จึงหมุนได้ทันทีไม่ต้องรอมือ
 // aids.quick = ความไวพวงมาลัย 0..1: กดเลี้ยวแล้วหักให้ทันทีกี่ส่วนของมุมสุด ที่เหลือค่อยหมุนตามความเร็วมือคน  0 = มือคนล้วน (ราว .7 วินาทีจึงสุด)  1 = สุดทันที
 export function createSim(pf, aids = {}) {
   aids = { abs: true, tc: true, esc: true, steer: true, quick: .6, ...aids };
@@ -108,7 +108,7 @@ export function createSim(pf, aids = {}) {
     const drag = -AIR / 2 * V.dragArea * speed; fx += drag * w; fz += drag * u; ax = mix(ax, fz / m, .1); ay = mix(ay, -fx / m, .1);
     vx += (fz * sy + fx * cy) / m * dt; vz += (fz * cy - fx * sy) / m * dt; yr += Mz / Iz * dt; vy += (up / m - G) * dt; vr += Mr / Ir * dt; vp += Mp / Ip * dt;
     // ดริฟต์มีตัวช่วย: ทางที่รถวิ่งโค้งตามหัวรถมากกว่าที่ยางทำได้จริงอีก 40% ของแรงเกาะ เหมือนเกมขับรถ ไม่อย่างนั้นรถหันหัวเข้าโค้งแต่ไถลไปหาราว  แรงตั้งฉากกับทางวิ่ง จึงไม่เพิ่มหรือลดความเร็ว
-    // เปิดกันหลุดโค้งด้วย: input.lo..hi = ช่วงความโค้งของทางวิ่งที่ยังอยู่บนถนน (+ = ซ้าย) หลุดช่วงนั้นเมื่อไรดึงกลับด้วยแรงอีกไม่เกิน BEND เท่าของแรงเกาะ รถจึงดริฟต์ไปตามถนน
+    // มีตัวช่วยมองทางด้วย (aids.road): input.lo..hi = ช่วงความโค้งของทางวิ่งที่ยังอยู่บนถนน (+ = ซ้าย) หลุดช่วงนั้นเมื่อไรดึงกลับด้วยแรงอีกไม่เกิน BEND เท่าของแรงเกาะ รถจึงดริฟต์ไปตามถนน
     if (s.drifting && aids.steer && speed > 1) { const most = up / m * A[1].tire.gripLat * (W[0].mu + W[1].mu + W[2].mu + W[3].mu) / 4; let a = .4 * most * ramp(.1, .45, abs(s.slide)) * sign(s.slide); if (aids.road && inp.hi > inp.lo) { const now = (fx * u - fz * w) / m / speed - a; a -= clamp(clamp(now, inp.lo * speed * speed, inp.hi * speed * speed) - now, -BEND * most, BEND * most); } const c = a / speed * dt; [vx, vz] = [vx - vz * c, vz + vx * c]; }
     if (ground?.wall) scrape(ground.wall);
     if (!thr && speed < REST && (brake + hand > 0 || abs(yr) < .3)) { vx = vz = yr = 0; for (const q of W) q.w = 0; } // หยุดแล้วอยู่กับที่จนกว่าจะเหยียบคันเร่ง แม้ปล่อยเบรกบนเนิน (รถรุ่นใหม่กันไหลให้เอง)  shortcut: ไม่คิดว่าทางชันจนยางรั้งไม่อยู่ แก้เมื่อมีเนินชันกว่า 40 องศา
