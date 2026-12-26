@@ -14,7 +14,9 @@ const c = createCharacter('mint'); // a name from PEOPLE, or your own entry (see
 scene.add(c.root);
 
 c.play('walk');       // a pose from POSES
-c.express('happy');   // an emotion from EMOTIONS
+c.feel({ happy: .6, angry: .3 });        // several emotions at once, each 0..1
+c.dial({ smile: .9, 'browUp.L': 1.2 });  // single face muscles (FACE_DIALS)
+c.look(.5, 0);                           // look towards the character's left
 c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // works while moving
 
 c.step(dt);           // every frame, dt in seconds
@@ -33,7 +35,11 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `pose.js` | Poses (`POSES`), manners (`MANNERS`), hand shapes, IK, walking and running |
 | `kimodo.js` | Reads motion from Kimodo |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
-| `face.js` | Eyes, eyebrows, mouths, wrinkles and emotions |
+| `face.js` | Eye, eyebrow, mouth and wrinkle styles, how they are drawn, and the emotions |
+| `dials.js` | Every control on the face (`FACE_DIALS`), and how emotions, manual changes, gaze and speech add up on the same muscles |
+| `live-face.js` | Redraws the face from the controls on every frame |
+| `flex.js` | Muscles under the skin: jaw, cheeks, brow, nose and lips. Skin and beard move together |
+| `color.js` | Continuous colours for skin, hair and anything else |
 | `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
@@ -45,10 +51,10 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `glb.js` | GLB export |
 | `maker.js`, `worker.js` | Modelling and GLB export in a worker. Without one, they run on the page |
 | `parts.js` | Every kind and style of part in one list, read by the parts tab, the builder and the thumbnails |
-| `studio.js` | The builder panel |
+| `studio.js`, `bars.js` | The panel for dressing a character and moving its face, and its sliders |
 | `thumbs.webp`, `thumbs.json` | The thumbnails |
 
-Everything except `rig.js` and `studio.js` is plain maths and runs in Node.
+Everything except `rig.js`, `studio.js` and `bars.js` is plain maths and runs in Node.
 
 ## Three layers
 
@@ -62,6 +68,17 @@ Everything except `rig.js` and `studio.js` is plain maths and runs in Node.
 - Skin that is fully covered is removed, so it can't poke through. A hat presses the hair down under it.
 - A jacket (`outer`) goes over any top. Its `cover` says where it hides the top, and that part of the top is removed. Watches and tattoos hide under long sleeves by themselves.
 - Every skirt comes with shorts under it (`liner` in `sew.js`). Keep them. In a skirt, poses that spread or raise a leg switch to plain sitting or standing.
+
+## A face made of muscles
+
+The face doesn't switch between finished expressions. It is redrawn on every frame from the small controls in `FACE_DIALS`, such as `browUp browTilt lid lidLow lookX smile open pucker lipUp cheek puff`. Controls with two sides also take `.L` and `.R`. Everything that happens on the face adds up on the same controls in `blendFace`, so a character can smile at 60%, be 30% angry, look aside and talk, all at once.
+
+- **Levels:** an emotion is a starting value for many muscles. At low levels the brows and eyes move first, then the corners of the mouth. The mouth opens later, and the drawn marks come last (`CURVE`).
+- **Muscles that follow each other:** a smile lifts the cheeks and narrows the eyes, looking down lowers the lids, an angry brow draws together, and an open mouth takes the chin and beard down with it.
+- **Manual changes and emotions together:** `dial` sets a value on a calm face, and emotions add to it. `c.reads('smile.L')` returns what is really on the face.
+- **Adding a control:** add one row to `LIST` in `dials.js` and use its value in `toDraw` or `toFlex`. Its slider appears on the library page by itself.
+
+The size and shape of eyes, eyebrows and mouth are in the character's `tune` (−1..1, listed in `FACE_TUNE`), as in `c.set({ tune: { eyeSize: .5, browThick: -.3 } })`. Skin, hair, eye and cloth colours still change with `set`, and now show at once without rebuilding. The colour formulas are in `color.js`, for example `skinColor(.4, .2)`.
 
 ## Emotions
 

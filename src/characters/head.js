@@ -1,5 +1,5 @@
 // หัว: สูตรผิวหน้า และตัวช่วยวางของบนหน้า (ตา คิ้ว ปาก วาดเป็นเส้นสองมิติแล้วแปะลงผิวหน้าด้วย onFace)
-import { hypot, ball, cone, smin, smax, surface, cut, grad, union } from './mesh.js';
+import { hypot, ball, cone, smin, smax, surface, cut, grad, union } from './mesh.js'; import { flexes } from './flex.js';
 const { min, max, abs } = Math;
 // ทรงหน้า  grown 0 = เด็ก 1 = ผู้ใหญ่ (กะโหลกแคบลง ตาสูงขึ้น) · wide แก้มกว้าง · chin คางยาว · jaw สันกรามเหลี่ยม · cheek โหนกแก้ม · lips ริมฝีปากนูน · ear ขนาดหู · nose ขนาดจมูก
 export const FACE = { grown: 0, wide: 1, chin: 1, jaw: 0, cheek: 0, lips: 0, ear: 1, nose: 1 };
@@ -37,5 +37,5 @@ export function head(b, face, noseId = 'button') { const q = { ...FACE, ...faceO
   const f = (x, y, z) => smin(nose(x, y, z, base(x, y, z)), ear(x, y, z), .01 * k), all = (x, y, z) => smin(b.skin(x, y, z), f(x, y, z), .03 * b.u);
   // จุดบนผิวหน้าจากพิกัดหน้า (u ซ้าย, v ขึ้น จากคาง หน่วยเมตรของหัวมาตรฐาน)  h = ลอยจากผิว
   function onFace(u, v, h = 0) { const x = u * k, y = o[1] + v * k; let z = .16 * k; for (let i = 0; i < 40; i++) { const d = base(x, y, z); if (d < 1e-5) break; z -= d * .9; if (z < 0) break; } const g = grad(base, x, y, z); return [[x + g[0] * h, y + g[1] * h, z + g[2] * h], g.slice(0, 3)]; }
-  return { q, k, sw, ev, mv, o, at, base, f, all, onFace, ear, skull, top: o[1] + .275 * k, box: [-.17 * k, o[1] - .05 * k, -.16 * k, .17 * k, o[1] + .3 * k, .17 * k] }; }
+  return { q, k, sw, ev, mv, o, at, base, f, all, onFace, ear, skull, flex: flexes({ mv, ev }, front), top: o[1] + .275 * k, box: [-.17 * k, o[1] - .05 * k, -.16 * k, .17 * k, o[1] + .3 * k, .17 * k] }; }
 export function headMesh(b, H, s = .0075) { if (H.q.grown) s *= .74; return b.bind(cut(surface(H.all, H.box, s), (x, y, z) => -b.collar(x, y, z)), 'head'); }
