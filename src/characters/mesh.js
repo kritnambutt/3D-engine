@@ -17,7 +17,7 @@ export const union = (k, ...F) => (x, y, z) => { let d = F[0](x, y, z); for (let
 export const grad = (f, x, y, z, e = 6e-4) => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = hypot(a, b, c) || 1; return [a / l, b / l, c / l, l / (2 * e)]; };
 // ---------- สูตร → ตาข่าย ----------
 // box = [x0, y0, z0, x1, y1, z1]  s = ขนาดช่อง (เมตร)  ไล่หาก้อนใหญ่ที่มีผิวผ่านก่อน แล้วค่อยละเอียด จึงเร็วพอทำสดในหน้าเว็บ
-export function surface(f, B, s) { const K = 4, N = [0, 1, 2].map(i => Math.ceil((B[i + 3] - B[i]) / s / K) * K), [nx, ny, nz] = N, sx = nx + 1, sy = ny + 1, V = new Float32Array(sx * sy * (nz + 1)).fill(1e3), at = (i, j, k) => i + sx * (j + sy * k), S = s * K, near = S * 1.45;
+export function surface(f, B, s) { const K = 4, N = [0, 1, 2].map(i => Math.ceil((B[i + 3] - B[i]) / s / K) * K), [nx, ny, nz] = N, sx = nx + 1, sy = ny + 1, V = new Float32Array(sx * sy * (nz + 1)).fill(1e3), at = (i, j, k) => i + sx * (j + sy * k), S = s * K, near = S * 1.8;
   const live = []; for (let k = 0; k < nz; k += K) for (let j = 0; j < ny; j += K) for (let i = 0; i < nx; i += K) if (abs(f(B[0] + i * s + S / 2, B[1] + j * s + S / 2, B[2] + k * s + S / 2)) < near) live.push([i, j, k]);
   const seen = new Uint8Array(V.length); for (const [i, j, k] of live) for (let c = k; c <= k + K; c++) for (let b = j; b <= j + K; b++) for (let a = i; a <= i + K; a++) { const q = at(a, b, c); if (!seen[q]) { seen[q] = 1; V[q] = f(B[0] + a * s, B[1] + b * s, B[2] + c * s); } }
   const id = new Map(), P = [], T = [], E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]], C = Array.from({ length: 8 }, (_, i) => [i & 1, i >> 1 & 1, i >> 2]);

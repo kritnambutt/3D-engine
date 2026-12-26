@@ -24,7 +24,7 @@ import { characterGLB } from './characters/glb.js';
 import { SLOTS } from './characters/build.js';
 import { POSES } from './characters/pose.js';
 import { EMOTIONS, EYES, BROWS, MOUTHS } from './characters/face.js';
-import { HAIR } from './characters/wear.js';
+import { HAIR } from './characters/hair.js';
 import { readKimodo, openClip } from './characters/kimodo.js';
 import dance from './characters/clips/dance.json'; import leap from './characters/clips/leap.json'; import pickup from './characters/clips/pickup.json';
 images(PHOTOS); const $ = s => document.querySelector(s), LAYERS = { structure: 'โครงสร้าง', skin: 'ผิว', dressing: 'ของตกแต่ง' };

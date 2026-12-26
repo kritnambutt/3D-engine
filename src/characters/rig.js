@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { real } from '../look/surface.js';
 import { build, frame, MATS, TOUCH, SLOTS, tone, tris } from './build.js';
 import { BONES, fk, offsets, local, PARENT, HALF, SKIRT } from './skeleton.js';
-import { POSES, solve, blend, breathe } from './pose.js'; import { solveClip } from './kimodo.js'; import { EMOTIONS, CONTROLS } from './face.js'; import { PEOPLE } from './people.js';
+import { POSES, posed, solve, blend, breathe } from './pose.js'; import { solveClip } from './kimodo.js'; import { EMOTIONS, CONTROLS } from './face.js'; import { PEOPLE } from './people.js';
 const clamp = THREE.MathUtils.clamp; export const LAYERS = { structure: 'กระดูก', skin: 'ร่างกาย', dressing: 'ผมและเสื้อผ้า' };
 const shared = new Map(); // วัสดุเดียวกันใช้ร่วมกันทุกตัว
 const material = p => { const k = p.mat + p.color; if (!shared.has(k)) { const [, r, a = 1] = MATS[p.mat]; shared.set(k, real(new THREE.MeshStandardMaterial({ name: p.mat, color: p.color, roughness: r, metalness: 0, transparent: a < 1, opacity: a, depthWrite: a >= 1 }), null, { key: 'person' })); } return shared.get(k); };
@@ -18,7 +18,7 @@ export function createCharacter(who = 'mint', { lod = 0 } = {}) { const spec = {
   // ---------- สีหน้า ----------
   const now = {}, want = {}, ctl = {}; function mood() { for (const m of meshes) if (m.morphTargetInfluences) m.geometry.morphAttributes.position.forEach((a, i) => { m.morphTargetInfluences[i] = (now[a.name] || 0) + (ctl[a.name] || 0); }); }
   // ---------- ท่า ----------
-  const st = { name: 'stand', clip: null, t: 0, from: null, mix: 1, time: 0, stay: true, pose: null }, skirt = () => !!worn.top?.d.skirt || !!worn.bottom?.d.skirt, sample = () => st.clip ? solveClip(J, st.clip, st.t, { stay: st.stay }) : POSES[st.name].dur ? solve(J, st.name, (st.t / POSES[st.name].dur) % 1, { skirt: skirt() }) : breathe(solve(J, st.name, 0, { skirt: skirt() }), st.time, st.name === 'tpose' ? 0 : 1);
+  const st = { name: 'stand', clip: null, t: 0, from: null, mix: 1, time: 0, stay: true, pose: null }, skirt = () => !!worn.top?.d.skirt || !!worn.bottom?.d.skirt, how = () => ({ skirt: skirt(), manner: spec.manner }), sample = () => st.clip ? solveClip(J, st.clip, st.t, { stay: st.stay }) : POSES[st.name].dur ? solve(J, st.name, (st.t / posed(st.name, spec.manner).dur) % 1, how()) : breathe(solve(J, st.name, 0, how()), st.time, st.name === 'tpose' ? 0 : 1);
   function pose(s) { st.pose = s; for (const [n] of BONES) bones[n].quaternion.set(...local(n, s.R)); bones.Hips.position.set(...s.hips); }
   const C = { root, spec, bones, skeleton, layers: G, state: st, frame: F, get tris() { return meshes.reduce((a, m) => a + m.userData.tris, 0); }, get seat() { return st.pose?.seat || 0; },
     // ชื่อท่าใน POSES หรือคลิปจาก Kimodo (readKimodo / openClip)   fade = วินาทีที่ใช้เปลี่ยนท่า
@@ -32,6 +32,6 @@ export function createCharacter(who = 'mint', { lod = 0 } = {}) { const spec = {
     show(o) { for (const [l, v] of Object.entries(o)) if (G[l]) G[l].visible = v; },
     step(dt) { st.time += dt; st.t += dt; let s = sample(); if (st.mix < 1) { st.mix = Math.min(1, st.mix + dt / st.fade); const k = st.mix; s = blend(st.from, s, k * k * (3 - 2 * k)); } pose(s); let ch = false; for (const n in want) { const a = now[n] || 0, b = a + (want[n] - a) * (1 - Math.exp(-dt * 11)); if (Math.abs(b - a) > 1e-4) { now[n] = b; ch = true; } } // กะพริบตาเอง ยกเว้นตอนอารมณ์ที่หลับตาอยู่
       const T = st.time % 4.3, bl = T < .16 ? Math.sin(T / .16 * Math.PI) : 0, shut = ['laugh', 'cry', 'wink'].includes(C.mood) ? 0 : 1 - .5 * (now.sleepy || 0); if (bl !== st.bl) { st.bl = bl; ctl.blinkLeft = ctl.blinkRight = bl * shut; ch = true; } if (ch) mood(); },
-    dispose() { for (const m of meshes) m.geometry.dispose(); skeleton.dispose(); root.removeFromParent(); } }; dress(); C.play('stand', { fade: 0 }); for (const n in want) now[n] = want[n]; mood(); return C; }
+    dispose() { for (const m of meshes) m.geometry.dispose(); skeleton.dispose(); root.removeFromParent(); } }; dress(); C.play(spec.stand || 'stand', { fade: 0 }); for (const n in want) now[n] = want[n]; mood(); return C; }
 // เส้นกระดูกสำหรับดูโครง: แท่งทุกข้อต่อ เห็นทะลุผิว
 export function boneView(c) { const mat = new THREE.MeshBasicMaterial({ color: 0xff7a1a, depthTest: false, transparent: true, opacity: .9 }), g = new THREE.Group(), geo = new THREE.OctahedronGeometry(1), made = []; for (const [n] of BONES) { if (n in HALF || SKIRT.includes(n)) continue; const small = /Thumb|Index|Middle|Ring|Pinky/.test(n), d = new THREE.Mesh(geo, mat); d.scale.setScalar(small ? .004 : .011); d.renderOrder = 9; c.bones[n].add(d); made.push(d); if (!PARENT[n]) continue; const o = c.bones[n].position, l = o.length(), s = new THREE.Mesh(geo, mat); s.scale.set(small ? .0022 : .0065, l / 2, small ? .0022 : .0065); s.position.copy(o).multiplyScalar(.5); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), o.clone().normalize()); s.renderOrder = 9; c.bones[PARENT[n]].add(s); made.push(s); } return { show(v) { for (const m of made) m.visible = v; }, dispose() { for (const m of made) m.removeFromParent(); geo.dispose(); mat.dispose(); } }; }

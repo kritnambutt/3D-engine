@@ -24,12 +24,13 @@ export const PARENT = Object.fromEntries(TREE), NAMES = TREE.map(t => t[0]);
 // กระดูกกระโปรง: แผ่นหน้าและหลังของแต่ละข้าง ขาก้าวไปทางไหนแผ่นนั้นถูกดันตาม นั่งแล้วแผ่นหน้าพาดบนตักและชาย (Hem) ห้อยลงหน้าเข่า  ระบบหมุนให้เองเช่นกัน
 export const SKIRT = ['Left', 'Right'].flatMap(s => ['Front', 'Back', 'Hem'].map(f => 'Skirt' + f + s));
 const swing = q => { const d = rot(q, [0, -1, 0]); return [Math.atan2(d[2], max(.02, -d[1])), Math.atan2(d[0], hypot(d[1], d[2]))]; }, ramp = (a, b, v) => { const t = min(1, max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-function skirtTurn(n, R) { const s = n.endsWith('Left') ? 'Left' : 'Right', [a, side] = swing(R[s + 'Leg'] || Q1), [o] = swing(R[flip(s) + 'Leg'] || Q1), fr = max(a, o * .6, 0); if (n.includes('Hem')) return axis([1, 0, 0], fr * ramp(.7, 1.4, fr)); const f = n.includes('Front') ? fr : a < 0 || o < 0 ? min(a, o * .6, 0) : a * ramp(.75, 1.35, a); return qmul(axis([0, 0, 1], side * .7), axis([1, 0, 0], -f)); }
+function skirtTurn(n, R) { const s = n.endsWith('Left') ? 'Left' : 'Right', [a, side] = swing(R[s + 'Leg'] || Q1), [o] = swing(R[flip(s) + 'Leg'] || Q1), fr = max(a, o * .6, 0); if (n.includes('Hem')) return axis([1, 0, 0], fr * ramp(.7, 1.4, fr)); const f = n.includes('Front') ? fr - .14 * ramp(.75, 1.4, fr) : a < 0 || o < 0 ? min(a, o * .6, 0) : a * ramp(.75, 1.35, a); return qmul(axis([0, 0, 1], side * .7), axis([1, 0, 0], -f)); }
 export const BONES = [...TREE, ...Object.entries(HALF).map(([h, b]) => [h, PARENT[b]]), ...SKIRT.map(n => [n, n.includes('Hem') ? n.replace('Hem', 'Front') : 'Hips'])], INDEX = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 function flip(n) { return  n.startsWith('Left') ? 'Right' + n.slice(4) : n.startsWith('Right') ? 'Left' + n.slice(5) : n; } export const mirrorName = flip;
 // ---------- สัดส่วนตัวละคร ----------
+// belly พุงยื่น · neck ความหนาคอ
 // h ความสูงถึงกลางกระหม่อม · head ความสูงหัว · leg สัดส่วนช่วงขา · sh ไหล่ถึงไหล่ · hip สะโพกถึงสะโพก · arm ความยาวแขนเทียบตัว · fat ความหนาตัว · hand ขนาดมือ · foot ขนาดเท้า
-export const SHAPE = { h: 1.5, head: .275, leg: .475, sh: .255, hip: .15, arm: 1, fat: 1, hand: 1, foot: 1, waist: 1, chest: 1, hips: 1 };
+export const SHAPE = { h: 1.5, head: .275, leg: .475, sh: .255, hip: .15, arm: 1, fat: 1, hand: 1, foot: 1, waist: 1, chest: 1, hips: 1, belly: 0, neck: 1 };
 // ตำแหน่งข้อต่อทุกชิ้นตอนกางแขน
 export function joints(shape = {}) { const d = { ...SHAPE, ...shape }, { h } = d, J = {}, hipY = h * d.leg, ank = .062 * d.foot, thigh = (hipY - ank) * .507, neck = h - d.head, tor = neck - hipY, y = t => hipY + tor * t;
   J.Hips = [0, y(.09), 0]; J.Spine1 = [0, y(.2), -.004]; J.Spine2 = [0, y(.36), -.007]; J.Chest = [0, y(.53), -.01]; J.Neck1 = [0, y(.95), -.012]; J.Neck2 = [0, y(1.02), -.004]; J.Head = [0, neck + .02, .004];
