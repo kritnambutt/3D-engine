@@ -11,6 +11,7 @@ export const FACES = {
   square: { name: 'กรามเหลี่ยม', grown: 1, wide: 1.02, chin: 1.3, jaw: 1, cheek: .3, lips: .3 },
   long: { name: 'ยาว', grown: 1, wide: .92, chin: 1.7, jaw: .45, cheek: .55, lips: .4 },
   full: { name: 'เต็มแก้ม', grown: 1, wide: 1.09, chin: 1, jaw: .35, lips: .6 },
+  sharp: { name: 'คมเข้ม', grown: 1, wide: .955, chin: 1.42, jaw: .85, cheek: .5, lips: .4 },
   elder: { name: 'สูงวัย', grown: 1, wide: .98, chin: 1.35, jaw: .3, cheek: .8, lips: .1, ear: 1.2 },
 };
 // แบบจมูก  bridge ความนูนของสัน · tip รัศมีปลาย · wing รัศมีปีก · gap ปีกห่างจากกลาง · out ยื่น · drop ปลายงุ้ม

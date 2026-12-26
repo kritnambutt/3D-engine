@@ -39,6 +39,7 @@ export const EYES = {
   calm: { name: 'ผู้ใหญ่', cu: .043, cv: .112, hw: .0188, hh: .0118, sq: 2.1, iris: [.0098, .0112], lash: .0036, wing: .002, up: .06, crease: 1 },
   bright: { name: 'คมหวาน', cu: .0435, cv: .112, hw: .0205, hh: .0142, sq: 2, iris: [.0112, .0128], lash: .005, wing: .0062, up: .13, crease: 1 },
   deep: { name: 'ลึกเข้ม', cu: .0425, cv: .112, hw: .0196, hh: .0108, sq: 2.5, iris: [.0098, .0108], lash: .0044, wing: .0015, lid: .9, crease: 1 },
+  narrow: { name: 'ตาชั้นเดียวคม', cu: .043, cv: .112, hw: .0205, hh: .0096, sq: 1.9, iris: [.0098, .0106], lash: .004, wing: .0046, up: .17 },
   elder: { name: 'หนังตาตก', cu: .043, cv: .1115, hw: .0178, hh: .0108, sq: 2, iris: [.0092, .0102], lash: .0026, wing: 0, up: -.16, lid: .76, crease: 1 },
   sleepy: { name: 'ตาปรือ', cu: .0445, cv: .11, hw: .022, hh: .0225, sq: 2.4, iris: [.0145, .0165], lash: .0062, wing: .003, lid: .7 },
 };

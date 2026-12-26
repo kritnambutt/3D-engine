@@ -3,7 +3,7 @@
 //   c.play('walk');  c.express('happy');  c.set({ top: 'tee', hair: 'short' });  ทุกเฟรมเรียก c.step(วินาทีที่ผ่านไป)
 import * as THREE from 'three';
 import { real } from '../look/surface.js';
-import { build, frame, MATS, TOUCH, SLOTS, tone, tris } from './build.js';
+import { build, frame, stance, MATS, TOUCH, SLOTS, tone, tris } from './build.js';
 import { BONES, fk, offsets, local, PARENT, HALF, SKIRT } from './skeleton.js';
 import { POSES, posed, solve, blend, breathe } from './pose.js'; import { solveClip } from './kimodo.js'; import { EMOTIONS, CONTROLS } from './face.js'; import { PEOPLE } from './people.js';
 const clamp = THREE.MathUtils.clamp; export const LAYERS = { structure: 'กระดูก', skin: 'ร่างกาย', dressing: 'ผมและเสื้อผ้า' };
@@ -18,7 +18,7 @@ export function createCharacter(who = 'mint', { lod = 0 } = {}) { const spec = {
   // ---------- สีหน้า ----------
   const now = {}, want = {}, ctl = {}; function mood() { for (const m of meshes) if (m.morphTargetInfluences) m.geometry.morphAttributes.position.forEach((a, i) => { m.morphTargetInfluences[i] = (now[a.name] || 0) + (ctl[a.name] || 0); }); }
   // ---------- ท่า ----------
-  const st = { name: 'stand', clip: null, t: 0, from: null, mix: 1, time: 0, stay: true, pose: null }, skirt = () => !!worn.top?.d.skirt || !!worn.bottom?.d.skirt, how = () => ({ skirt: skirt(), manner: spec.manner }), sample = () => st.clip ? solveClip(J, st.clip, st.t, { stay: st.stay }) : POSES[st.name].dur ? solve(J, st.name, (st.t / posed(st.name, spec.manner).dur) % 1, how()) : breathe(solve(J, st.name, 0, how()), st.time, st.name === 'tpose' ? 0 : 1);
+  const st = { name: 'stand', clip: null, t: 0, from: null, mix: 1, time: 0, stay: true, pose: null }, how = () => stance(spec, worn), sample = () => st.clip ? solveClip(J, st.clip, st.t, { stay: st.stay }) : POSES[st.name].dur ? solve(J, st.name, (st.t / posed(st.name, spec.manner).dur) % 1, how()) : breathe(solve(J, st.name, 0, how()), st.time, st.name === 'tpose' ? 0 : 1);
   function pose(s) { st.pose = s; for (const [n] of BONES) bones[n].quaternion.set(...local(n, s.R)); bones.Hips.position.set(...s.hips); }
   const C = { root, spec, bones, skeleton, layers: G, state: st, frame: F, get tris() { return meshes.reduce((a, m) => a + m.userData.tris, 0); }, get seat() { return st.pose?.seat || 0; },
     // ชื่อท่าใน POSES หรือคลิปจาก Kimodo (readKimodo / openClip)   fade = วินาทีที่ใช้เปลี่ยนท่า
