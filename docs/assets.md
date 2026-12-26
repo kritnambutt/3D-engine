@@ -68,6 +68,8 @@ ink.set({ ...INKS.anime });                   // เปลี่ยนแบบ�
 
 ![ตัวละครเดียวกันในสามแบบ](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/ink-styles.webp)
 
+![หน้าชัดหลังเบลอใต้เตียง แสงไฟฉายผ่านบานเกล็ด วิ่งในหมอก และแสงกระจกสี](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/ink-lens.webp)
+
 ## เพิ่มชิ้นใหม่
 - ต้นไม้ / ตึกแบบใหม่: เพิ่มหนึ่งบรรทัดในตาราง `TREES` หรือ `STYLES`
 - ของชิ้นเล็ก: เพิ่มใน `PROPS` โดยปั้นด้วย `Clay` (`box`, `tube`, `quad`)

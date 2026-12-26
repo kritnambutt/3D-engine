@@ -144,6 +144,8 @@ For smooth motion, move things on every frame: call `c.step(1 / 24)` at 24 frame
 
 ![One character in the three styles](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/ink-styles.webp)
 
+![Depth of field under a bed, a torch through slats, running in fog, and stained-glass light](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/ink-lens.webp)
+
 ## Add a part
 
 - **Tree or building style:** add one line to `TREES` or `STYLES`.
