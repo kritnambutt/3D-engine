@@ -18,7 +18,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
-| Characters | 3 rigged cartoon characters with swappable hair, faces and outfits, 13 emotions, 11 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
+| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. 13 emotions, 27 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
 | Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
@@ -103,9 +103,10 @@ Outside JavaScript, use the GLB files instead of the code.
 | `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view and the live speed and gear must be readable. Then runs `check:drive`, `check:course` and `check:characters`. Takes 1 to 5 minutes, depending on the computer |
 | `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 203 cars with key presses: none may slide unless the handbrake is pulled, or change between D and R while rolling. The steering wheel must reach full lock at any speed, and after a drift or hard braking the car must drive on. Tyres may smoke only in a drift or under hard braking. Takes 30 to 60 seconds |
 | `pnpm run check:course` | Has the computer drive two laps of the test course in every car: none may leave the road or touch a rail. A driver who never lifts off the gas must stay on the road too when the "stay on road" aid is on, and Auto Pilot must keep to its lane. Then drifts every car into a rail, and it must be able to drive on. Also checks that nothing sticks out over the road and that a car parked on a slope sits on the ground and doesn't roll away. Takes under a minute |
-| `pnpm run check:characters` | Checks every character without a browser, in about 15 seconds: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit |
+| `pnpm run check:characters` | Checks every character without a browser, in two to three minutes: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit, and tries jackets over different tops |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 203 cars |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with their skeleton, expressions and animations. Doesn't need a browser |
+| `pnpm run sheets:characters` | Draws every character part with its name and a count into `export/characters/sheets/`. Doesn't need a browser |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
 
