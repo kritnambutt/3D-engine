@@ -18,7 +18,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
-| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. 13 emotions, 27 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
+| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. 13 emotions, 27 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
 | Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
@@ -27,6 +27,8 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js`, `src/characters/glb.js` |
 
 ![The 14 characters](docs/images/characters-people.webp)
+
+![Building a character on the library page](docs/images/characters-builder.webp)
 
 Every part is made of layers, like a body: `structure` (bones), `skin` (surface), and `dressing` (accessories). Each layer can be hidden or replaced on its own.
 
@@ -115,6 +117,7 @@ Outside JavaScript, use the GLB files instead of the code.
 | `pnpm run check:characters` | Checks every character without a browser, in two to three minutes: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit, and tries jackets over different tops |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 203 cars |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with their skeleton, expressions and animations. Doesn't need a browser |
+| `pnpm run thumbs:characters` | Redraws the small pictures of character parts on the library page. Run it after adding a style. Needs the packages in `site/` |
 | `pnpm run sheets:characters` | Draws every character part with its name and a count into `export/characters/sheets/`. Doesn't need a browser |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
