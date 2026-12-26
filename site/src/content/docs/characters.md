@@ -70,7 +70,7 @@ Everything except `rig.js` and `studio.js` is plain maths and runs in Node.
 - **13 everyday ones:** neutral, happy, laugh, sad, cry, angry, surprised, shy, scared, sleepy, think, wink and smug.
 - **14 exaggerated ones, in manga style (`big`):** delight, burst, love, fluster, sulk, furious, sob, despair, shock, nervous, dizzy, deadpan, villain and yuck.
 
-An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `marks.js`, such as `{ hatch: 1, vein: 1.3 }`. The number is the strength. Every mark is a shape key, so it fades in and out and is saved in the GLB. Line colours follow the skin tone, in `tone()` in `build.js`.
+An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `marks.js`, such as `{ hatch: 1, vein: 1.3 }`. The number is the strength. Every mark is a shape key, so it fades in and out and is saved in the GLB. Line colours follow the skin tone, in `tone()` in `build.js`. Dark skin gets lines lighter than the skin, and the checker measures that every line stands out on every colour in `SKIN`.
 
 `c.control('lookLeft', 1)` drives single movements: blinks, four gaze directions, and the mouth shapes `aa ih ou ee oh`. They use the VRM names, ready for lip sync.
 
