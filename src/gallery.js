@@ -24,7 +24,7 @@ import { characterGLB } from './characters/glb.js';
 import { PARTS, GROUPS, options, thumbId } from './characters/parts.js'; import { studio, thumb } from './characters/studio.js'; import { grips } from './characters/handles.js';
 import { Maker, useWorker } from './characters/maker.js'; import personWorker from 'worker:./characters/worker.js';
 import { openClip } from './characters/kimodo.js';
-import dance from './characters/clips/dance.json'; import leap from './characters/clips/leap.json'; import pickup from './characters/clips/pickup.json';
+import dance from './characters/clips/dance.json'; import leap from './characters/clips/leap.json'; import pickup from './characters/clips/pickup.json'; import stroll from './characters/clips/stroll.json'; import pointing from './characters/clips/pointing.json'; import sneak from './characters/clips/sneak.json';
 images(PHOTOS); const $ = s => document.querySelector(s), LAYERS = { structure: 'โครงสร้าง', skin: 'ผิว', dressing: 'ของตกแต่ง' };
 const swatch = s => { const g = new THREE.Group(); g.name = s.id; const m = skin(s.id), a = new THREE.Mesh(new THREE.BoxGeometry(6, .3, 6), m), b = new THREE.Mesh(new THREE.BoxGeometry(6, 3, .3), m), c = new THREE.Mesh(new THREE.SphereGeometry(.9, 48, 32), m); a.position.y = .15; b.position.set(0, 1.8, -2.85); c.position.set(.3, 1.2, .4); for (const x of [a, b, c]) { x.castShadow = x.receiveShadow = true; g.add(x); } return g; };
 const centered = (id, o) => { const p = sample[id], w = p[2][0] / 2, d = p[2][1] / 2; return building(id, p.map(q => [q[0] - w, q[1] - d]), o); };
@@ -35,7 +35,7 @@ const cars = Object.values(MODELS).map(m => ({ id: m.id, name: m.name, cat: m.br
 const bikes = Object.entries(BIKES).map(([id, t], i) => ({ id: 'bike-' + id, bike: id, name: t.name, q: paintOf(i + 3), sub: 'ทรงทั่วไป ขนาดประมาณ ไม่ใช่รุ่นจริง', make() { const { bones, skin } = bikeBags(id, 0), g = new THREE.Group(); for (const [n, b] of [['โครง', bones], ['ผิว', skin]]) { const x = solid(pack(b, { skip: GLASS }), this.q); x.name = n; g.add(x); } return g; } }));
 // ตัวละคร: โครงกระดูกเดียวกันทุกตัว ปั้นใน worker หน้าจอจึงไม่ค้าง  คนหนึ่งสำหรับรูปย่อ อีกคนสำหรับตัวที่เปิดอยู่
 useWorker(personWorker); const makers = {}, maker = k => makers[k] ||= new Maker(), person = (who, k, lod) => { const c = createCharacter(who, { lod, make: maker(k).make }); c.root.userData.person = c; return c.root; };
-const CLIPS = [dance, leap, pickup].map(openClip), people = Object.entries(PEOPLE).map(([id, s]) => ({ id: 'person-' + id, person: id, name: s.name, sub: s.role || 'เปลี่ยนได้ทุกชิ้น', mini: () => person(id, 'mini', 1), make: () => person(id, 'live', 0) }));
+const CLIPS = [stroll, pointing, sneak, dance, leap, pickup].map(openClip), people = Object.entries(PEOPLE).map(([id, s]) => ({ id: 'person-' + id, person: id, name: s.name, sub: s.role || 'เปลี่ยนได้ทุกชิ้น', mini: () => person(id, 'mini', 1), make: () => person(id, 'live', 0) }));
 // draft = ตัวที่กำลังประกอบ อยู่ต่อแม้กลับไปเลือกชิ้นอื่นจากหน้ารวม
 let draft = null; const mine = { id: 'person-mine', person: 'mine', name: BLANK.name, sub: 'เลือกชิ้นส่วนจากแผงนี้ได้เลย', make: () => person(draft || BLANK, 'live', 0) };
 const parts = PARTS.flatMap(p => options(p).map(o => ({ id: `part-${thumbId(p, o.id)}`, name: o.name, cat: p.name, group: p.group, part: [p.key, o.id], sprite: thumbId(p, o.id), make: mine.make })));
