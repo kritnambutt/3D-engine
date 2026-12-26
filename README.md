@@ -19,6 +19,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
 | Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. 13 emotions, 27 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
+| Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
 | Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
@@ -41,6 +42,12 @@ pnpm run build
 The pnpm version is pinned in `package.json`, and pnpm switches to it by itself.
 
 Then double-click `dist/index.html`. The page shows every part. You can turn it, hide its layers, open a car, and save it as GLB. The page is in Thai.
+
+## Driving sounds
+
+New cars inherit a sound from their drivetrain, body, rev limit and power-to-weight ratio. Combustion engines use the model's `cyl` when available. To tune the sound alone, add e.g. `audio: { kind: 'sport', cylinders: 6 }` to the model options. Both fields are optional. Choose `car`, `truck` or `sport`. An electric drivetrain always selects the EV motor.
+
+Use `createDriveAudio()` from `3d-engine/audio/drive-audio.js` once per player. Call `setCar(model, rig.settings)` when changing cars, `wake()` on a user gesture, then `update(state, throttle, inside, distance)` after placing the camera each frame. Pass the driving state, signed throttle, cabin flag and camera distance in metres. Call `pause()` on blur and `dispose()` on teardown. Run `node tools/check-drive-audio.mjs` to check the fleet.
 
 ## Use it in a project
 
