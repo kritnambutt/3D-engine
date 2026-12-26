@@ -96,8 +96,8 @@ For uneven ground, pass a function `ground = (x, z) => height` as the third valu
 - **More grip than a real car:** `game` is off until you ask for it. With it on, tyres brake with `HOLD` = 1.25 times their real grip and corner with `stick(tire)`, about 1.3 to 1.7 times. Tyres with less grip gain more, so a family car is nearly as easy to drive as a sports car, and it loses less speed when you hold the throttle down in a bend. Acceleration on a straight, drifts and body roll stay as in the real car. The test-drive page always has it on. Leave it off to compare a car with published figures.
 - **Slowing for bends and keeping the lane:** `createAssist` from `track/assist.js` looks at the road ahead and changes the driver's input before it reaches the car. It needs `game`. The fourth argument of `step` sets how much it does:
   - `true`, the default, is full help. It slows down before a bend, even with the throttle held down, and steers so that the car stays in its lane. Holding a steering key towards the centre line on a straight changes lanes.
-  - `false` only keeps the car on the road. The driver sets the speed and may use the whole road. The car brakes when it would otherwise be too fast for the bend, and steers back when it is about to cross the edge.
-  - Either way, the driver steers freely in reverse and below about 10 km/h. On roads wider than 18 metres it only keeps the car off the edges.
+  - `false` is off. The throttle, brake, steering and handbrake it returns are always exactly what the driver asked for. The one thing left is for handbrake drifts: it tells the physics where the road is (`lo` to `hi`), so that the slide follows the bend.
+  - With full help, the driver still steers freely in reverse and below about 10 km/h. On roads wider than 18 metres it only keeps the car off the edges.
 - The *Steering help* button on the test-drive page only switches between these two. Grip and steering are the same in both.
 - **No drift by accident:** steering and braking together keep the tail in line, even with ABS or stability control off. Pulled in a straight line, the handbrake only slows the car. With every aid off, a touch of the brake in a bend at about 200 km/h can still spin the car.
 - **Same input, same result:** time moves in steps of 4 milliseconds, whatever the screen's frame rate.
@@ -109,7 +109,7 @@ import { createAssist } from '3d-engine/track/assist.js';
 const drive = createDrive(car, { game: true });
 const assist = createAssist(course, car.settings);
 
-// every frame; pass false instead of true to only keep the car on the road
+// every frame; pass false instead of true to switch the help off
 const s = drive.step(dt, assist.step(drive.state, input, dt, true), course.ground);
 ```
 
@@ -125,10 +125,10 @@ The test drive runs on a 2.3 km loop with 29 bends. Its files are in `src/track/
 |---|---|
 | `course.js` | The road, as plain maths without Three.js. `COURSE` has one row per section: turn in degrees, radius or length, height, width, shoulders and area. `createCourse()` returns `ground` for the physics, `near(x, z)` to find where you are on the road and `point(s, side)` for the position at distance `s` |
 | `driver.js` | A computer driver with the same skill in every car. `lap(course, sim, pf)` gives the lap time, top speed, and the speed in the hairpin and the fast bend. With `{ keys: true }` it can only press or release, like a keyboard. `createWatch(course)` is the lap timer. `createPilot(course, platform(m), aids)` is Auto Pilot, a calm driver that keeps to the left lane: `drive.step(dt, pilot.step(drive.state, dt), course.ground)`. Call `pilot.reset()` when you place the car somewhere else |
-| `assist.js` | Slows the player's car for bends and keeps it in its lane, or only keeps it on the road. Works with `aids.game` above |
+| `assist.js` | Slows the player's car for bends and keeps it in its lane. Works with `aids.game` above |
 | `scenery.js` | `createScenery(course)` makes the hills, sea, road surface, rails, signs, trees and buildings. Call `update(x, z, yaw)` when the viewer moves |
 
-Change a row in `COURSE` and the road, rails, bend signs, trees and small map follow. The two sections with length 0 are worked out so that the ends meet. The lake, the port and the tall buildings stay where `scenery.js` puts them. Then run `pnpm run check:course`. The computer drives two laps in every car. With *Steering help* on, a driver who never lifts off the throttle and holds the steering key through each bend must be slowed gently and stay out of the other lane. One who doesn't look, and one who drifts through every big bend, must stay on the road. With it off, a driver who never lifts off, and one who pulls the handbrake into every big bend, must finish the lap without a hard hit. A tap on the steering key must keep the lane, and a longer press must change it. Auto Pilot must keep to its lane for a whole lap, and find its way back from awkward places. With the aid off, the check drifts every car into a rail in four ways: 4 seconds after the handbrake is released, the car must be doing over 25 km/h and facing the right way. A car parked against a rail must be able to reverse and drive off.
+Change a row in `COURSE` and the road, rails, bend signs, trees and small map follow. The two sections with length 0 are worked out so that the ends meet. The lake, the port and the tall buildings stay where `scenery.js` puts them. Then run `pnpm run check:course`. The computer drives two laps in every car. With *Steering help* on, a driver who never lifts off the throttle and holds the steering key through each bend must be slowed gently and stay out of the other lane. One who doesn't look, and one who drifts through every big bend, must stay on the road. With it off, the car must get exactly what the driver pressed, and a computer that uses keys and brakes for itself must finish the lap without touching a rail. A tap on the steering key must keep the lane, and a longer press must change it. Auto Pilot must keep to its lane for a whole lap, and find its way back from awkward places. With the aid off, the check drifts every car into a rail in four ways: 4 seconds after the handbrake is released, the car must be doing over 25 km/h and facing the right way. A car parked against a rail must be able to reverse and drive off.
 
 ### Each car's numbers
 
