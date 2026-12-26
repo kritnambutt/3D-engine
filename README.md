@@ -18,7 +18,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
-| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. 27 emotions, 14 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
+| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. 27 emotions to start from, 14 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
 | Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
@@ -29,6 +29,8 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 ![The 14 characters](docs/images/characters-people.webp)
 
 ![Building a character on the library page](docs/images/characters-builder.webp)
+
+![Five emotions at seven strengths](docs/images/characters-levels.webp)
 
 ![The 14 exaggerated faces](docs/images/characters-faces.webp)
 
