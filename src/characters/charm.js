@@ -1,9 +1,9 @@
 // เครื่องประดับ รอยสัก กระเป๋า และของในมือ  แต่ละชนิดเป็นช่องของตัวเอง ใส่พร้อมกันได้
 // make(b, H, worn) คืน { parts: [{mat, f, box, s, bone}] }  bone = ติดกระดูกชิ้นเดียว (ไม่ใส่ = ตามผิวเหมือนเสื้อผ้า)
-import { cone, ball, smin, smax, step, clamp, mix, pipe } from './mesh.js';
+import { hypot, cone, ball, smin, smax, step, clamp, mix, pipe } from './mesh.js';
 import { add, sub, dot, unit, cross, rot, qinv } from './skeleton.js';
 import { deco, lerp3 } from './sew.js';
-const { min, max, abs, hypot, sin, cos, PI, atan2, floor } = Math, TAU = PI * 2;
+const { min, max, abs, sin, cos, PI, atan2, floor } = Math, TAU = PI * 2;
 const around = (c, r) => [c[0] - r, c[1] - r, c[2] - r, c[0] + r, c[1] + r, c[2] + r];
 // แกนของท่อนแขน: d ไปทางมือ · n หลังแขน · e ด้านหน้า
 const axes = (b, s, a, c) => { const A = b.P(s + a), B = b.P(s + c), d = unit(sub(B, A)), n = unit(sub([0, 1, 0], d.map(v => v * d[1]))); return { A, B, d, n, e: cross(d, n), l: hypot(...sub(B, A)) }; };

@@ -1,8 +1,8 @@
 // รองเท้า หมวก แว่น ที่หยิบเปลี่ยนได้
-import { cone, ball, box, curve, smin, smax, step, clamp, mix, union, pipe } from './mesh.js';
+import { hypot, cone, ball, box, curve, smin, smax, step, clamp, mix, union, pipe } from './mesh.js';
 import { add, sub, dot, unit } from './skeleton.js';
 import { plane, ring, lerp3 } from './sew.js';
-const { min, max, abs, hypot, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
+const { min, max, abs, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
 // ---------- รองเท้า ----------
 function shoe(b, sd, { h = .018, grow = .008, len = 0 }) { const k = sd === 'Left' ? 1 : -1, g = b.shape.foot, F = b.P(sd + 'Foot'), y0 = F[1] - .0625 * g, p = (x, y, z) => [F[0] + k * x * g, y0 + y * g, F[2] + z * g], heel = p(0, 0, -.022), toe = p(.004, 0, .076), d = sub(toe, heel), l2 = d[0] ** 2 + d[2] ** 2; const foot2 = (x, z) => { const t = clamp(((x - heel[0]) * d[0] + (z - heel[2]) * d[2]) / l2, 0, 1); return hypot(x - heel[0] - d[0] * t, z - heel[2] - d[2] * t) - mix(.0385, .0475, step(0, .8, t)) * g; };
   const sole = (x, y, z) => { const a = foot2(x, z), c = abs(y - y0 - h * g / 2 - .004 * step(.05, .13, z - F[2])) - h * g / 2; return smax(a, c, .008); }, K = b.P(sd + 'Shin'), up = union(.028 * g, cone(p(0, .062, -.006), p(0, .045, .02), (.036 + grow * .6) * g, .037 * g), ball(p(0, .032, -.02), [.0375 * g, .036 * g, .041 * g]), ball(p(.003, .022, .066), [.0455 * g, .034 * g, .062 * g])), f = (x, y, z) => smax(up(x, y, z), y0 + h * .55 * g - y, .004); return { sole, up: f, p, y0, F, K, g, foot2, B: [F[0] - .075 * g, y0 - .012, F[2] - .085 * g, F[0] + .075 * g, y0 + .13 * g, F[2] + .15 * g] }; }

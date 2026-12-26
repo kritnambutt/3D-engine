@@ -1,8 +1,8 @@
 // ร่างกาย: สูตรผิวในท่าผูกผิว (BIND) และน้ำหนักว่าจุดไหนตามกระดูกชิ้นไหน
 // เสื้อผ้าทุกชิ้นใช้ทรงและน้ำหนักชุดเดียวกับร่างกาย จึงงอไปด้วยกันทุกท่า
-import { cone, ball, box, curve, smin, smax, step, clamp, mix, surface, cut, union } from './mesh.js';
+import { hypot, cone, ball, box, curve, smin, smax, step, clamp, mix, surface, cut, union } from './mesh.js';
 import { joints, fk, BIND, HALF, INDEX, PARENT, add, rot, sub, dot, unit, qmat, qinv, qmul, axis, D2R } from './skeleton.js';
-const { min, max, abs, hypot, exp } = Math; const FINGER = ['Index', 'Middle', 'Ring', 'Pinky'], SIDES = [['Left', 1], ['Right', -1]];
+const { min, max, abs, exp } = Math; const FINGER = ['Index', 'Middle', 'Ring', 'Pinky'], SIDES = [['Left', 1], ['Right', -1]];
 export function body(shape) { const { J, d, hipY, neck } = joints(shape), W = fk(J, BIND), at = (b, o = [0, 0, 0]) => add(W[b].p, rot(W[b].q, o)), P = b => W[b].p, tor = neck - hipY, Y = t => hipY + tor * t, fat = d.fat, F = { torso: null }, u = d.h / 1.5;
   // ---------- ลำตัว: หน้าตัดรีไล่ตามความสูง ----------
   const c = p => curve(p.map(([t, v]) => [Y(t), v * u])), hw = d.hip / .15, sw = d.sh / .255;

@@ -1,9 +1,9 @@
 // เสื้อและกางเกงที่หยิบเปลี่ยนได้  แต่ละชิ้นคืน { parts: [{mat, f, box, s, part}], solid: สูตรปริมาตรที่คลุม }
 // ผิวและเสื้อชั้นในที่อยู่ใต้ solid จะถูกตัดทิ้ง ไม่มีทางทะลุออกมา
-import { cone, ball, box, curve, smin, smax, step, clamp, mix, union, pipe } from './mesh.js';
+import { hypot, cone, ball, box, curve, smin, smax, step, clamp, mix, union, pipe } from './mesh.js';
 import { add, sub, dot, unit } from './skeleton.js';
 import { loft, thighs, plane, lerp3, top, deco, cuff, cuffBox, collar, placket, coat, pants, liner, skirt, jean } from './sew.js';
-const { min, max, abs, hypot, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
+const { min, max, abs, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
 export const TOPS = {
   tee: { name: 'เสื้อยืด', c: 0xf4f1e8, c2: 0xe4572e, make(b) { const u = b.u, t = top(b, { ease: .014, hem: .07, slv: .66, sr: .014, body: .35 }), y = b.Y(.86), nk = (x, yy, z) => smax(abs(b.neckF(x, yy, z) - .013 * u) - .0052, abs(t.trunk(x, yy, z)) - .0065, .004); const band = [b.Y(.5), b.Y(.62)]; return { parts: [{ mat: 'cloth', f: t.f, ends: t.ends, box: t.B, cap: .02 * u }, { mat: 'cloth2', f: nk, box: [-.1, y - .05, -.1, .1, b.neck + .03, .1], s: .005 }, { mat: 'cloth2', f: (x, yy, z) => t.f(x, yy, z) - .0014, ends: [(x, yy) => band[0] - yy, (x, yy) => yy - band[1], (x, yy, z) => abs(x) - b.wx(yy) - .016 * u], depth: 0, th: .003, box: [-.26 * u, band[0] - .03, -.19 * u, .26 * u, band[1] + .03, .19 * u] }], solid: t.solid }; } },
   hoodie: { name: 'เสื้อฮู้ด', hood: 1, c: 0x3f7cac, c2: 0xf4f1e8, make(b) { const u = b.u, t = top(b, { ease: .024, hem: .02, slv: 1.9, sr: .017, body: .25, neck: .02 }), rib = (x, y, z) => { const a = atan2(x, z); return .0011 * cos(a * 46); }, hemB = (x, y, z) => smax(t.trunk(x, y, z) + .004 + rib(x, y, z), max(t.y0 - .026 - y, y - t.y0 - .012), .008), hb = (x, y, z) => smax(hemB(x, y, z), -max(t.trunk(x, y, z) + .014, y - t.y0 - .002), .003);

@@ -1,9 +1,9 @@
 // เสื้อตัวนอก: ช่องแยกจากเสื้อตัวใน ใส่ทับเสื้อตัวไหนก็ได้ (ผ่าหน้าเปิดให้เห็นตัวใน)
 // cover = บริเวณที่เสื้อนอกคลุมมิด เสื้อในตรงนั้นถูกตัดทิ้งไม่ว่าจะหนาแค่ไหน จึงไม่ทะลุออกมา
-import { ball, smin, smax, step, clamp, mix, pipe } from './mesh.js';
+import { hypot, ball, smin, smax, step, clamp, mix, pipe } from './mesh.js';
 import { add } from './skeleton.js';
 import { top, deco, cuff, cuffBox } from './sew.js';
-const { min, max, abs, sin, cos, hypot, atan2 } = Math;
+const { min, max, abs, sin, cos, atan2 } = Math;
 const pz = (f, x, y, u) => { let z = .28 * u; for (let n = 0; n < 50; n++) { const d = f(x, y, z); if (d < 1e-4) break; z -= d * .85; } return z; };
 // gap [ที่คอ, ที่ชาย] ครึ่งความกว้างช่องหน้า · col fold ปกเชิ้ต, lapel ปกสูท, fleece ปกขนแกะ, moto ปกแจ็กเก็ตหนัง · band สาบหน้า
 function jacket(b, { ease = .032, hem = .0, slv = 1.93, sr = .023, body = .12, gap = [.05, .062], col = 'fold', mat = 'cloth', band = .02, pockets, extra }) { const u = b.u, t = top(b, { ease, hem, slv, sr, body, neck: .03 }), yT = b.Y(.93), y0 = t.y0, V = y => mix(gap[1], gap[0], clamp((y - y0) / (yT - y0), 0, 1)) * u, open = (x, y, z) => z > .012 * u ? (V(y) - abs(x)) * .85 : -1;

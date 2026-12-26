@@ -1,6 +1,6 @@
 // หนวดเครา: เปลือกบางพองจากผิวหน้า ตัดขอบด้วยแนวบนแก้มและช่องรอบปาก ขยับตามหัว
-import { smax, smin, curve, cone, union } from './mesh.js';
-const { min, max, abs, hypot, sin, atan2, PI } = Math;
+import { hypot, smax, smin, curve, cone, union } from './mesh.js';
+const { min, max, abs, sin, atan2, PI } = Math;
 // พิกัดหน้า (u, v) หน่วยเมตรของหัวมาตรฐาน v นับจากคาง
 const uv = (H, x, y) => [x / H.k, (y - H.o[1]) / H.k];
 const hairy = (H, a) => (x, y, z) => a * H.k * (.5 - abs(sin(x / H.k * 190 + 1.4 * sin(y / H.k * 60))) + .35 * sin(z / H.k * 230 + y / H.k * 90));

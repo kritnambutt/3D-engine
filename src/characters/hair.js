@@ -1,7 +1,7 @@
 // ทรงผม: ปั้นจากสูตรหัวของตัวละครนั้น จึงเข้ากับทุกทรงหน้า  part 'hair' = ผมยาวที่ตามคอและไหล่ด้วย นอกนั้นติดกับกะโหลก
-import { cone, ball, curve, smin, smax, step, clamp, mix } from './mesh.js';
+import { hypot, cone, ball, curve, smin, smax, step, clamp, mix } from './mesh.js';
 import { sub, unit } from './skeleton.js';
-const { min, max, abs, hypot, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
+const { min, max, abs, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
 const ring = (o, n, R, r) => (x, y, z) => { const a = x - o[0], b = y - o[1], c = z - o[2], h = a * n[0] + b * n[1] + c * n[2], q = Math.sqrt(max(0, a * a + b * b + c * c - h * h)); return hypot(q - R, h) - r; };
 // strand = ลอนเส้นผมเป็นร่องรอบหัว   window = ช่องหน้าที่ผมเว้นไว้ ขอบบนของช่องคือแนวหน้าม้า
 const strand = (c, n, amp, y1, y2) => (x, y, z) => { const a = atan2(x, z - c[2]); return amp * (.5 - abs(sin(a * n / 2 + 1.7 * sin(a * 2)))) * step(y1, y2, y); };

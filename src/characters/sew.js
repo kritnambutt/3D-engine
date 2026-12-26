@@ -1,8 +1,8 @@
 // แพตเทิร์นตัดเย็บ: ลำตัวเสื้อ แขน ปก สาบ กางเกง กระโปรง ทุกชุดใช้ชุดสูตรนี้ร่วมกัน
 // เสื้อผ้าพองออกจากสูตรร่างกายตัวนั้นเอง จึงใส่ได้ทุกสัดส่วน และใช้น้ำหนักกระดูกชุดเดียวกับร่างกาย จึงตามทุกท่า
-import { cone, ball, box, curve, smin, smax, step, clamp, mix, union, pipe } from './mesh.js';
+import { hypot, cone, ball, box, curve, smin, smax, step, clamp, mix, union, pipe } from './mesh.js';
 import { add, sub, dot, unit } from './skeleton.js';
-const { min, max, abs, hypot, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
+const { min, max, abs, sin, cos, PI, atan2 } = Math, TAU = PI * 2;
 export const loft = (wx, wz, cz, y0, y1, k = .02) => (x, y, z) => { const a = wx(y), b = wz(y), q = z - cz(y), r = hypot(x, q), e = hypot(x / a, q / b); return smax(e < 1e-6 ? -min(a, b) : r - r / e, max(y0 - y, y - y1), k); };
 // สะโพกและโคนขาพองออก r (ลำตัวอย่างเดียวแคบกว่าสะโพกจริง)
 export const thighs = (b, r) => (x, y, z) => min(b.limbs.Left.leg(x, y, z), b.limbs.Right.leg(x, y, z)) - r;

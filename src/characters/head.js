@@ -1,6 +1,6 @@
 // หัว: สูตรผิวหน้า และตัวช่วยวางของบนหน้า (ตา คิ้ว ปาก วาดเป็นเส้นสองมิติแล้วแปะลงผิวหน้าด้วย onFace)
-import { ball, cone, smin, smax, surface, cut, grad, union } from './mesh.js';
-const { min, max, abs, hypot } = Math;
+import { hypot, ball, cone, smin, smax, surface, cut, grad, union } from './mesh.js';
+const { min, max, abs } = Math;
 // ทรงหน้า  grown 0 = เด็ก 1 = ผู้ใหญ่ (กะโหลกแคบลง ตาสูงขึ้น) · wide แก้มกว้าง · chin คางยาว · jaw สันกรามเหลี่ยม · cheek โหนกแก้ม · lips ริมฝีปากนูน · ear ขนาดหู · nose ขนาดจมูก
 export const FACE = { grown: 0, wide: 1, chin: 1, jaw: 0, cheek: 0, lips: 0, ear: 1, nose: 1 };
 export const FACES = {

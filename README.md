@@ -25,6 +25,8 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Building kit | Walls, floors, stairs, and the walkable areas that go with them | `src/struct.js`, `src/kit.js`, `src/mesher.js` |
 | Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js`, `src/characters/glb.js` |
 
+![The 14 characters](docs/images/characters-people.webp)
+
 Every part is made of layers, like a body: `structure` (bones), `skin` (surface), and `dressing` (accessories). Each layer can be hidden or replaced on its own.
 
 ## See everything
