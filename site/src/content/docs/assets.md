@@ -98,9 +98,36 @@ scene.add(floor);
 | `assets/booth.js`, `assets/ledwall.js` | Trade-show booths, stages, light rigs and screens |
 | `assets/wind.js` | Movement for flags, banners and leaves |
 | `assets/export.js` | `toGLB(group)` saves a part as GLB |
-| `look/` | Sun, shadows, sky, show lighting, floor reflections |
+| `look/` | Sun, shadows, sky, show lighting, floor reflections, and [drawn styles](#drawn-styles) |
 | `struct.js`, `kit.js` | Buildings with floors and stairs you can walk on |
 | `track/` | The [test course](/vehicles/#the-test-course): road, scenery and computer driver |
+
+## Drawn styles
+
+`look/ink.js` turns a whole scene into a drawing. Models, materials and lights stay as they are: call `ink.render` where you would call `renderer.render`.
+
+```js
+import { createInk, INKS } from '3d-engine/look/ink.js';
+
+const ink = createInk(renderer, INKS.manga);
+ink.render(scene, camera, seconds); // every frame; the time makes the lines wobble
+ink.set({ ...INKS.anime });         // change the style or any setting at any time
+```
+
+| Style | Look |
+|---|---|
+| `manga` | Black ink on paper: hatching that sticks to surfaces, solid black shadows, white outlines in the dark |
+| `dread` | Horror anime: muted colours with inked shadows |
+| `anime` | Two or three flat tones, thin outlines, soft glow |
+
+- **Light does the shading.** One lamp and little ambient light gives the heavy blacks of horror manga. An evenly lit room comes out almost white. `black` and `white` set how dark or bright a surface must be to turn solid.
+- **One colour in a black-and-white picture:** `keep: [.45, .62]` keeps only colours more vivid than that range. Add `hue: [0, .05]` to keep a single hue, such as red.
+- **Lines:** `line` is outline width, `hatch` is shading strength, `boil` is how many times a second the lines wobble (0 for still), and `edge` gives the frame a brushed border.
+- **Anime accents:** `focus: [x, y, strength]` draws speed lines towards a point, `invert: 1` or `2` makes a black-and-white impact frame, and `glow` softens bright areas.
+- **Per mesh:** `mesh.userData.ink = 'paper'` stays white even in shadow, such as a lit window. `'color'` keeps its real colour. `'ink'` is solid black. The lines on characters' faces already have it, from `rig.js`.
+- It draws the scene two or three times per frame, so it is slower than a normal render. Measure the frame rate in large scenes.
+
+![One character in the three styles](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/ink-styles.webp)
 
 ## Add a part
 
