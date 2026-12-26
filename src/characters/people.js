@@ -4,6 +4,7 @@ export const SKIN = [0xffdcc2, 0xf3c49f, 0xe8b48a, 0xd9a074, 0xc68a5c, 0xa96c43,
 export const HAIRC = [0x17110f, 0x2a1c18, 0x5b3522, 0xa8632f, 0xe0b05c, 0x8b2f3a, 0x3a4a7a, 0xe58fa8, 0x8e8c8c, 0xd9d9de];
 // สัดส่วนตั้งต้นของผู้ใหญ่: หัวเล็กเทียบตัว ไหล่กว้าง มือเท้าสมตัว
 const MAN = { head: .25, leg: .492, sh: .375, hip: .172, arm: 1.03, hand: 1.2, foot: 1.22, neck: 1.06, waist: 1.25, hips: .95, chest: 1.05 }, WOMAN = { h: 1.66, head: .24, leg: .5, sh: .312, hip: .176, arm: 1, hand: 1.05, foot: 1.06, fat: .96, waist: .94, hips: 1.07, neck: .84 };
+export const EYEC = [0x24130d, 0x3a2618, 0x5f3a1e, 0x8a5a2b, 0x4a5a48, 0x5c7f56, 0x3f6a8a, 0x6d8796];
 export const PEOPLE = {
   mint: { name: 'มิ้นต์', face: 'young', skin: 0xf3c49f, hair: 'bob', hairC: 0x5b3522, eyes: 'round', eyeC: 0x5f3a1e, brows: 'soft', mouth: 'line', top: 'hoodie', bottom: 'jogger', shoes: 'sneaker', hat: null, glasses: null },
   ton: { name: 'ต้น', shape: { h: 1.72, head: .28, leg: .5, sh: .33, hip: .16, arm: 1.04, hand: 1.14, foot: 1.16, waist: 1.12, hips: .92 }, face: 'teen', skin: 0xe0a67a, hair: 'short', hairC: 0x2a1c18, eyes: 'almond', eyeC: 0x3a2618, brows: 'bold', mouth: 'line', top: 'tee', bottom: 'pants', shoes: 'boot', hat: null, glasses: 'round' },
@@ -22,3 +23,7 @@ export const PEOPLE = {
   kofi: { name: 'โคฟี', role: 'สายสตรีท', shape: { ...MAN, h: 1.85, sh: .405, fat: 1.02, chest: 1.1, waist: 1.18 }, face: 'square', nose: 'broad', skin: 0x4a2b1e, hair: 'curlytop', hairC: 0x17110f, eyes: 'deep', eyeC: 0x24130d, brows: 'strong', mouth: 'plump', beard: 'stubble', outer: null, top: 'tank', bottom: 'cargo', shoes: 'combat', hat: null, glasses: null, earring: 'hoop', necklace: 'pendant', watch: 'square', bracelet: 'beads', tattoo: 'geo', colors: { top: 0xf0ede4 }, manner: 'easy', stand: 'nape' },
   leo: { name: 'เลโอ', role: 'สายเนี้ยบ', shape: { ...MAN, h: 1.82, sh: .39, fat: .97, waist: 1.14 }, face: 'sharp', nose: 'hook', skin: 0xf0c6a0, hair: 'pomp', hairC: 0x4a2e1f, eyes: 'deep', eyeC: 0x4a5a48, brows: 'bold', mouth: 'natural', beard: 'stubble', beardC: 0x3b2418, outer: 'blazerO', top: 'resort', bottom: 'straight', shoes: 'loafer', hat: null, glasses: null, ring: 'seal', watch: 'field', manner: 'calm', stand: 'wall' },
 };
+// รูปร่างสำหรับประกอบตัวเอง ยืมสัดส่วนจากตัวละครข้างบน
+export const BODIES = Object.fromEntries([['teen', 'วัยรุ่น', 'mint'], ['slim', 'หนุ่มสาวผอม', 'ton'], ['man', 'ผู้ชาย', 'arjun'], ['strong', 'ผู้ชายไหล่กว้าง', 'marcus'], ['round', 'ท้วม', 'wit'], ['woman', 'ผู้หญิง', 'dao'], ['grandpa', 'คุณตา', 'boonmee'], ['grandma', 'คุณยาย', 'lamai']].map(([k, name, p]) => [k, { name, shape: PEOPLE[p].shape || {} }]));
+// ตัวเริ่มต้นของหน้าประกอบตัว
+export const BLANK = { name: 'ตัวละครของคุณ', shape: PEOPLE.arjun.shape, face: 'oval', nose: 'soft', skin: SKIN[2], hair: 'short', hairC: HAIRC[1], eyes: 'calm', eyeC: EYEC[1], brows: 'bold', mouth: 'natural', lines: 'none', beard: null, top: 'tee', bottom: 'straight', shoes: 'sneaker', hat: null, glasses: null, manner: 'calm', stand: 'stand' };

@@ -3,7 +3,7 @@ title: Characters
 description: Rigged characters with swappable outfits, faces and emotions, and motion from NVIDIA Kimodo.
 ---
 
-Characters are built from the inside out, like the cars: bones first, then skin, then clothes. Poses are stored as joint angles, so one pose works on every character in every outfit. All of them are original designs, modelled in code. See them in the [3D library](/library/), under the third tab.
+Characters are built from the inside out, like the cars: bones first, then skin, then clothes. Poses are stored as joint angles, so one pose works on every character in every outfit. All of them are original designs, modelled in code. In the [3D library](/library/), the third tab has the ready-made characters and the fourth has every part, with buttons to show one kind at a time. From either one you can put your own character together.
 
 ## Quick start
 
@@ -20,6 +20,8 @@ c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // 
 c.step(dt);           // every frame, dt in seconds
 ```
 
+`set` returns a promise that resolves when the new parts are ready, and it can change `shape` too. Pass the `make` of a `Maker` (see `maker.js`) to model in a worker: the page keeps running, and the old parts stay on screen until the new ones are ready.
+
 Units are metres. x is the character's left, y is up, z is forward, and the origin is on the ground.
 
 ## Files
@@ -32,6 +34,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `kimodo.js` | Reads motion from Kimodo |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
 | `face.js` | Eyes, eyebrows, mouths, wrinkles and emotions |
+| `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
 | `wear.js`, `outer.js` | Tops and bottoms, and the jackets worn over them |
@@ -40,8 +43,12 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `build.js` | Puts a whole character together, bound to its bones |
 | `rig.js` | The character in Three.js |
 | `glb.js` | GLB export |
+| `maker.js`, `worker.js` | Modelling and GLB export in a worker. Without one, they run on the page |
+| `parts.js` | Every kind and style of part in one list, read by the parts tab, the builder and the thumbnails |
+| `studio.js` | The builder panel |
+| `thumbs.webp`, `thumbs.json` | The thumbnails |
 
-Every file except `rig.js` is plain maths and runs in Node.
+Everything except `rig.js` and `studio.js` is plain maths and runs in Node.
 
 ## Three layers
 
@@ -58,7 +65,12 @@ Every file except `rig.js` is plain maths and runs in Node.
 
 ## Emotions
 
-`EMOTIONS` has 13: neutral, happy, laugh, sad, cry, angry, surprised, shy, scared, sleepy, think, wink and smug. Every style of eyes, eyebrows and mouth answers the same set, so swapping a part keeps its emotions.
+`EMOTIONS` has 27. Every style of eyes, eyebrows and mouth answers the same set, so swapping a part keeps its emotions.
+
+- **13 everyday ones:** neutral, happy, laugh, sad, cry, angry, surprised, shy, scared, sleepy, think, wink and smug.
+- **14 exaggerated ones, in manga style (`big`):** delight, burst, love, fluster, sulk, furious, sob, despair, shock, nervous, dizzy, deadpan, villain and yuck.
+
+An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `marks.js`, such as `{ hatch: 1, vein: 1.3 }`. The number is the strength. Every mark is a shape key, so it fades in and out and is saved in the GLB. Line colours follow the skin tone, in `tone()` in `build.js`.
 
 `c.control('lookLeft', 1)` drives single movements: blinks, four gaze directions, and the mouth shapes `aa ih ou ee oh`. They use the VRM names, ready for lip sync.
 
@@ -80,13 +92,17 @@ Feet are put on the ground for you. For sitting poses, `c.seat` is the seat heig
 [Kimodo](https://github.com/nv-tlabs/kimodo) by NVIDIA makes motion from a sentence. Our bones use the names of the SOMA skeleton that Kimodo exports, so its motion plays directly.
 
 1. Make a file with a SOMA model: `kimodo_gen "A person waves hello" --duration 4 --output wave`
-2. Try it: in the library, open a character and choose the last entry of the pose menu to open the `.npz` file.
+2. Try it: in the library, open a character, go to the last tab of the panel, pick the Kimodo button, and open the `.npz` file there.
 3. Keep it: `node tools/kimodo.mjs wave.npz wave.json "Wave"`, then `c.play(openClip(data))` with the contents of `wave.json`.
 
 - Kimodo needs an NVIDIA graphics card. Its docs give about 17 GB of memory, or under 3 GB with `TEXT_ENCODER_DEVICE=cpu`.
 - Only the SOMA models work (77 or 30 joints). The SMPL-X model has a research-only licence, so leave it out.
 - Kimodo only moves the bones. The skin weights and facial expressions come from this library.
 - The clips in `clips/` are converted from the examples in the Kimodo repo (Apache-2.0). Each file names its source in `from`. Any clip you add must be free to share too.
+
+## Add a style to the library
+
+Add it to the table of its kind, such as `HAIR`, then run `pnpm run thumbs:characters` to draw its thumbnail. That takes about 3 minutes for everything, or name the kind: `node tools/character-thumbs.mjs hair`. It uses `sharp` from the `site` folder. If you forget, `check:characters` names the styles without a picture.
 
 ## Part sheets
 
