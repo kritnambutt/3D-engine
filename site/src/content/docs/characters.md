@@ -52,6 +52,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `color.js` | Continuous colours for skin, hair and anything else |
 | `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
+| `muscle.js` | Each muscle, fat, muscle lines, and the ready-made builds (`BUILDS`) |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
 | `wear.js`, `outer.js` | Tops and bottoms, and the jackets worn over them |
 | `gear.js`, `charm.js` | Shoes, hats and glasses, then jewellery, bags, tattoos and hand-held items |
@@ -90,6 +91,33 @@ The ready-made face shapes, noses, hairstyles and eyes are starting points. Cont
 - **`tune`** adds to the chosen style, from −1 to 1, where 0 leaves the style as it is. It covers the face and nose (`HEAD_TUNE`), the hair (`HAIR_TUNE`), and the eyes, eyebrows and mouth (`FACE_TUNE`). The values stay when you change the style.
 - **Live dragging:** `c.set(values, { rough: true })` stretches the bones at once and builds a rough mesh. The full mesh follows by itself about a quarter of a second after the last change, or when you call `c.settle()`.
 - **Adding a slider:** add an entry to `HEAD_TUNE` or `HAIR_TUNE`, use the value in the formula, and add one row to `ranges.js`. The checks then try both of its ends.
+
+## Muscle, fat and builds
+
+![Eight builds, front and side: thin, no muscle, lean, dense, huge, paunch, chubby and heavy](../../../../docs/images/characters-builds.webp)
+
+These live in `shape` too. Every value is a number from 0 to 1, and every one has a slider on the library page.
+
+| Field | What it does |
+|---|---|
+| `man` | Torso shape, from 0 (female) to 1 (male: wide shoulders, narrow waist, a flat broad chest) |
+| `muscle` | Muscle over the whole body |
+| `arms`, `delts`, `pecs`, `abs`, `lats`, `legs` | Arms, shoulders, chest, abs, back and legs on their own. Leave one out and it follows `muscle` |
+| `flab` | Fat: thickens everything and smooths out the muscle lines |
+| `belly` | Only the belly, so the arms can stay thin |
+
+```js
+c.shape('lean');                      // thin plain lean dense huge paunch chubby heavy
+c.shape({ muscle: .4, pecs: .9 });    // set some values, keep the rest
+c.shape({ pecs: null });              // let the chest follow muscle again
+{ who: 'leo', shape: { arms: 1 } }    // as a cue in a scene
+```
+
+![Arms, shoulders, chest and abs at 0, 50 and 100](../../../../docs/images/characters-muscle.webp)
+
+- A build is only a set of values on the same sliders. Height and bones don't change.
+- A new shape means a new mesh, so it isn't meant to change on every frame. While dragging, pass `{ rough: true }` and finish with `c.settle()`.
+- The bare chest (`top: 'bare'`) works for adult men. Anyone else gets the close-fitting sports shirt.
 
 ## Talking
 

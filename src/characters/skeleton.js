@@ -30,7 +30,7 @@ function flip(n) { return  n.startsWith('Left') ? 'Right' + n.slice(4) : n.start
 // ---------- สัดส่วนตัวละคร ----------
 // belly พุงยื่น · neck ความหนาคอ
 // h ความสูงถึงกลางกระหม่อม · head ความสูงหัว · leg สัดส่วนช่วงขา · sh ไหล่ถึงไหล่ · hip สะโพกถึงสะโพก · arm ความยาวแขนเทียบตัว · fat ความหนาตัว · hand ขนาดมือ · foot ขนาดเท้า
-export const SHAPE = { h: 1.5, head: .275, leg: .475, sh: .255, hip: .15, arm: 1, fat: 1, hand: 1, foot: 1, waist: 1, chest: 1, hips: 1, belly: 0, neck: 1 };
+export const SHAPE = { h: 1.5, head: .275, leg: .475, sh: .255, hip: .15, arm: 1, fat: 1, hand: 1, foot: 1, waist: 1, chest: 1, hips: 1, belly: 0, neck: 1, man: 0, muscle: 0, flab: 0 };
 // ตำแหน่งข้อต่อทุกชิ้นตอนกางแขน
 export function joints(shape = {}) { const d = { ...SHAPE, ...shape }, { h } = d, J = {}, hipY = h * d.leg, ank = .062 * d.foot, thigh = (hipY - ank) * .507, neck = h - d.head, tor = neck - hipY, y = t => hipY + tor * t;
   J.Hips = [0, y(.09), 0]; J.Spine1 = [0, y(.2), -.004]; J.Spine2 = [0, y(.36), -.007]; J.Chest = [0, y(.53), -.01]; J.Neck1 = [0, y(.95), -.012]; J.Neck2 = [0, y(1.02), -.004]; J.Head = [0, neck + .02, .004];
