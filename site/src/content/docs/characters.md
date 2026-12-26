@@ -17,6 +17,10 @@ c.play('walk');       // a pose from POSES
 c.feel({ happy: .6, angry: .3 });        // several emotions at once, each 0..1
 c.dial({ smile: .9, 'browUp.L': 1.2 });  // single face muscles (FACE_DIALS)
 c.look(.5, 0);                           // look towards the character's left
+c.say('Hello there!');                   // the mouth follows the words, on top of the emotion
+c.walk(1.4, { sway: 1.3 });              // metres per second, from standing to running
+c.body({ headTurn: 30, 'elbow.L': 60 }); // the body in degrees (BODY_DIALS)
+c.hand('fist', .5, 'R');                 // halfway to a fist, right hand
 c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // works while moving
 c.set({ shape: { h: 1.72, belly: .4 }, tune: { noseSize: .3, hairLong: .5 } }); // sizes and shapes, by degree
 
@@ -34,6 +38,8 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `people.js` | The ready-made characters, `PEOPLE`. A new character is one new entry |
 | `skeleton.js` | Bones, proportions (`SHAPE`) and joint positions |
 | `pose.js` | Poses (`POSES`), manners (`MANNERS`), hand shapes, IK, walking and running |
+| `motion.js` | Controls for the body and hands (`BODY_DIALS`). They add to any pose, and the feet stay where they are |
+| `talk.js` | Turns Thai or English lines, or live sound, into mouth shapes |
 | `kimodo.js` | Reads motion from Kimodo |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
 | `face.js` | Eye, eyebrow, mouth and wrinkle styles, how they are drawn, and the emotions |
@@ -81,6 +87,24 @@ The ready-made face shapes, noses, hairstyles and eyes are starting points. Cont
 - **`tune`** adds to the chosen style, from −1 to 1, where 0 leaves the style as it is. It covers the face and nose (`HEAD_TUNE`), the hair (`HAIR_TUNE`), and the eyes, eyebrows and mouth (`FACE_TUNE`). The values stay when you change the style.
 - **Live dragging:** `c.set(values, { rough: true })` stretches the bones at once and builds a rough mesh. The full mesh follows by itself about a quarter of a second after the last change, or when you call `c.settle()`.
 - **Adding a slider:** add an entry to `HEAD_TUNE` or `HAIR_TUNE`, use the value in the formula, and add one row to `ranges.js`. The checks then try both of its ends.
+
+## Talking
+
+![Talking with a smile and with anger, hands, head turns, crouching and walking speeds, each in seven steps](../../../../docs/images/characters-moves.webp)
+
+`c.say(text)` reads the spelling as syllables and estimates the timing. It returns `{ dur, done, stop }`.
+
+- **With a sound file:** `c.say(text, { audio })` follows the time of the `<audio>` element that is playing. If you have times for each character, as ElevenLabs returns them, pass `timing: alignment` for the closest match.
+- **Without a script:** call `const e = ear(analyser)` once and `c.mouth(e())` on every frame. The mouth is estimated from loudness and pitch range.
+- **Spelling, not a dictionary:** a word that isn't read the way it is spelled can get a syllable wrong.
+- Mouth shapes are in `MOUTH` in `talk.js`.
+
+## Body, hands and walking
+
+- **`body`** adds degrees to whatever pose is playing: head, torso, arms, wrists, each finger, crouching and weight shift. Controls with two sides take `.L` and `.R`. Hands go from −1 (open) to 1 (fist). When the hips move, the knees bend so that the feet stay in place.
+- **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length.
+- **Who moves the character:** normally your game moves `c.root`. With `travel: true` the character walks by itself, and `turn` steers it in degrees per second.
+- `c.speeds` gives the natural walking and running speeds of that character.
 
 ## A face made of muscles
 
