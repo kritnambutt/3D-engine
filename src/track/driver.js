@@ -1,9 +1,9 @@
 // คนขับคอมพิวเตอร์: ขับตามกลางถนนด้วยฝีมือเดียวกันทุกคัน เวลาต่อรอบที่ต่างกันจึงมาจากตัวรถล้วนๆ  คณิตศาสตร์ล้วน ไม่พึ่ง three.js
-import { hands, steering, STICK } from '../vehicles/physics.js';
+import { hands, steering, stick } from '../vehicles/physics.js';
 const { min, max, abs, sin, cos, tan, atan2, sqrt, sign, floor, round, PI } = Math, G = 9.81, clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => a - 2 * PI * round(a / 2 / PI);
-// skill = ใช้แรงยางกี่ส่วนในโค้ง   keys = กดได้แค่สุดกับปล่อยแบบคีย์บอร์ด   lag = ช้ากว่าที่ตาเห็นกี่วินาที   quick = ความไวพวงมาลัยที่ตั้งไว้ (aids.quick)
-export function createDriver(course, pf, { keys = false, lag = keys ? .2 : 0, skill = keys ? .5 : .66, quick = 0 } = {}) {
-  const { vehicle: V } = pf, F = V.axles[0].tire, WB = V.axles[0].position - V.axles[1].position, lat = F.gripLat * G, tight = 2 / sqrt(max(1, V.turningCircle ** 2 - 4 * WB ** 2)), N = course.count, ds = course.step, top = (V.speedLimit || 400) / 3.6, plan = new Float64Array(N), queue = [];
+// skill = ใช้แรงยางกี่ส่วนในโค้ง   keys = กดได้แค่สุดกับปล่อยแบบคีย์บอร์ด   lag = ช้ากว่าที่ตาเห็นกี่วินาที   quick, game = ค่าเดียวกับ aids ของรถ
+export function createDriver(course, pf, { keys = false, lag = keys ? .2 : 0, skill = keys ? .5 : .66, quick = 0, game = false } = {}) {
+  const { vehicle: V } = pf, F = V.axles[0].tire, WB = V.axles[0].position - V.axles[1].position, lat = F.gripLat * G * (game ? stick(F) : 1), tight = 2 / sqrt(max(1, V.turningCircle ** 2 - 4 * WB ** 2)), N = course.count, ds = course.step, top = (V.speedLimit || 400) / 3.6, plan = new Float64Array(N), queue = [];
   // ความเร็วที่แต่ละจุด: โค้งรับได้เท่าไร แล้วไล่ย้อนหลังว่าต้องเริ่มเบรกตรงไหน  ทางลงเขาเบรกได้น้อยลง
   for (let i = 0; i < N; i++) plan[i] = min(top, sqrt(lat * skill / max(1e-4, abs(course.K[i])))); for (let r = 0; r < 2; r++) for (let i = N - 1; i >= 0; i--) { const j = (i + 1) % N, slope = (course.Y[j] - course.Y[i]) / ds; plan[i] = min(plan[i], sqrt(plan[j] ** 2 + 2 * ds * max(1, F.gripLong * G * skill * .8 + G * slope))); }
   const ahead = (A, p, m) => A[(p.i + max(0, floor(m / ds))) % N]; let gas = 0;
@@ -30,7 +30,7 @@ export function createPilot(course, pf, aids = {}, { lane = 1, side = 3.8, slow 
     if (turning || back) { if (!free && s.speed < .4 || stuck > 1.5) { back = !back; stuck = leg = 0; } else if (back && lost < .45 && !blocked(s, nose + .9, nose)) back = false; const w = back ? -1 : 1, e = 2.2 - abs(s.v), wrong = s.v * w < -.3; pedal({ v: s.v, a: !free || wrong || e < -3 ? -8 : e * 1.5 }, dt); out.steer = (turning || sign(off) || 1) * w; out.throttle = brk > .03 || !free ? 0 : max(.08, thr) * w; out.brake = brk; return out; }
     if (blocked(s, nose + .25, nose) && s.speed < .5) { back = true; leg = 0; return out; }
     // พวงมาลัย: ตามโค้งที่จะถึงใน .3 วินาที แล้วแก้ตามระยะที่เยื้องจากกลางเลน   แป้น: ตามความเร็วที่วางไว้ โค้งข้างหน้าทำให้ช้าลงก่อนเสมอ
-    const T = .3, w = 1.25 / max(v, 5), gap = p.side + v * sin(off) * T - at(mid, p, v * T), k = at(course.K, p, v * T), bend = k / max(.3, 1 - k * at(mid, p, v * T)) - w * w * clamp(gap, -4, 4) - 1.9 * w * off, grip = (aids.steer === false ? 1 : .8) * F.tire.gripLat * G * (aids.road ? STICK : 1);
+    const T = .3, w = 1.25 / max(v, 5), gap = p.side + v * sin(off) * T - at(mid, p, v * T), k = at(course.K, p, v * T), bend = k / max(.3, 1 - k * at(mid, p, v * T)) - w * w * clamp(gap, -4, 4) - 1.9 * w * off, grip = (aids.steer === false ? 1 : .8) * F.tire.gripLat * G * (aids.game ? stick(F.tire) : 1);
     out.steer = clamp(-bend / min(tight, grip / (v * v)), -1, 1); const goal = at(plan, p, v * .25), rise = (at(plan, p, v * .25 + 2) ** 2 - goal * goal) / 4, a = clamp(rise + (goal * (abs(gap) > 2.5 ? .6 : 1) - s.v) * 1.2, -5, go * 1.2); pedal({ v: s.v, a: a + (a > -.4 ? .25 + .6 * V.dragArea * s.v * s.v / V.mass + G * (course.Y[(p.i + 3) % N] - course.Y[p.i]) / 3 / ds : 0) }, dt); if (s.v < -.3) { thr = 0; brk = .6; }
     out.throttle = brk > .02 ? 0 : thr; out.brake = brk > .02 ? brk : 0; return out; } };
 }
@@ -41,6 +41,6 @@ export function createWatch(course) { const L = course.length, w = { t: 0, gone:
     if (w.running) { const v = s.speed * 3.6; top = max(top, v); for (const k in course.spans) { const [a, b] = course.spans[k]; if (at > a && at < b) slow[k] = min(slow[k] ?? 1e9, v); } } return done; }; return w; }
 // ให้คอมพิวเตอร์ขับหนึ่งรอบจากจอดนิ่ง ทำทีละช่วงได้: run(มิลลิวินาที) คืนผลเมื่อจบ หน้าเว็บจึงไม่กระตุก
 // ในผลมี hits = ชนราวกี่เฟรม  off = อยู่นอกถนนกี่วินาที  room = เข้าใกล้ขอบถนนสุดกี่เมตร  lean = หัวรถหันเลยทางที่วิ่งมากสุดกี่องศา (ท้ายออก)
-export function createLap(course, sim, pf, o = {}) { const { dt = 1 / 60, limit = 400 } = o, drive = createDriver(course, pf, { quick: sim.aids.quick, ...o }), watch = createWatch(course); let s = sim.reset(course.start), t = 0, hits = 0, off = 0, lean = 0, room = 9; watch.reset(s);
+export function createLap(course, sim, pf, o = {}) { const { dt = 1 / 60, limit = 400 } = o, drive = createDriver(course, pf, { quick: sim.aids.quick, game: sim.aids.game, ...o }), watch = createWatch(course); let s = sim.reset(course.start), t = 0, hits = 0, off = 0, lean = 0, room = 9; watch.reset(s);
   return { run(ms = Infinity) { const end = performance.now() + ms; do { s = sim.step(dt, drive(s, dt), course.ground); t += dt; const p = course.near(s.x, s.z), edge = abs(p.side) - course.W[p.i]; if (s.bump > .2) hits++; if (edge > 0) off += dt; room = min(room, -edge); lean = max(lean, -s.slide * sign(s.yawRate)); const r = watch.step(s, dt); if (r || !(t < limit) || !Number.isFinite(s.x)) return { t: Infinity, ...r, hits, off, room, lean: lean * 180 / PI }; } while (performance.now() < end); return null; } }; }
 export const lap = (...a) => createLap(...a).run();
