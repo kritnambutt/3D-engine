@@ -7,3 +7,4 @@ node_modules/
 dist/
 # rebuild with: pnpm run export:cars / export:assets
 export/**/*.glb
+export/characters/sheets/

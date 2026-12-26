@@ -1,0 +1,4 @@
+// ส่งออกตัวละครเป็น export/characters/<ตัวละคร>.glb พร้อมโครงกระดูก สีหน้า และทุกท่า (ไม่ต้องใช้เบราว์เซอร์)   node tools/export-characters.mjs [ตัวละคร ...]
+import fs from 'node:fs'; import { PEOPLE } from '../src/characters/people.js'; import { characterGLB } from '../src/characters/glb.js'; import { openClip } from '../src/characters/kimodo.js';
+const D = new URL('../src/characters/clips/', import.meta.url), clips = fs.readdirSync(D).filter(f => f.endsWith('.json')).map(f => ({ ...openClip(JSON.parse(fs.readFileSync(new URL(f, D), 'utf8'))), name: 'kimodo-' + f.slice(0, -5) })); fs.mkdirSync('export/characters', { recursive: true });
+for (const id of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PEOPLE)) { if (!PEOPLE[id]) { console.log('ไม่มีตัวละคร', id); process.exit(1); } const g = characterGLB(PEOPLE[id], { id, clips }); fs.writeFileSync(`export/characters/${id}.glb`, g); console.log(id, (g.length / 1e6).toFixed(1), 'MB'); }
