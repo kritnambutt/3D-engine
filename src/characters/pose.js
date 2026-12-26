@@ -47,16 +47,17 @@ export const POSES = {
 // ---------- บุคลิก ----------
 // ท่าเดียวกันแต่ละวัยทำไม่เหมือนกัน  stoop หลังค้อม (องศา) · knee เข่าย่อ · walk/run ค่าเดินวิ่งที่ต่างจากท่ากลาง (ดู gait) และ dur จังหวะ
 export const MANNERS = {
-  easy: { name: 'ทั่วไป', poise: { shoulder: -.25, weight: .6 } },
-  proud: { name: 'มั่นใจ', stoop: -4, poise: { shoulder: .55, weight: .35, feet: .45 }, walk: { stride: .7, sway: 6.5, arm: 24, elbow: 22, lean: 1, dur: 1.04 }, run: { stride: 1.14, lean: 13 } },
-  brisk: { name: 'กระฉับกระเฉง', stoop: -2, poise: { shoulder: .2, weight: -.4, feet: .1 }, walk: { stride: .72, sway: 3.5, arm: 30, elbow: 28, lean: 4, dur: .92 } },
-  calm: { name: 'ใจเย็น', stoop: 1, poise: { shoulder: -.5, even: .35, weight: -.8, feet: .15 }, walk: { stride: .58, sway: 6, arm: 18, bob: .016, dur: 1.16 }, run: { stride: .92, lift: .34, dur: .68 } },
-  grace: { name: 'สง่า', stoop: -3, poise: { shoulder: .1, even: -.2, weight: .85, feet: -.55 }, walk: { stride: .56, sway: 8, arm: 17, elbow: 14, lift: .11, dur: 1.02 } },
-  elder: { name: 'สูงวัย', stoop: 17, poise: { shoulder: -.7, weight: .25, feet: .2 }, knee: 9, walk: { stride: .34, lift: .06, stance: .68, bob: .01, lean: 5, arm: 11, elbow: 26, sway: 5, roll: 13, drop: .035, dur: 1.18 }, run: { stride: .56, lift: .17, stance: .5, bob: .022, lean: 8, arm: 24, elbow: 72, roll: 20, drop: .05, dur: .66 } },
-  granny: { name: 'คุณยายใจดี', stoop: 12, poise: { shoulder: -.6, weight: -.3, feet: -.35 }, knee: 6, walk: { stride: .3, lift: .055, stance: .68, bob: .01, lean: 4, arm: 9, elbow: 32, sway: 4, roll: 12, drop: .03, dur: 1.06 }, run: { stride: .46, lift: .14, stance: .52, bob: .018, lean: 6, arm: 20, elbow: 72, roll: 18, drop: .045, dur: .6 } },
+  easy: { name: 'ทั่วไป', poise: { shoulder: -.25 } },
+  proud: { name: 'มั่นใจ', stoop: -4, poise: { shoulder: .55, feet: .45 }, walk: { stride: .7, sway: 6.5, arm: 24, elbow: 22, lean: 1, dur: 1.04 }, run: { stride: 1.14, lean: 13 } },
+  brisk: { name: 'กระฉับกระเฉง', stoop: -2, poise: { shoulder: .2, feet: .1 }, walk: { stride: .72, sway: 3.5, arm: 30, elbow: 28, lean: 4, dur: .92 } },
+  calm: { name: 'ใจเย็น', stoop: 1, poise: { shoulder: -.5, feet: .15 }, walk: { stride: .58, sway: 6, arm: 18, bob: .016, dur: 1.16 }, run: { stride: .92, lift: .34, dur: .68 } },
+  grace: { name: 'สง่า', stoop: -3, poise: { shoulder: .1, feet: -.55 }, walk: { stride: .56, sway: 8, arm: 17, elbow: 14, lift: .11, dur: 1.02 } },
+  elder: { name: 'สูงวัย', stoop: 17, poise: { shoulder: -.7, feet: .2 }, knee: 9, walk: { stride: .34, lift: .06, stance: .68, bob: .01, lean: 5, arm: 11, elbow: 26, sway: 5, roll: 13, drop: .035, dur: 1.18 }, run: { stride: .56, lift: .17, stance: .5, bob: .022, lean: 8, arm: 24, elbow: 72, roll: 20, drop: .05, dur: .66 } },
+  granny: { name: 'คุณยายใจดี', stoop: 12, poise: { shoulder: -.6, feet: -.35 }, knee: 6, walk: { stride: .3, lift: .055, stance: .68, bob: .01, lean: 4, arm: 9, elbow: 32, sway: 4, roll: 12, drop: .03, dur: 1.06 }, run: { stride: .46, lift: .14, stance: .52, bob: .018, lean: 6, arm: 20, elbow: 72, roll: 18, drop: .045, dur: .6 } },
 };
+// ยืนปกติ = ยืนตรง ลงน้ำหนักสองขาเท่ากัน   คนที่ยืนหย่อนขาคือคนที่ตั้ง poise.weight ไว้เองเท่านั้น บุคลิกไม่ใส่ให้
 // นิสัยการยืนของแต่ละคน (−1..1, 0 = กลางๆ) ค่าจากบุคลิกบวกกับ spec.poise ของตัวละคร   ไหล่ตก–ไหล่ผึ่ง · ไหล่ข้างไหนต่ำกว่า · หลังแอ่น–ค่อม · ทิ้งน้ำหนักขาไหน · ยืนชิด–กว้าง · แขนแนบ–กาง
-export const POISE = { shoulder: { name: 'ไหล่', ends: ['ไหล่ตก', 'ไหล่ผึ่ง'] }, even: { name: 'ระดับไหล่', ends: ['ขวาต่ำ', 'ซ้ายต่ำ'] }, back: { name: 'หลัง', ends: ['ยืดตรง', 'ค่อม'] }, weight: { name: 'ทิ้งน้ำหนัก', ends: ['ขาขวา', 'ขาซ้าย'] }, feet: { name: 'ระยะเท้า', ends: ['ยืนชิด', 'ยืนกว้าง'] }, arms: { name: 'แขนข้างตัว', ends: ['แนบตัว', 'กางออก'] } };
+export const POISE = { shoulder: { name: 'ไหล่', ends: ['ไหล่ตก', 'ไหล่ผึ่ง'] }, even: { name: 'ระดับไหล่', ends: ['ขวาต่ำ', 'ซ้ายต่ำ'] }, back: { name: 'หลัง', ends: ['ยืดตรง', 'ค่อม'] }, weight: { name: 'หย่อนขา', ends: ['ขาขวา', 'ขาซ้าย'] }, feet: { name: 'ระยะเท้า', ends: ['ยืนชิด', 'ยืนกว้าง'] }, arms: { name: 'แขนข้างตัว', ends: ['แนบตัว', 'กางออก'] } };
 export const poiseOf = (manner, own) => { const m = mannerOf(manner)?.poise || MANNERS.easy.poise, o = {}; for (const k in POISE) o[k] = clamp((m[k] || 0) + (own?.[k] || 0), -1.3, 1.3); return o; };
 const mannerOf = m => typeof m === 'string' ? MANNERS[m] || (() => { throw new Error('ไม่มีบุคลิก ' + m); })() : m;
 // ท่าหนึ่งท่าในแบบของตัวละครนั้น (รวมจังหวะ dur)
@@ -91,7 +92,7 @@ function hang(R, W, i, out, fwd, out2, fwd2, palm = [-.86, -.2, -.42]) { const s
 // ทิ้งน้ำหนักขาข้างหนึ่ง: สะโพกเลื่อนไปเหนือขานั้นและยกขึ้น ไหล่เอียงสวน อีกขางอเข่าปลายเท้าเปิดออก   o.weight วางเท้าไว้แบบไหน (คงที่) · w น้ำหนักตอนนี้ (เปลี่ยนได้โดยเท้าไม่ขยับ)
 function stand(J, R, L, who, o, w, feet, skirt) { const pre = (n, a) => { R[n] = qmul(R[n] || Q1, deg(a)); }, a = abs(o.weight), side = o.weight < 0 ? -1 : 1, knee = who?.knee || 0; w = clamp(w, -1.2, 1.2); R.Hips = qmul(deg([0, w * 6, w * 5.6]), R.Hips || Q1); pre('Spine1', [0, -w * 2.4, -w * 5]); pre('Spine2', [0, -w * 1.8, -w * 3]); pre('Chest', [0, -w * 1.2, -w * 1.2]); pre('Neck1', [0, 0, w * 1.8]); pre('Head', [0, -w * 1, w * 2.6]);
   const x0 = J.LeftFoot[0] * (1 + feet * (feet > 0 ? .75 : .3)), T = [1, -1].map(k => { const own = k === side; return { k, p: [k * (x0 + (own ? -.012 : .035) * a * L.leg), J.LeftFoot[1], (own ? -.025 : .105) * a * L.leg * (skirt ? .6 : 1)], yaw: k * (7 + feet * 4 + (own ? 0 : 20 * a)) }; });
-  let hips = add(J.Hips, [w * x0 * .8, -(.003 + .010 * abs(w)) * L.leg - knee * .0011 * L.leg, .012 * L.leg * a]), W = fk(J, R, hips); for (let i = 0; i < 8; i++) { const e = max(...T.map(t => hypot(...sub(t.p, W[(t.k > 0 ? 'Left' : 'Right') + 'Leg'].p)) - (L.thigh + L.shin) * .9985)); if (e <= 0) break; hips = add(hips, [0, -e * 1.1, 0]); W = fk(J, R, hips); }
+  let hips = add(J.Hips, [w * x0 * .8, -(.0012 + .0118 * abs(w)) * L.leg - knee * .0011 * L.leg, .012 * L.leg * a]), W = fk(J, R, hips); for (let i = 0; i < 8; i++) { const e = max(...T.map(t => hypot(...sub(t.p, W[(t.k > 0 ? 'Left' : 'Right') + 'Leg'].p)) - (L.thigh + L.shin) * .9985)); if (e <= 0) break; hips = add(hips, [0, -e * 1.1, 0]); W = fk(J, R, hips); }
   for (const { k, p, yaw } of T) { const s = k > 0 ? 'Left' : 'Right', q = deg([0, yaw, 0]), l = limb(W[s + 'Leg'].p, p, L.thigh, L.shin, rot(q, [0, 0, 1]), [0, -1, 0], [0, 0, -1]); R[s + 'Leg'] = qmul(qinv(W.Hips.q), l.up); R[s + 'Shin'] = qmul(qinv(l.up), l.low); R[s + 'Foot'] = qmul(qinv(l.low), q); } return hips; }
 // แบ่งการบิดรอบแกนแขนจากข้อมือไปที่ท่อนแขนล่าง 60% เหมือนกระดูกสองชิ้นในแขนจริง
 function twist(R, s, k) { const q = R[s + 'Hand'], l = hypot(q[0], q[3]) || 1, w = [q[0] / l, 0, 0, q[3] / l], h = slerp(Q1, w[3] < 0 ? w.map(v => -v) : w, .6); R[s + 'ForeArm'] = qmul(R[s + 'ForeArm'], h); R[s + 'Hand'] = qmul(qinv(h), q); }
