@@ -14,8 +14,15 @@ const c = createCharacter('mint'); // a name from PEOPLE, or your own entry (see
 scene.add(c.root);
 
 c.play('walk');       // a pose from POSES
-c.express('happy');   // an emotion from EMOTIONS
+c.feel({ happy: .6, angry: .3 });        // several emotions at once, each 0..1
+c.dial({ smile: .9, 'browUp.L': 1.2 });  // single face muscles (FACE_DIALS)
+c.look(.5, 0);                           // look towards the character's left
+c.say('Hello there!');                   // the mouth follows the words, on top of the emotion
+c.walk(1.4, { sway: 1.3 });              // metres per second, from standing to running
+c.body({ headTurn: 30, 'elbow.L': 60 }); // the body in degrees (BODY_DIALS)
+c.hand('fist', .5, 'R');                 // halfway to a fist, right hand
 c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // works while moving
+c.set({ shape: { h: 1.72, belly: .4 }, tune: { noseSize: .3, hairLong: .5 } }); // sizes and shapes, by degree
 
 c.step(dt);           // every frame, dt in seconds
 ```
@@ -31,9 +38,18 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `people.js` | The ready-made characters, `PEOPLE`. A new character is one new entry |
 | `skeleton.js` | Bones, proportions (`SHAPE`) and joint positions |
 | `pose.js` | Poses (`POSES`), manners (`MANNERS`), hand shapes, IK, walking and running |
+| `motion.js` | Controls for the body and hands (`BODY_DIALS`). They add to any pose, and the feet stay where they are |
+| `talk.js` | Turns Thai or English lines, or live sound, into mouth shapes |
+| `bond.js` | The links (`LINKS`): emotion to the body, eyes before the head, speech to the head and hands |
+| `stage.js` | Scenes for several characters (`Stage`), written as plain data |
+| `handles.js` | Points on the character that you can drag to change the controls |
 | `kimodo.js` | Reads motion from Kimodo |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
-| `face.js` | Eyes, eyebrows, mouths, wrinkles and emotions |
+| `face.js` | Eye, eyebrow, mouth and wrinkle styles, how they are drawn, and the emotions |
+| `dials.js` | Every control on the face (`FACE_DIALS`), and how emotions, manual changes, gaze and speech add up on the same muscles |
+| `live-face.js` | Redraws the face from the controls on every frame |
+| `flex.js` | Muscles under the skin: jaw, cheeks, brow, nose and lips. Skin and beard move together |
+| `color.js` | Continuous colours for skin, hair and anything else |
 | `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
@@ -45,10 +61,11 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `glb.js` | GLB export |
 | `maker.js`, `worker.js` | Modelling and GLB export in a worker. Without one, they run on the page |
 | `parts.js` | Every kind and style of part in one list, read by the parts tab, the builder and the thumbnails |
-| `studio.js` | The builder panel |
+| `ranges.js` | The ranges of the body sliders (`BODY`) and the shape sliders (`TUNES`) |
+| `studio.js`, `bars.js` | The panel for dressing a character and moving its face, and its sliders |
 | `thumbs.webp`, `thumbs.json` | The thumbnails |
 
-Everything except `rig.js` and `studio.js` is plain maths and runs in Node.
+Everything except `rig.js`, `studio.js`, `bars.js`, `handles.js` and `stage.js` is plain maths and runs in Node.
 
 ## Three layers
 
@@ -62,6 +79,81 @@ Everything except `rig.js` and `studio.js` is plain maths and runs in Node.
 - Skin that is fully covered is removed, so it can't poke through. A hat presses the hair down under it.
 - A jacket (`outer`) goes over any top. Its `cover` says where it hides the top, and that part of the top is removed. Watches and tattoos hide under long sleeves by themselves.
 - Every skirt comes with shorts under it (`liner` in `sew.js`). Keep them. In a skirt, poses that spread or raise a leg switch to plain sitting or standing.
+
+## Sizes and shapes by degree
+
+![Five steps on the sliders for chin and jaw, nose, hair length, height and build](../../../../docs/images/characters-shapes.webp)
+
+The ready-made face shapes, noses, hairstyles and eyes are starting points. Continuous numbers take them from there.
+
+- **`shape`** holds the body's real proportions (`SHAPE` in `skeleton.js`), such as `h` in metres, `leg`, `sh`, `fat`, `belly`, `head` and `hand`.
+- **`tune`** adds to the chosen style, from −1 to 1, where 0 leaves the style as it is. It covers the face and nose (`HEAD_TUNE`), the hair (`HAIR_TUNE`), and the eyes, eyebrows and mouth (`FACE_TUNE`). The values stay when you change the style.
+- **Live dragging:** `c.set(values, { rough: true })` stretches the bones at once and builds a rough mesh. The full mesh follows by itself about a quarter of a second after the last change, or when you call `c.settle()`.
+- **Adding a slider:** add an entry to `HEAD_TUNE` or `HAIR_TUNE`, use the value in the formula, and add one row to `ranges.js`. The checks then try both of its ends.
+
+## Talking
+
+![Talking with a smile and with anger, hands, head turns, crouching and walking speeds, each in seven steps](../../../../docs/images/characters-moves.webp)
+
+`c.say(text)` reads the spelling as syllables and estimates the timing. It returns `{ dur, done, stop }`.
+
+- **With a sound file:** `c.say(text, { audio })` follows the time of the `<audio>` element that is playing. If you have times for each character, as ElevenLabs returns them, pass `timing: alignment` for the closest match.
+- **Without a script:** call `const e = ear(analyser)` once and `c.mouth(e())` on every frame. The mouth is estimated from loudness and pitch range.
+- **Spelling, not a dictionary:** a word that isn't read the way it is spelled can get a syllable wrong.
+- Mouth shapes are in `MOUTH` in `talk.js`.
+
+## Body, hands and walking
+
+- **`body`** adds degrees to whatever pose is playing: head, torso, arms, wrists, each finger, crouching and weight shift. Controls with two sides take `.L` and `.R`. Hands go from −1 (open) to 1 (fist). When the hips move, the knees bend so that the feet stay in place.
+- **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length.
+- **Who moves the character:** normally your game moves `c.root`. With `travel: true` the character walks by itself, and `turn` steers it in degrees per second.
+- `c.speeds` gives the natural walking and running speeds of that character.
+
+## Parts that move together
+
+- **Gaze:** `c.lookAt(character | [x, y, z] | Object3D)` keeps looking at it. The eyes arrive first, then the head, and the chest turns too when it is far to the side. `lookAt(null)` stops.
+- **Emotion** reaches the head, shoulders, back, hands, breathing, blinking and walk. The values are in table `F` in `bond.js`.
+- **Speech** makes the head nod, the eyebrows rise on a question, and the hands gesture.
+- **How strong each link is:** `c.link({ body: 1, gesture: 0 })`. 0 turns a link off. See `LINKS`.
+- **Reaching:** `c.reach('L', [x, y, z])` works out the shoulder and elbow angles, and returns how far the hand still is from the point.
+- **Walking to a place:** `c.go([x, z], { speed, face })` turns, speeds up, slows down, stops and then faces the right way. It returns `{ done, busy, stop }`.
+- **Saving:** `c.save()` returns every setting as JSON, and `c.load()` puts it back.
+
+## In games and in stories
+
+![Two characters in one scene: one walks up and asks a question, the other answers angrily, then they make up](../../../../docs/images/characters-acting.webp)
+
+A game can call `walk`, `go`, `lookAt`, `say` and `feel` at any moment. A story is a list of cues:
+
+```js
+import { Stage } from '3d-engine/characters/stage.js';
+
+const s = new Stage({ mint, leo });               // characters from createCharacter
+s.play([
+  { who: 'mint', walk: 'leo', feel: { happy: .6 }, lookAt: 'leo' },
+  { who: 'leo', with: true, lookAt: 'mint' },      // together with the cue before it
+  { who: 'mint', say: 'Shall we go out today?' },
+  { who: 'leo', say: 'No!', feel: { angry: .8 }, only: true, wait: .4 },
+]);
+
+s.step(dt);                                       // every frame, instead of c.step for each one
+```
+
+- Cues follow each other. `at` pins a cue to a time, `with` starts it with the cue before, `delay` waits first, and `wait` pauses after it. The top of `stage.js` lists everything a cue can hold.
+- For video, call `s.step(1 / 30)` once per frame. The same script gives the same pictures every time.
+- If a name or a field is wrong, `play` says which cue it is in.
+- **Dragging the character:** `grips(box, camera, c)` in `handles.js` adds the points. Call `show('face')` or `show('body')`, and `sync()` on every frame. The box has to cover the canvas exactly, and the `.grip` styles are in `src/gallery.html`.
+
+## A face made of muscles
+
+The face doesn't switch between finished expressions. It is redrawn on every frame from the small controls in `FACE_DIALS`, such as `browUp browTilt lid lidLow lookX smile open pucker lipUp cheek puff`. Controls with two sides also take `.L` and `.R`. Everything that happens on the face adds up on the same controls in `blendFace`, so a character can smile at 60%, be 30% angry, look aside and talk, all at once.
+
+- **Levels:** an emotion is a starting value for many muscles. At low levels the brows and eyes move first, then the corners of the mouth. The mouth opens later, and the drawn marks come last (`CURVE`).
+- **Muscles that follow each other:** a smile lifts the cheeks and narrows the eyes, looking down lowers the lids, an angry brow draws together, and an open mouth takes the chin and beard down with it.
+- **Manual changes and emotions together:** `dial` sets a value on a calm face, and emotions add to it. `c.reads('smile.L')` returns what is really on the face.
+- **Adding a control:** add one row to `LIST` in `dials.js` and use its value in `toDraw` or `toFlex`. Its slider appears on the library page by itself.
+
+The size and shape of eyes, eyebrows and mouth are in the character's `tune` (−1..1, listed in `FACE_TUNE`), as in `c.set({ tune: { eyeSize: .5, browThick: -.3 } })`. Skin, hair, eye and cloth colours still change with `set`, and now show at once without rebuilding. The colour formulas are in `color.js`, for example `skinColor(.4, .2)`.
 
 ## Emotions
 
