@@ -34,6 +34,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `kimodo.js` | Reads motion from Kimodo |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
 | `face.js` | Eyes, eyebrows, mouths, wrinkles and emotions |
+| `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
 | `wear.js`, `outer.js` | Tops and bottoms, and the jackets worn over them |
@@ -64,7 +65,12 @@ Everything except `rig.js` and `studio.js` is plain maths and runs in Node.
 
 ## Emotions
 
-`EMOTIONS` has 13: neutral, happy, laugh, sad, cry, angry, surprised, shy, scared, sleepy, think, wink and smug. Every style of eyes, eyebrows and mouth answers the same set, so swapping a part keeps its emotions.
+`EMOTIONS` has 27. Every style of eyes, eyebrows and mouth answers the same set, so swapping a part keeps its emotions.
+
+- **13 everyday ones:** neutral, happy, laugh, sad, cry, angry, surprised, shy, scared, sleepy, think, wink and smug.
+- **14 exaggerated ones, in manga style (`big`):** delight, burst, love, fluster, sulk, furious, sob, despair, shock, nervous, dizzy, deadpan, villain and yuck.
+
+An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `marks.js`, such as `{ hatch: 1, vein: 1.3 }`. The number is the strength. Every mark is a shape key, so it fades in and out and is saved in the GLB. Line colours follow the skin tone, in `tone()` in `build.js`.
 
 `c.control('lookLeft', 1)` drives single movements: blinks, four gaze directions, and the mouth shapes `aa ih ou ee oh`. They use the VRM names, ready for lip sync.
 
