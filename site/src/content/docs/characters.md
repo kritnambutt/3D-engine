@@ -204,7 +204,7 @@ An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `mark
 | Field | Meaning |
 |---|---|
 | `r` | Joint angles in degrees, `[x, y, z]`, from the T-pose |
-| `hands` | Left and right hand shape: `relax open flat fist point thumb peace grip`. With something in `prop`, the right hand grips by itself |
+| `hands` | Left and right hand shape: `relax open flat fist point thumb peace grip pinch`. With something in `prop`, the right hand grips by itself |
 | `reach` | Where a wrist goes, relative to another bone and measured in upper-arm lengths, so palms meet on every body |
 | `at(t)`, `dur` | A pose that moves in a loop |
 | `legs`, `hip` | Sitting or leaning: where the feet go and how high the hips are, in leg lengths |
