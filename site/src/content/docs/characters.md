@@ -44,6 +44,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `stage.js` | Scenes for several characters (`Stage`), written as plain data |
 | `handles.js` | Points on the character that you can drag to change the controls |
 | `kimodo.js` | Reads motion from Kimodo |
+| `run.js` | A real person's run (one stride cycle from a Kimodo clip), fitted to leg length, speed and slope |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
 | `face.js` | Eye, eyebrow, mouth and wrinkle styles, how they are drawn, and the emotions |
 | `dials.js` | Every control on the face (`FACE_DIALS`), and how emotions, manual changes, gaze and speech add up on the same muscles |
@@ -140,6 +141,8 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 - **`body`** adds degrees to whatever pose is playing: head, torso, arms, wrists, each finger, crouching and weight shift. Controls with two sides take `.L` and `.R`. Hands go from −1 (open) to 1 (fist). When the hips move, the knees bend so that the feet stay in place.
 - **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length.
 - **Who moves the character:** normally your game moves `c.root`. With `travel: true` the character walks by itself, and `turn` steers it in degrees per second.
+- At running speed the body switches to a real person's run, taken from a Kimodo clip. The toe that carries the weight stays pinned to the ground, and there is a short moment in the air between steps.
+- **Slopes:** `walk(2.7, { slope: -.5 })`. Positive goes uphill and negative goes downhill (.5 = half a metre for every metre). The feet follow the slope. The game keeps `c.root` at the height of the ground under the body, and calls `walk` again when the slope changes.
 - `c.speeds` gives the natural walking and running speeds of that character.
 
 ## Parts that move together
@@ -223,6 +226,7 @@ Feet are put on the ground for you. For sitting poses, `c.seat` is the seat heig
 - Kimodo needs an NVIDIA graphics card. Its docs give about 17 GB of memory, or under 3 GB with `TEXT_ENCODER_DEVICE=cpu`.
 - Only the SOMA models work (77 or 30 joints). The SMPL-X model has a research-only licence, so leave it out.
 - Kimodo only moves the bones. The skin weights and facial expressions come from this library.
+- `clips/run.js` is one running step cut from `leap.json` and mirrored into a seamless loop. For another run or walk, make a new clip and use `node tools/kimodo-loop.mjs clip.json startFrame endFrame out.js`.
 - The clips in `clips/` are converted from the examples in the Kimodo repo (Apache-2.0). Each file names its source in `from`. Any clip you add must be free to share too.
 
 ## Add a style to the library
