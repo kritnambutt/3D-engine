@@ -16,7 +16,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Trees | 20 kinds of trees and shrubs common in Thailand | `src/assets/trees.js` |
 | Buildings | 8 styles that fit any outline and number of floors | `src/assets/buildings.js` |
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
-| Period rooms | Bed, dresser, table, chair, lamp, rug, curtains and more from the 1920s to 1950s, 8 radios with working dials, and 6 dolls | `src/assets/home.js`, `src/assets/radios.js`, `src/assets/toys.js` |
+| Period rooms | Bed, dresser, table, chair, lamp, rug, curtains, office bench, wall clock, radiator, double door and more from the 1920s to 1950s, 8 radios with working dials, and 6 dolls | `src/assets/home.js`, `src/assets/radios.js`, `src/assets/toys.js` |
 | Nature | 22 rocks, leaves and grasses that sway in the wind, placed one by one or as a whole meadow | `src/assets/nature.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |

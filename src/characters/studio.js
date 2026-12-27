@@ -6,7 +6,7 @@ import { FACE_DIALS, FACE_GROUPS, AT } from './dials.js'; import { FACE_TUNE } f
 import { readKimodo, readPack } from './kimodo.js'; import { unzipSync } from 'three/addons/libs/fflate.module.js';
 import sheet from './thumbs.webp'; import map from './thumbs.json';
 const css = c => '#' + c.toString(16).padStart(6, '0'), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
-let styled = false; const HAND = { open: 'กาง', flat: 'แบ', fist: 'กำ', point: 'ชี้', thumb: 'ยกโป้ง', grip: 'จับของ', peace: 'สองนิ้ว' };
+let styled = false; const HAND = { open: 'กาง', flat: 'แบ', fist: 'กำ', point: 'ชี้', thumb: 'ยกโป้ง', grip: 'จับของ', pinch: 'หยิบ', peace: 'สองนิ้ว' };
 // ---------- แถบเลื่อนของแต่ละชนิด (โหมดแต่งตัว) ----------
 const HUE = { key: 'hue', name: 'เฉดสี', min: 0, max: 360 }, VIVID = { key: 'vivid', name: 'ความสด', min: 0, max: 1, ends: ['หม่น', 'สด'] }, LIGHT = { key: 'light', name: 'ความสว่าง', min: 0, max: 1, ends: ['มืด', 'สว่าง'] }, any = c => anyColor(c.hue, c.vivid, c.light);
 export const COLORS = {
