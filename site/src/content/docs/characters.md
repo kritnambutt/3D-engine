@@ -18,6 +18,7 @@ c.feel({ happy: .6, angry: .3 });        // several emotions at once, each 0..1
 c.dial({ smile: .9, 'browUp.L': 1.2 });  // single face muscles (FACE_DIALS)
 c.look(.5, 0);                           // look towards the character's left
 c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // works while moving
+c.set({ shape: { h: 1.72, belly: .4 }, tune: { noseSize: .3, hairLong: .5 } }); // sizes and shapes, by degree
 
 c.step(dt);           // every frame, dt in seconds
 ```
@@ -51,6 +52,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `glb.js` | GLB export |
 | `maker.js`, `worker.js` | Modelling and GLB export in a worker. Without one, they run on the page |
 | `parts.js` | Every kind and style of part in one list, read by the parts tab, the builder and the thumbnails |
+| `ranges.js` | The ranges of the body sliders (`BODY`) and the shape sliders (`TUNES`) |
 | `studio.js`, `bars.js` | The panel for dressing a character and moving its face, and its sliders |
 | `thumbs.webp`, `thumbs.json` | The thumbnails |
 
@@ -68,6 +70,17 @@ Everything except `rig.js`, `studio.js` and `bars.js` is plain maths and runs in
 - Skin that is fully covered is removed, so it can't poke through. A hat presses the hair down under it.
 - A jacket (`outer`) goes over any top. Its `cover` says where it hides the top, and that part of the top is removed. Watches and tattoos hide under long sleeves by themselves.
 - Every skirt comes with shorts under it (`liner` in `sew.js`). Keep them. In a skirt, poses that spread or raise a leg switch to plain sitting or standing.
+
+## Sizes and shapes by degree
+
+![Five steps on the sliders for chin and jaw, nose, hair length, height and build](../../../../docs/images/characters-shapes.webp)
+
+The ready-made face shapes, noses, hairstyles and eyes are starting points. Continuous numbers take them from there.
+
+- **`shape`** holds the body's real proportions (`SHAPE` in `skeleton.js`), such as `h` in metres, `leg`, `sh`, `fat`, `belly`, `head` and `hand`.
+- **`tune`** adds to the chosen style, from −1 to 1, where 0 leaves the style as it is. It covers the face and nose (`HEAD_TUNE`), the hair (`HAIR_TUNE`), and the eyes, eyebrows and mouth (`FACE_TUNE`). The values stay when you change the style.
+- **Live dragging:** `c.set(values, { rough: true })` stretches the bones at once and builds a rough mesh. The full mesh follows by itself about a quarter of a second after the last change, or when you call `c.settle()`.
+- **Adding a slider:** add an entry to `HEAD_TUNE` or `HAIR_TUNE`, use the value in the formula, and add one row to `ranges.js`. The checks then try both of its ends.
 
 ## A face made of muscles
 
