@@ -18,7 +18,7 @@
 | `src/assets/trees.js` | ต้นไม้ 20 แบบ (`TREES`) | `tree('mango')`, ปลูกหลายต้น `forest([{id, x, y, z, s, a}])`, ผู้ชมเคลื่อนที่เร็ว `grove([...])` แล้วเรียก `update(x, z, ทิศที่มอง)` ต้นไกลใช้แบบเบาเอง |
 | `src/assets/buildings.js` | ตึก 8 แบบ (`STYLES`) | `building('shophouse', [[0,0],[16,0],[16,12],[0,12]], {floors: 4, seed: 3})` ผังเป็นเมตร รูปร่างใดก็ได้, หลายหลัง `town([...])` |
 | `src/assets/props.js` | รถ ไฟ ป้าย ของริมทาง โครงสร้าง ของในอาคาร (`PROPS`) | `prop('bench')`, หลายชิ้น `scatter([{id, x, y, z, a, s, c}])` วางบนเนินใส่ `up: [x, y, z]` ทิศตั้งฉากกับพื้น ชิ้นนั้นจะเอียงตาม |
-| `src/assets/home.js` | ของในห้องยุค 1920–50 เก้าชิ้น (`HOME`) | `home('bed-iron', {color: 1})`, เปิดโคมไฟ `home('lamp-table', {on: 1})` |
+| `src/assets/home.js` | ของในห้องและอาคารราชการยุค 1920–50 สิบเจ็ดชิ้น (`HOME`) | `home('bed-iron', {color: 1})`, เปิดโคมไฟ `home('lamp-table', {on: 1})` |
 | `src/assets/radios.js` | วิทยุยุค 1930–50 แปดแบบ (`RADIOS`) | `radio('radio-cathedral', {color, on, tune})` |
 | `src/assets/toys.js` | ตุ๊กตาหกแบบ (`TOYS`) | `toy('doll-bear', {color: 1})` |
 | `src/assets/nature.js` | หิน ใบไม้ หญ้า 22 แบบ (`NATURE`) | `nature('fern')`, หลายชิ้น `strew([{id, x, y, z, a, s}])`, ทั้งทุ่ง `meadow({x, z, n, mix})` |
@@ -46,7 +46,10 @@ set.userData.tune(.7);                        // เลื่อนเข็ม�
 ```
 - `color` เลือกชุดสีลำดับที่ 0 ขึ้นไป รายการอยู่ใน `colors` ของแต่ละแบบ
 - โคมไฟและหน้าปัดเรืองแสงเองแต่ไม่ได้ส่องสว่างห้อง ให้วางไฟเพิ่มที่ `lamp.userData.lightAt`
-- `shelf-wall` และ `curtain-pair` ด้านหลังอยู่ที่ z = 0 วางชิดผนังได้เลย ฟูกของ `bed-iron` สูง .46 ม. หัวเตียงอยู่ด้าน −z
+- `shelf-wall` `curtain-pair` `clock-wall` `door-double` `window-sash` และ `lamp-goose` ด้านหลังอยู่ที่ z = 0 วางชิดผนังได้เลย ฟูกของ `bed-iron` สูง .46 ม. หัวเตียงอยู่ด้าน −z
+- `lamp-hang` ยอดก้านอยู่ที่ y = .95 ยกขึ้นไปให้ยอดก้านชนเพดาน
+- `clock-wall` ตั้งเวลาด้วย `home('clock-wall', { time: [10, 25] })` หรือ `clock.userData.time(10, 25)` ตอนหลัง
+- `door-double` ไม่มีตัวหนังสือบนกระจกฝ้า ตำแหน่งกระจกสองบานอยู่ใน `door.userData.panes` เป็น `[x, y, z, กว้าง, สูง]` ใช้วางป้ายเอง
 
 ![ห้องที่จัดด้วยของชุดนี้](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rooms.webp)
 
