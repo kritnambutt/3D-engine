@@ -18,7 +18,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
-| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. 29 emotions to start from, 16 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo) | `src/characters/` |
+| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. Body muscle and fat are sliders too, for the whole body or for arms, shoulders, chest, abs, back and legs, with eight builds to start from. The neck, face fat and jawline have their own sliders, and by default the face follows the build. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. Characters talk from Thai or English text, walk at any speed, look at each other and act out scenes written as plain data. 29 emotions to start from, 16 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, a standing posture you can tune per person, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). A [Colab notebook](tools/kimodo-poses.ipynb) makes new motions from text | `src/characters/` |
 | Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
@@ -31,7 +31,15 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 
 ![Building a character on the library page](docs/images/characters-builder.webp)
 
+![Eight builds, front and side: thin, no muscle, lean, dense, huge, paunch, chubby and heavy](docs/images/characters-builds.webp)
+
+![The 14 characters, head and shoulders, before and after the new neck and jaw](docs/images/characters-neck.webp)
+
 ![Five emotions at seven strengths](docs/images/characters-levels.webp)
+
+![Standing, hands on hips and smiling, before and after](docs/images/characters-natural.webp)
+
+![Two characters acting out a short scene](docs/images/characters-acting.webp)
 
 ![14 of the exaggerated faces](docs/images/characters-faces.webp)
 
@@ -119,7 +127,7 @@ Outside JavaScript, use the GLB files instead of the code.
 | `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view and the live speed and gear must be readable. Then runs `check:drive`, `check:course` and `check:characters`. Takes 1 to 5 minutes, depending on the computer |
 | `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 203 cars with key presses: none may slide unless the handbrake is pulled, or change between D and R while rolling. The steering wheel must reach full lock at any speed, and after a drift or hard braking the car must drive on. Tyres may smoke only in a drift or under hard braking. Takes 30 to 60 seconds |
 | `pnpm run check:course` | Has the computer drive two laps of the test course in every car: none may leave the road or touch a rail. With steering help on, a driver who never lifts off the gas must stay in the lane, and with it off the car must get exactly what the driver presses. Auto Pilot must keep to its lane. Then drifts every car into a rail, and it must be able to drive on. Also checks that nothing sticks out over the road and that a car parked on a slope sits on the ground and doesn't roll away. Takes under a minute |
-| `pnpm run check:characters` | Checks every character without a browser, in two to three minutes: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit, and tries jackets over different tops |
+| `pnpm run check:characters` | Checks every character without a browser, in about four minutes: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit, and tries jackets over different tops and every body build |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 203 cars |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with their skeleton, expressions and animations. Doesn't need a browser |
 | `pnpm run thumbs:characters` | Redraws the small pictures of character parts on the library page. Run it after adding a style. Needs the packages in `site/` |
