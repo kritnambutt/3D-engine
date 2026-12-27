@@ -34,6 +34,9 @@ export const EMOTIONS = {
   dizzy: { big: 1, name: 'มึนตึ้บ', eye: { hide: 1 }, brow: { up: 1, tilt: -1.2 }, mouth: { w: 1.2, open: .45, wave: 1.7, smile: -.2 }, marks: { goggle: 1, spiral: 1, sweat: 1, hatch: .8 } },
   deadpan: { big: 1, name: 'หน้าตาย', eye: { hide: 1 }, brow: { up: .2, arch: -1.2 }, mouth: { smile: 0, w: 1.5 }, marks: { dash: 1, sweat: 1.2 } },
   villain: { big: 1, name: 'ยิ้มร้าย', eye: { open: .62, slant: 1.2, iris: .5, low: .2 }, brow: { up: -.7, tilt: 1.7, arch: -.3 }, mouth: { smile: 1.7, w: 2.1, open: 1, grit: 1 }, marks: { gloom: 1.3, fold: 1.2, knit: .8, crinkle: .8 } },
+  // ---------- แนวสยองขวัญ (คู่กับ look/ink.js) ----------
+  haunted: { big: 1, name: 'ตาค้าง', eye: { open: 1.32, iris: .36 }, brow: { up: .55, tilt: -.6 }, mouth: { smile: -.3, w: .75, open: .2 }, marks: { bag: 1.5, gloom: .6 } },
+  uncanny: { big: 1, name: 'ยิ้มหลอน', eye: { open: 1.25, iris: .3, low: .1 }, brow: { up: 1, tilt: -.5 }, mouth: { smile: 1.9, w: 2.5, open: .85, grit: 1 }, marks: { bag: 1.5, gloom: 1, fold: 1.2 } },
   yuck: { big: 1, name: 'แหวะ', eye: { hide: 1 }, brow: { up: -.4, tilt: .9 }, mouth: { smile: -.9, w: 1.1, open: .6, lick: 1 }, marks: { squint: 1, knit: 1, gloom: .7, sweat: .8, fold: -1 } },
 };
 // สั่งแยกจากอารมณ์ได้: กะพริบตา มองซ้ายขวา และรูปปากตามเสียง (ชื่อตามมาตรฐาน VRM ใช้ลิปซิงก์ต่อได้)

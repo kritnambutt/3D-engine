@@ -1,0 +1,126 @@
+// ลายเส้นหมึก: วาดฉากเดิมใหม่ให้เหมือนการ์ตูนสยองขวัญ ไม่ต้องแก้วัสดุหรือโมเดล
+// 1 วาดฉากตามปกติลงภาพกลาง  2 วาดซ้ำเก็บทิศของผิว  3 รวมเป็นเส้นขอบ เส้นแรเงาที่เกาะผิว เงาดำทึบ และกระดาษ
+// createInk(renderer, { ...INKS.manga }) แล้วเรียก ink.render(scene, camera, เวลาเป็นวินาที) แทน renderer.render
+import * as THREE from 'three';
+import { NOISE, createBeams, createLens } from './lens.js';
+// ค่าที่ปิดไว้ก่อน ทุกแบบเริ่มจากชุดนี้ สลับแบบแล้วจึงไม่มีของเก่าค้าง
+const OFF = { cel: 0, glow: 0, invert: 0, focus: null, edge: 0, hue: null, mute: 0, tinge: 0, fog: 0, fogTop: 0, beam: 0, dof: null, blur: 0, bend: 0, tape: 0, hole: 0 };
+export const INKS = Object.fromEntries(Object.entries({
+  // หมึกดำบนกระดาษ   keep = [เริ่ม, เต็ม] เก็บสีที่สดเกินช่วงนี้ เช่น [.6, .8]   hue = [สี 0..1, ความกว้าง] เก็บเฉพาะโทนนั้น เช่น [0, .05] แดง
+  manga: { name: 'มังงะขาวดำ', paper: 0xf1ede2, ink: 0x0b0a0c, color: 0, keep: [2, 3], line: 1.25, hatch: 1, black: .05, white: .62, gamma: 1, grain: .5, boil: 8, rim: .8 },
+  // หมึกสยองแบบมีสี: สีหม่นหมอง เงาอมน้ำเงินเขียว หมอก ลำแสง แสงฟุ้ง   ใส่ dof และ blur ตามฉาก
+  dread: { name: 'หมึกหม่นมีสี', paper: 0xefe6d2, ink: 0x080b10, color: 1, keep: [0, 1], line: 1.15, hatch: .72, black: .02, white: .46, gamma: .9, grain: .5, boil: 8, rim: .35, wash: 0x55707e, tinge: .6, mute: .5, cool: 0x1f3a42, high: 0xe2cf9c, glow: .5, fog: .03, fogC: 0x2b3d40, fogTop: 3, beam: 1 },
+  // สีแบนสองสามชั้นแบบเซลอนิเมะ แสงฟุ้ง ไม่มีเส้นแรเงา   tones = [เงา/กลาง, กลาง/สว่าง] เทียบกับแสงที่ตกบนผิว
+  anime: { name: 'อนิเมะเซล', paper: 0xffffff, ink: 0x140f1e, color: 1, keep: [0, 1], line: 1, hatch: 0, black: 0, white: 1, gamma: 1, grain: .12, boil: 0, rim: 0, cel: 1, tones: [.2, .75], wash: 0x6a5fa0, warm: 0xfff1dc, glow: .55 }
+}).map(([k, v]) => [k, { ...OFF, ...v }]));
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+const FINISH = /* glsl */`vec3 finish(vec3 res){
+  // ขอบภาพปาดหมึก และเส้นเร่งความรู้สึกพุ่งเข้าหาจุด focus
+  vec2 e = min(vUv, 1. - vUv) / px / 1080. / scale; float rough = noise(vec2(vUv.x + vUv.y * 3., vUv.y - vUv.x) / px / (60. * scale)) * .6 + noise(vUv / px / (9. * scale)) * .4; if (edge > 0.) res = mix(inkC, res, smoothstep(0., .012, min(e.x, e.y) - edge * .16 * rough * rough));
+  if (focus.z > 0.) { vec2 q = (vUv - focus.xy) / px / 1080. / scale; float R = length(q), a = (atan(q.y, q.x) / 6.2832 + .5) * 210., i = floor(a), w = hash(vec2(i, 3. + frame)), len = mix(1.15, .42, focus.z) + .3 * hash(vec2(i, 9. + frame)) , th = smoothstep(len, len + .55, R) * (.25 + .75 * w); vec3 tone = mix(paper * .9, inkC, step(.45, lum(res))); res = mix(res, tone, smoothstep(th * .5 + .05, th * .5 - .05, abs(fract(a) - .5)) * step(.001, th)); }
+  // เฟรมกระแทก: เหลือขาวดำสองค่าแล้วกลับสี
+  if (invert > 0.) { float v = smoothstep(.42, .5, lum(res)); res = mix(paper, inkC, invert > 1.5 ? 1. - v : v); }
+  return res; }`;
+const LUM = 'float lum(vec3 c){ return dot(c, vec3(.3, .55, .15)); }';
+// ขั้นสุดท้ายเมื่อภาพผ่านเลนส์แล้ว ขอบหมึกและเส้นพุ่งจึงคมเสมอ
+const LAST = /* glsl */`varying vec2 vUv; uniform sampler2D tLast; uniform vec2 px; uniform vec3 paper, inkC, focus; uniform float frame, scale, edge, invert, bend, tape, hole, clock; ${NOISE} ${LUM} ${FINISH}
+// bend = เลนส์กว้างโค้งแบบตาแมวหรือกล้องวงจรปิด  tape = ภาพจากเทป  hole = รัศมีช่องมอง เทียบกับความสูงภาพ
+void main(){ vec2 a = vec2(px.y / px.x, 1.), p = (vUv * 2. - 1.) * a, q = vUv; if (bend > 0.) q = p * (1. + bend * dot(p, p)) / (1. + bend * dot(a, a)) / a * .5 + .5;
+  if (tape > 0.) { float row = floor(q.y / px.y / (2. * scale)), k = floor(clock * 12.), tear = smoothstep(.985, 1., noise(vec2(row * .02 - clock * 1.7, 3.))); q.x += tape * px.x * scale * ((hash(vec2(row, k)) - .5) * 1.6 + tear * 26.); }
+  vec3 c = texture2D(tLast, q).rgb;
+  if (tape > 0.) { c.r = mix(c.r, texture2D(tLast, q + vec2(px.x * 3. * scale, 0.)).r, tape); c.b = mix(c.b, texture2D(tLast, q - vec2(px.x * 3. * scale, 0.)).b, tape); c = mix(c, lum(c) * vec3(.86, 1.02, .92), tape * .45); c *= 1. - tape * .2 * step(.5, fract(vUv.y / px.y / (4. * scale))); c += tape * .09 * (hash(gl_FragCoord.xy + floor(clock * 24.) * 7.) - .5); }
+  c = finish(c); if (bend > 0.) c *= 1. - min(1., bend * 2.) * .5 * smoothstep(.5, 1.9, length(p)); if (hole > 0.) c = mix(c, inkC * .4, smoothstep(hole - .05, hole + .03, length(p) + (noise(p * 9.) - .5) * .02)); gl_FragColor = vec4(c, 1.); }`;
+const FRAG = /* glsl */`
+varying vec2 vUv; uniform sampler2D tColor, tNormal, tDepth, tFlat; uniform vec2 px; uniform mat4 invProj, camWorld; uniform vec3 paper, inkC, wash; uniform vec2 keep, clip;
+uniform vec3 focus, hue, warm; uniform vec2 tones;
+uniform sampler2D tBeam; uniform vec3 cool, high, fogC; uniform vec2 dof; uniform float mute, tinge, fog, fogTop, beam, post, clock;
+uniform float exposure, color, line, hatch, black, white, gamma, grain, frame, unit, scale, rim, edge, cel, glow, invert;
+${NOISE}
+float viewZ(vec2 u){ float d = texture2D(tDepth, u).x; return clip.x * clip.y / (clip.y - d * (clip.y - clip.x)); }
+vec3 viewPos(vec2 u){ vec4 p = invProj * vec4(u * 2. - 1., texture2D(tDepth, u).x * 2. - 1., 1.); return p.xyz / p.w; }
+vec3 nor(vec2 u){ return texture2D(tNormal, u).xyz * 2. - 1.; }
+vec3 aces(vec3 c){ c *= exposure / .6; const mat3 A = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777), B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602); c = A * c; c = (c * (c + .0245786) - .000090537) / (c * (.983729 * c + .432951) + .238081); return clamp(B * c, 0., 1.); }
+vec3 enc(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
+vec3 col(vec2 u){ return enc(aces(texture2D(tColor, u).rgb)); }
+vec3 paint(vec2 u){ return cel > .5 ? enc(clamp(texture2D(tFlat, u).rgb, 0., 1.)) : col(u); }
+${LUM}
+// เส้นขอบ: ขั้นของความลึก รอยพับของผิว และรอยต่อของสี
+float edges(vec2 u, float w){ vec2 a = vec2(px.x * w, 0.), b = vec2(0., px.y * w); float z = viewZ(u); vec3 n = nor(u);
+  float z1 = viewZ(u + a), z2 = viewZ(u - a), z3 = viewZ(u + b), z4 = viewZ(u - b), m = min(z, min(min(z1, z2), min(z3, z4)));
+  float dz = max(abs(z1 + z2 - 2. * z), abs(z3 + z4 - 2. * z)) / m; vec3 v = normalize(viewPos(u)); float graze = clamp(-dot(n, v), .05, 1.);
+  float ed = smoothstep(.012, .03, dz * mix(.35, 1., graze));
+  float dn = max(1. - dot(nor(u + a), nor(u - a)), 1. - dot(nor(u + b), nor(u - b))), en = smoothstep(.22, .5, dn);
+  vec3 c1 = paint(u + a), c2 = paint(u - a), c3 = paint(u + b), c4 = paint(u - b); float l1 = lum(c1), l2 = lum(c2), l3 = lum(c3), l4 = lum(c4);
+  float ch = max(distance(c1 / (l1 + .12), c2 / (l2 + .12)), distance(c3 / (l3 + .12), c4 / (l4 + .12))), dl = max(abs(l1 - l2), abs(l3 - l4));
+  float ec = smoothstep(.5, .9, ch) * .8 + smoothstep(.2, .42, dl) * .75;
+  return clamp(max(ed, max(en * .85, ec * smoothstep(60., 20., m))), 0., 1.); }
+// เส้นรูปนอกอย่างเดียว ใช้วาดเส้นขาวในที่มืด
+float outline(vec2 u, float w){ vec2 a = vec2(px.x * w, 0.), b = vec2(0., px.y * w); float z = viewZ(u), z1 = viewZ(u + a), z2 = viewZ(u - a), z3 = viewZ(u + b), z4 = viewZ(u - b), m = min(z, min(min(z1, z2), min(z3, z4)));
+  float dn = max(1. - dot(nor(u + a), nor(u - a)), 1. - dot(nor(u + b), nor(u - b))); return max(smoothstep(.03, .08, max(abs(z1 + z2 - 2. * z), abs(z3 + z4 - 2. * z)) / m), smoothstep(.45, .9, dn) * .7); }
+// เส้นแรเงาหนึ่งชุด: ระนาบซ้อนกันตัดผิว เส้นจึงโค้งตามรูปทรงและอยู่กับผิว ไม่ไหลตามจอ
+// gap = ระยะห่างเป็นพิกเซล  amt = ความเข้ม 0..1  un = ขนาดโลกต่อหนึ่งพิกเซลตรงจุดนั้น
+float strokes(vec3 wp, vec3 wn, vec3 d, float gap, float amt, float seed, float un){ if (amt < .01) return 0.; float slope = length(d - wn * dot(d, wn)); if (slope < .12) return 0.;
+  float p = dot(wp, d), g = clamp(length(vec2(dFdx(p), dFdy(p))), un * slope * .6, un * 5.), o = log2(1. / (gap * g)), f = exp2(floor(o)), mid = smoothstep(.35, .9, fract(o));
+  float q = p * f + (noise3(wp * f * .22 + seed + frame * 3.1) - .5) * .55 + (noise3(wp * f * .9 + seed) - .5) * .16, s = dot(wp, normalize(cross(wn, d))) * f, aa = f * g * .7, r = 0.;
+  for (int j = 0; j < 2; j++) { float b = q + float(j) * .5, i = floor(b), life = noise(vec2(s * .085 + hash(vec2(i, seed + float(j))) * 90., i * 7.31 + seed));
+    float w = amt * mix(.35, 1.15, smoothstep(.2, .7, life)) * smoothstep(.5 - amt * .9, .72 - amt * .9, life) * (j == 0 ? 1. : mid), a = abs(fract(b) - .5); r = max(r, (1. - smoothstep(w * .5 - aa, w * .5 + aa, a)) * smoothstep(0., aa, w)); }
+  return r; }
+${FINISH}
+void main(){
+  vec2 cell = vUv / px / (42. * scale), jit = vec2(noise(cell + frame * 17.3), noise(cell + 91.7 + frame * 11.9)) - .5;
+  float d = texture2D(tDepth, vUv).x; bool sky = d > .99999; vec3 vp = viewPos(vUv), wp = (camWorld * vec4(vp, 1.)).xyz, wn = normalize(mat3(camWorld) * (nor(vUv) + 1e-4));
+  vec3 c = col(vUv); float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = mx > .02 ? (mx - mn) / mx : 0., L = lum(c), un = -vp.z * unit;
+  float t = pow(clamp((L - black) / (white - black), 0., 1.), gamma); t = clamp(t + (noise(vUv / px / (7. * scale)) - .5) * .06, 0., 1.);
+  // เส้นขอบสองรอบเหลื่อมกันนิดเดียว เหมือนลงหมึกซ้ำด้วยมือ
+  float W = line * scale, E = max(edges(vUv + jit * px * 2.2 * W, W * .8), edges(vUv - jit.yx * px * 3.4 * W, W * .5) * .6), h = 0., sh = 1. - t, G = 5.4 * scale;
+  if (!sky) { h = strokes(wp, wn, normalize(vec3(.62, .7, .36)), G, smoothstep(.12, .85, sh) * .62, 3., un);
+    h = max(h, strokes(wp, wn, normalize(vec3(-.58, .74, .34)), G * .95, smoothstep(.45, .95, sh) * .66, 17., un)); h = max(h, strokes(wp, wn, normalize(vec3(.12, .3, -.94)), G * .9, smoothstep(.68, 1., sh) * .75, 41., un)); }
+  float mark = sky ? 1. : texture2D(tNormal, vUv).a, solid = smoothstep(.1, .02, t); if (mark < .9) { h *= mark > .6 ? 0. : 1.; solid *= mark > .6 ? 0. : 1.; if (mark < .3) solid = 1.; }
+  float I = max(max(h * hatch, solid), E); vec3 inkM = inkC;
+  // สี: เก็บเฉพาะที่สดพอ (มังงะ) หรือทั้งภาพ (อนิเมะ)
+  float hu = 0.; if (mx > mn) { vec3 k = (mx - c) / (mx - mn); hu = c.r == mx ? k.b - k.g : c.g == mx ? 2. + k.r - k.b : 4. + k.g - k.r; hu = fract(hu / 6. + 1.); }
+  float hd = abs(fract(hu - hue.x + .5) - .5), kp = max(color, smoothstep(keep.x, keep.y, sat) * smoothstep(.1, .3, mx) * smoothstep(hue.y * 1.25 + .001, hue.y, hd)); if (mark < .6 && mark > .4) kp = 1.; vec3 flatC = c / max(mx, .001) * mix(.5, 1., smoothstep(.05, .45, mx)); flatC = mix(vec3(lum(flatC)), flatC, mix(1.05, .72, color));
+  vec3 tint = paper * mix(mix(vec3(1.), wash, color) * flatC, flatC, smoothstep(.1, .55, t)), o = mix(paper, tint, kp);
+  if (sky) { o = mix(mix(inkC, paper, smoothstep(.3, .75, L)), c, max(color, 0.)); I = E * .9; } else inkM = mix(inkC, enc(aces(texture2D(tColor, vUv).rgb * 2.5)) * wash * .3 + cool * .12, tinge);
+  if (cel > .5 && !sky) { vec3 al = max(texture2D(tFlat, vUv).rgb, vec3(.004)), lit = texture2D(tColor, vUv).rgb * exposure; float il = lum(lit) / lum(al), w = clamp(fwidth(il) * .8, .004, .08); vec3 lc = lit / al; lc /= max(lc.r, max(lc.g, lc.b)) + 1e-4;
+    float a1 = smoothstep(tones.x - w, tones.x + w, il), a2 = smoothstep(tones.y - w, tones.y + w, il); vec3 f = enc(clamp(al, 0., 1.)); f = mix(vec3(lum(f)), f, 1.12); lc = mix(vec3(1.), sqrt(lc), .55);
+    vec3 mid = f * lc * .9; o = mix(f * wash * .8 * mix(vec3(1.), lc, .4), mid, a1); o = mix(o, min(f * warm * lc * 1.12, vec3(1.)), a2); I = max(E, h * hatch); inkM = mix(inkC, f * wash * .25, .35); }
+  float gr = noise(vUv / px / scale) * .55 + noise(vUv / px / (3.2 * scale)) * .45; o *= 1. - grain * .12 * (gr - .3); I *= 1. - grain * .22 * smoothstep(.6, .92, gr);
+  vec3 res = mix(o, inkM, clamp(I, 0., 1.));
+  // แสงฟุ้งแบบฟิลเตอร์ diffusion ที่อนิเมะใช้: เบลอส่วนสว่างแล้วบวกกลับ
+  if (glow > 0.) { vec3 b = vec3(0.); for (int k = 0; k < 4; k++) { float lod = 3. + float(k), s = exp2(lod) * .5; vec2 r = px * s; b += textureLod(tColor, vUv + r * vec2(1., .4), lod).rgb + textureLod(tColor, vUv + r * vec2(-.4, 1.), lod).rgb + textureLod(tColor, vUv + r * vec2(-1., -.4), lod).rgb + textureLod(tColor, vUv + r * vec2(.4, -1.), lod).rgb; } b = aces(b / 16.); res = 1. - (1. - res) * (1. - clamp((b - .12) * glow, 0., 1.)); }
+  // ในที่มืดสนิทกลับเป็นเส้นขาวบนดำ คนและของจึงไม่จมหาย
+  if (rim > 0.) res = mix(res, paper * .86, rim * smoothstep(.16, .03, t) * step(.9, mark) * smoothstep(.35, .8, outline(vUv + jit * px * 2. * W, W * .55)) * (.55 + .45 * noise(vUv / px / (26. * scale))));
+  // โทนหม่น: ลดความสด ย้อมเงาเป็นสีเย็นและส่วนสว่างเป็นสีซีด
+  if (mute > 0.) { float l = lum(res); vec3 g = mix(vec3(l), res, 1. - mute); g = mix(g, g * mix(vec3(1.), high * 1.12, smoothstep(.2, .9, l)), min(1., mute * 1.6)); res = g + cool * .55 * mute * (1. - l) * (1. - l); }
+  // หมอกหนาใกล้พื้น ลอยเป็นหย่อม กลืนทั้งสีและเส้นหมึกตามระยะ
+  if (fog > 0.) { vec3 ro = camWorld[3].xyz, rd = wp - ro; float D = sky ? 200. : length(rd); rd = normalize(rd); float path = D; if (fogTop > 0.) { float k = rd.y / fogTop, y0 = exp(-max(ro.y, 0.) / fogTop); path = abs(k) < 1e-3 ? y0 * D : y0 * (1. - exp(-clamp(k * D, -8., 30.))) / k; }
+    vec3 q = ro + rd * min(D * .55, 7.), dr = vec3(clock * .1, -clock * .03, clock * .05); float wisp = noise3(q * .5 + dr) * .65 + noise3(q * 1.4 - dr) * .35; res = mix(res, fogC, 1. - exp(-fog * max(path, 0.) * (.3 + 1.4 * wisp))); }
+  if (beam > 0.) { vec3 b = vec3(0.); for (int k = 0; k < 4; k++) b += texture2D(tBeam, vUv + px * 2. * vec2(k < 2 ? -1. : 1., k == 0 || k == 2 ? -1. : 1.)).rgb; b = enc(aces(b * .25 * beam)); b = mix(vec3(lum(b)), b, 1. - mute * .35); res = 1. - (1. - res) * (1. - b); }
+  if (post > .5) { float z = sky ? clip.y : -vp.z, cc = dof.y * (z - dof.x) / max(z, .05); gl_FragColor = vec4(res, clamp(cc, -dof.y * 1.4, dof.y)); return; }
+  gl_FragColor = vec4(finish(res), 1.); }`;
+// ติดป้ายให้ชิ้นส่วนได้ด้วย mesh.userData.ink   paper = ขาวเสมอแม้อยู่ในเงา (ตาขาว หน้าต่างที่เปิดไฟ)   color = เก็บสีจริง   ink = ดำทึบ
+export const MARK = { paper: .75, color: .5, ink: .25 };
+const WHITE = new THREE.Color(1, 1, 1), GLOW = new THREE.Color();
+const rgb = h => { const c = new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); return new THREE.Vector3(c.r, c.g, c.b); };
+export function createInk(renderer, opts = {}) { const o = { ...INKS.manga, ...opts }, size = new THREE.Vector2(), U = Object.fromEntries(['tColor', 'tNormal', 'tDepth', 'exposure', 'color', 'line', 'hatch', 'black', 'white', 'gamma', 'grain', 'frame', 'unit', 'scale', 'rim', 'edge', 'cel', 'glow', 'invert', 'mute', 'tinge', 'fog', 'fogTop', 'beam', 'post', 'clock', 'bend', 'tape', 'hole', 'tBeam', 'tLast'].map(k => [k, { value: k[0] === 't' && k[1] < 'a' ? null : 0 }]));
+  Object.assign(U, { px: { value: new THREE.Vector2() }, keep: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector2() }, invProj: { value: null }, camWorld: { value: null }, paper: { value: null }, inkC: { value: null }, wash: { value: null }, focus: { value: new THREE.Vector3() }, hue: { value: new THREE.Vector3() }, tFlat: { value: null }, warm: { value: null }, tones: { value: new THREE.Vector2() }, cool: { value: null }, high: { value: null }, fogC: { value: null }, dof: { value: new THREE.Vector2() } });
+  let A = null, B = null, C = null, beams = null, lens = null; const at = new THREE.Vector3(), flats = new WeakMap(), flatOf = m => { let f = flats.get(m); if (!f) { f = new THREE.MeshBasicMaterial({ side: m.side, alphaTest: m.alphaTest, fog: false, toneMapped: false }); flats.set(m, f); } f.map = m.map || null; f.alphaMap = m.alphaMap || null; f.vertexColors = !!m.vertexColors; f.color.copy(m.color || WHITE); if (m.emissive && m.emissiveIntensity) f.color.add(GLOW.copy(m.emissive).multiplyScalar(m.emissiveIntensity)); return f; }; const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, depthTest: false, depthWrite: false, toneMapped: false })), last = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: LAST, depthTest: false, depthWrite: false, toneMapped: false }), look = quad.material, flat = new THREE.Scene(), eye = new THREE.Camera(), normal = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide }), marks = Object.fromEntries(Object.entries(MARK).map(([k, v]) => [k, new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, opacity: v, blending: THREE.NoBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })])), old = new THREE.Color(); quad.frustumCulled = false; flat.add(quad);
+  const fit = () => { renderer.getDrawingBufferSize(size); const w = size.x, h = size.y; if (A && A.width === w && A.height === h) return; A?.dispose(); B?.dispose();
+    A = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType), generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); C?.dispose(); C = null; B = new THREE.WebGLRenderTarget(w, h, { samples: 4 }); U.px.value.set(1 / w, 1 / h); U.scale.value = h / 1080; };
+  return { options: o, set(v) { Object.assign(o, v); }, cut() { lens?.cut(); }, dispose() { beams?.dispose(); lens?.dispose(); last.dispose(); A?.dispose(); B?.dispose(); C?.dispose(); quad.geometry.dispose(); look.dispose(); normal.dispose(); for (const k in marks) marks[k].dispose(); },
+    render(scene, camera, time = 0) { fit(); const to = renderer.getRenderTarget(), bg = scene.background, om = scene.overrideMaterial, hid = [], tagged = [], auto = renderer.shadowMap.autoUpdate; renderer.setRenderTarget(A); renderer.render(scene, camera);
+      // ของโปร่งใส สไปรต์ และโดมฟ้าไม่มีเส้นขอบของตัวเอง
+      scene.traverse(n => { const m = Array.isArray(n.material) ? n.material[0] : n.material; if (m && n.visible && MARK[n.userData.ink]) tagged.push(n); else if (m && n.visible && (n.isSprite || n.isPoints || n.isLine || m.transparent || m.depthWrite === false)) { hid.push(n); n.visible = false; } });
+      // สีพื้นไม่มีแสง ใช้แยกว่าผิวเข้มเพราะสีของมันหรือเพราะอยู่ในเงา
+      if (o.cel) { C ||= new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 }); const swap = []; scene.traverse(n => { if (n.isMesh && n.visible && n.material) { swap.push([n, n.material]); n.material = Array.isArray(n.material) ? n.material.map(flatOf) : flatOf(n.material); } }); renderer.shadowMap.autoUpdate = false; scene.background = null; renderer.setRenderTarget(C); renderer.render(scene, camera); for (const [n, m] of swap) n.material = m; }
+      renderer.shadowMap.autoUpdate = false; scene.background = null; scene.overrideMaterial = normal; renderer.getClearColor(old); const oa = renderer.getClearAlpha(); renderer.setClearColor(0x8080ff, 1); renderer.setRenderTarget(B); renderer.render(scene, camera);
+      if (tagged.length) { const rest = [], keepMat = tagged.map(n => n.material), ac = renderer.autoClear; scene.overrideMaterial = null; scene.traverse(n => { if (n.material && !tagged.includes(n)) for (const m of [n.material].flat()) if (m.visible) { m.visible = false; rest.push(m); } }); tagged.forEach(n => { n.material = marks[n.userData.ink]; }); renderer.autoClear = false; renderer.render(scene, camera); renderer.autoClear = ac; for (const m of rest) m.visible = true; tagged.forEach((n, i) => { n.material = keepMat[i]; }); }
+      // เลนส์: ระยะโฟกัสเป็นเมตร หรือจุดในฉากที่อยากให้ชัด
+      const near = o.dof ? (o.dof[0].isVector3 ? at.copy(o.dof[0]).applyMatrix4(camera.matrixWorldInverse).z * -1 : o.dof[0]) : 1, px1 = size.y / 1080, radius = o.dof ? o.dof[1] * px1 : 0, shutter = o.blur || 0, post = radius > .5 || shutter > 0 || o.bend > 0 || o.tape > 0 || o.hole > 0; scene.overrideMaterial = null;
+      if (post) { lens ||= createLens(); lens.size(size.x, size.y); if (shutter) lens.track(renderer, scene, camera); else lens.cut(); }
+      renderer.setClearColor(old, oa); scene.overrideMaterial = om; scene.background = bg; renderer.shadowMap.autoUpdate = auto; for (const n of hid) n.visible = true;
+      U.tBeam.value = o.beam ? (beams ||= createBeams()).render(renderer, scene, camera, A.depthTexture, size.x, size.y, { density: (o.fog || .02), top: o.fogTop || 0, time }) : null;
+      for (const k of ['bend', 'tape', 'hole', 'mute', 'tinge', 'fog', 'fogTop', 'color', 'line', 'hatch', 'black', 'white', 'gamma', 'grain', 'rim', 'edge', 'cel', 'glow', 'invert']) U[k].value = o[k] ?? 0; U.focus.value.set(...(o.focus || [.5, .5, 0])); U.hue.value.set(...(o.hue || [0, 1]), 0); U.keep.value.set(...o.keep); U.paper.value = rgb(o.paper); U.inkC.value = rgb(o.ink); U.wash.value = rgb(o.wash ?? 0xffffff); U.warm.value = rgb(o.warm ?? 0xffffff); U.tones.value.set(...(o.tones || [.2, .75])); U.tFlat.value = C?.texture || null; U.beam.value = U.tBeam.value ? o.beam : 0; U.clock.value = time; U.post.value = post ? 1 : 0; U.dof.value.set(near, radius); U.cool.value = rgb(o.cool ?? 0); U.high.value = rgb(o.high ?? 0xffffff); U.fogC.value = rgb(o.fogC ?? 0x333333);
+      U.tColor.value = A.texture; U.tDepth.value = A.depthTexture; U.tNormal.value = B.texture; U.exposure.value = renderer.toneMappingExposure; U.clip.value.set(camera.near, camera.far); U.invProj.value = camera.projectionMatrixInverse; U.camWorld.value = camera.matrixWorld;
+      U.unit.value = 2 * Math.tan(camera.fov * Math.PI / 360) / camera.zoom / A.height; U.frame.value = o.boil ? Math.floor(time * o.boil) % 97 : 0; quad.material = look; renderer.setRenderTarget(post ? lens.target() : to); renderer.render(flat, eye); if (post) { U.tLast.value = lens.blur(renderer, { radius, shutter }); quad.material = last; renderer.setRenderTarget(to); renderer.render(flat, eye); } } }; }

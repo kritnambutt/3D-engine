@@ -18,10 +18,11 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive and 6 motorcycle shapes, built from the skeleton out | `src/vehicles/` |
-| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. Body muscle and fat are sliders too, for the whole body or for arms, shoulders, chest, abs, back and legs, with eight builds to start from. The neck, face fat and jawline have their own sliders, and by default the face follows the build. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. Characters talk from Thai or English text, walk at any speed, look at each other and act out scenes written as plain data. 27 emotions to start from, 14 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, a standing posture you can tune per person, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). A [Colab notebook](tools/kimodo-poses.ipynb) makes new motions from text | `src/characters/` |
+| Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. Body muscle and fat are sliders too, for the whole body or for arms, shoulders, chest, abs, back and legs, with eight builds to start from. The neck, face fat and jawline have their own sliders, and by default the face follows the build. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. Characters talk from Thai or English text, walk at any speed, look at each other and act out scenes written as plain data. 29 emotions to start from, 16 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, a standing posture you can tune per person, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). A [Colab notebook](tools/kimodo-poses.ipynb) makes new motions from text | `src/characters/` |
 | Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
+| Drawn styles | Turns any scene into black-and-white ink manga, ink horror in muted colour, or flat-colour anime, without changing models or materials. Adds fog, light beams, depth of field and motion blur | `src/look/ink.js`, `src/look/lens.js` |
 | Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
 | Building kit | Walls, floors, stairs, and the walkable areas that go with them | `src/struct.js`, `src/kit.js`, `src/mesher.js` |
 | Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js`, `src/characters/glb.js` |
@@ -40,7 +41,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 
 ![Two characters acting out a short scene](docs/images/characters-acting.webp)
 
-![The 14 exaggerated faces](docs/images/characters-faces.webp)
+![14 of the exaggerated faces](docs/images/characters-faces.webp)
 
 Every part is made of layers, like a body: `structure` (bones), `skin` (surface), and `dressing` (accessories). Each layer can be hidden or replaced on its own.
 

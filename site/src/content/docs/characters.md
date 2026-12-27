@@ -190,10 +190,10 @@ The size and shape of eyes, eyebrows and mouth are in the character's `tune` (âˆ
 
 ## Emotions
 
-`EMOTIONS` has 27. Every style of eyes, eyebrows and mouth answers the same set, so swapping a part keeps its emotions.
+`EMOTIONS` has 29. Every style of eyes, eyebrows and mouth answers the same set, so swapping a part keeps its emotions.
 
 - **13 everyday ones:** neutral, happy, laugh, sad, cry, angry, surprised, shy, scared, sleepy, think, wink and smug.
-- **14 exaggerated ones, in manga style (`big`):** delight, burst, love, fluster, sulk, furious, sob, despair, shock, nervous, dizzy, deadpan, villain and yuck.
+- **16 exaggerated ones, in manga style (`big`):** delight, burst, love, fluster, sulk, furious, sob, despair, shock, nervous, dizzy, deadpan, villain, haunted, uncanny and yuck.
 
 An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `marks.js`, such as `{ hatch: 1, vein: 1.3 }`. The number is the strength. Every mark is a shape key, so it fades in and out and is saved in the GLB. Line colours follow the skin tone, in `tone()` in `build.js`. Dark skin gets lines lighter than the skin, and the checker measures that every line stands out on every colour in `SKIN`.
 
