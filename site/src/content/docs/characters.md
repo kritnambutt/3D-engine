@@ -55,7 +55,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `muscle.js` | Each muscle, fat, muscle lines, and the ready-made builds (`BUILDS`) |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
 | `wear.js`, `outer.js` | Tops and bottoms, and the jackets worn over them |
-| `gear.js`, `charm.js` | Shoes, hats and glasses, then jewellery, bags, tattoos and hand-held items |
+| `gear.js`, `hats.js`, `charm.js` | Shoes, soft hats and glasses, then brimmed hats and netted hairpieces, then jewellery, bags, tattoos and hand-held items |
 | `mesh.js` | Turns shape formulas into meshes and cuts hems |
 | `build.js` | Puts a whole character together, bound to its bones |
 | `rig.js` | The character in Three.js |

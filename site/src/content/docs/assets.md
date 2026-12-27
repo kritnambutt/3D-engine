@@ -3,7 +3,7 @@ title: Trees, buildings, props and surfaces
 description: How to place each kind of asset in a scene.
 ---
 
-Import by path. `3d-engine/assets/trees.js` is the file `src/assets/trees.js` in the repo. The names of all parts are in the lists `TREES`, `STYLES`, `PROPS` and `SKINS`, or in the [3D library](/library/).
+Import by path. `3d-engine/assets/trees.js` is the file `src/assets/trees.js` in the repo. The names of all parts are in the lists `TREES`, `STYLES`, `PROPS`, `HOME`, `RADIOS`, `TOYS`, `NATURE` and `SKINS`, or in the [3D library](/library/).
 
 ## Trees
 
@@ -75,6 +75,52 @@ scene.add(scatter([
 ]));
 ```
 
+## Period rooms, radios and dolls
+
+Nine pieces of furniture from the 1920s to 1950s (`HOME`), eight radios from the 1930s to 1950s (`RADIOS`) and six dolls (`TOYS`).
+
+```js
+import { home } from '3d-engine/assets/home.js';
+import { radio } from '3d-engine/assets/radios.js';
+import { toy } from '3d-engine/assets/toys.js';
+
+const lamp = home('lamp-table', { on: 1 });
+const set = radio('radio-keys', { on: 1, tune: .4 });
+scene.add(home('bed-iron', { color: 1 }), lamp, set, toy('doll-bear'));
+
+lamp.userData.power(0);   // switch off; 0 and up sets the brightness
+set.userData.tune(.7);    // move the dial needle, 0 to 1
+```
+
+- `color` picks a colour set, counting from 0. The sets are in `colors` on each entry.
+- Lamps and dials glow but do not light the room. Add a light at `lamp.userData.lightAt`.
+- The back of `shelf-wall` and `curtain-pair` is at z = 0, so they sit flush against a wall. The mattress of `bed-iron` is .46 m high and its head is on the −z side.
+
+![A room set up with these pieces](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rooms.webp)
+
+## Rocks, leaves and grass
+
+Twenty-two pieces (`NATURE`): 7 rocks, 8 leaves and twigs, 7 grasses and ground plants.
+
+```js
+import { nature, strew, meadow } from '3d-engine/assets/nature.js';
+
+scene.add(nature('rock-moss'));
+scene.add(strew([{ id: 'fern', x: 2, z: 1, a: .6, s: .8 }, { id: 'leaves-pile', x: 0, z: 1 }]));
+scene.add(meadow({
+  x: [-9, 9], z: [-14, 2], n: 900,
+  mix: { 'grass-tall': 5, 'grass-dry': 2 },
+  y: groundHeight,   // (x, z) => height of the ground
+  skip: onPath,      // (x, z) => true where nothing should grow
+}));
+```
+
+- Without `color`, `meadow` picks colours at random. Use `color: 0` for a lawn, or the tiles show as a patchwork.
+- Grass sways in the same wind as flags and trees.
+- 1,500 tall clumps plus 1,500 lawn tiles is several million triangles. That suits close shots. For wide views, lower `n` or cover only what the camera sees.
+
+![A meadow with rocks and fallen leaves](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-nature.webp)
+
 ## Surfaces
 
 A skin is a Three.js material whose pattern is sized in metres, so you can put it on any mesh without UVs.
@@ -97,6 +143,7 @@ scene.add(floor);
 |---|---|
 | `assets/booth.js`, `assets/ledwall.js` | Trade-show booths, stages, light rigs and screens |
 | `assets/wind.js` | Movement for flags, banners and leaves |
+| `assets/shape.js` | Modelling tools shared by the furniture, radios, dolls and nature files |
 | `assets/export.js` | `toGLB(group)` saves a part as GLB |
 | `look/` | Sun, shadows, sky, show lighting, floor reflections, and [drawn styles](#drawn-styles) |
 | `struct.js`, `kit.js` | Buildings with floors and stairs you can walk on |

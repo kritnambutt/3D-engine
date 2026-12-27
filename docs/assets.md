@@ -18,18 +18,49 @@
 | `src/assets/trees.js` | ต้นไม้ 20 แบบ (`TREES`) | `tree('mango')`, ปลูกหลายต้น `forest([{id, x, y, z, s, a}])`, ผู้ชมเคลื่อนที่เร็ว `grove([...])` แล้วเรียก `update(x, z, ทิศที่มอง)` ต้นไกลใช้แบบเบาเอง |
 | `src/assets/buildings.js` | ตึก 8 แบบ (`STYLES`) | `building('shophouse', [[0,0],[16,0],[16,12],[0,12]], {floors: 4, seed: 3})` ผังเป็นเมตร รูปร่างใดก็ได้, หลายหลัง `town([...])` |
 | `src/assets/props.js` | รถ ไฟ ป้าย ของริมทาง โครงสร้าง ของในอาคาร (`PROPS`) | `prop('bench')`, หลายชิ้น `scatter([{id, x, y, z, a, s, c}])` วางบนเนินใส่ `up: [x, y, z]` ทิศตั้งฉากกับพื้น ชิ้นนั้นจะเอียงตาม |
+| `src/assets/home.js` | ของในห้องยุค 1920–50 เก้าชิ้น (`HOME`) | `home('bed-iron', {color: 1})`, เปิดโคมไฟ `home('lamp-table', {on: 1})` |
+| `src/assets/radios.js` | วิทยุยุค 1930–50 แปดแบบ (`RADIOS`) | `radio('radio-cathedral', {color, on, tune})` |
+| `src/assets/toys.js` | ตุ๊กตาหกแบบ (`TOYS`) | `toy('doll-bear', {color: 1})` |
+| `src/assets/nature.js` | หิน ใบไม้ หญ้า 22 แบบ (`NATURE`) | `nature('fern')`, หลายชิ้น `strew([{id, x, y, z, a, s}])`, ทั้งทุ่ง `meadow({x, z, n, mix})` |
 | `src/assets/skins.js` | ผิววัสดุ (`SKINS`) | `skin('plaza', {color: 0x888888})` ลายปูเป็นเมตร ไม่ต้องทำ UV |
 | `src/assets/booth.js`, `src/assets/ledwall.js` | บูธงานแสดง: พื้น เวที จอ โครงไฟ และภาพบนจอ | `showroom(b, {n, r, look, cars}, z)` |
 | `src/assets/wind.js` | ลม: ธง ป้ายผ้า ใบไม้ | ใส่ `Clay.cloth()` ตอนปั้น หรือ `cloth(s)`/`sway(s)` ในวัสดุ |
 | `src/vehicles/` | รถ 203 รุ่น มอเตอร์ไซค์ 6 ทรง | ดู `docs/vehicles.md` |
 | `src/characters/` | ตัวละครมีโครงกระดูก เปลี่ยนชุด หน้าตา และอารมณ์ได้ | ดู `docs/characters.md` |
 | `src/track/` | สนามลองขับ: แนวถนน ฉากข้างทาง คนขับคอมพิวเตอร์ | ดู `docs/vehicles.md` หัวข้อ "สนามลองขับ" |
+| `src/assets/shape.js` | เครื่องมือปั้นที่ไฟล์ในบ้าน วิทยุ ตุ๊กตา และธรรมชาติใช้ร่วมกัน | `Bag` เก็บชิ้นตามชั้น แล้ว `assemble(...)` |
 | `src/struct.js`, `src/kit.js` | ก่ออาคารหลายชั้นพร้อมพื้นที่เดิน | `place(...)`, `kit({...})` |
 | `src/look/` | แดด เงา ท้องฟ้า ลายผิว ไฟงานแสดง เงาสะท้อนบนพื้น | `real(...)`, `images(PHOTOS)` |
 | `src/look/ink.js` | วาดฉากเป็นการ์ตูนลายเส้น (`INKS`) | ดูหัวข้อ "โหมดลายเส้น" |
 | `src/assets/export.js` | แปลงเป็น GLB พร้อม UV และภาพผิว | `toGLB(group)` |
 
 แกน: x ตะวันออก, y ขึ้น, z ใต้ หน่วยเมตร จุดวางอยู่ที่พื้นกลางชิ้น
+
+## ห้องยุคเก่า วิทยุ และตุ๊กตา
+```js
+import { home } from '3d-engine/assets/home.js';
+import { radio } from '3d-engine/assets/radios.js';
+const lamp = home('lamp-table', { on: 1 }), set = radio('radio-keys', { on: 1, tune: .4 });
+lamp.userData.power(0);                       // ปิดไฟ ความสว่าง 0 ขึ้นไป
+set.userData.tune(.7);                        // เลื่อนเข็มหน้าปัด 0 ถึง 1
+```
+- `color` เลือกชุดสีลำดับที่ 0 ขึ้นไป รายการอยู่ใน `colors` ของแต่ละแบบ
+- โคมไฟและหน้าปัดเรืองแสงเองแต่ไม่ได้ส่องสว่างห้อง ให้วางไฟเพิ่มที่ `lamp.userData.lightAt`
+- `shelf-wall` และ `curtain-pair` ด้านหลังอยู่ที่ z = 0 วางชิดผนังได้เลย ฟูกของ `bed-iron` สูง .46 ม. หัวเตียงอยู่ด้าน −z
+
+![ห้องที่จัดด้วยของชุดนี้](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rooms.webp)
+
+## หิน ใบไม้ และหญ้า
+```js
+import { nature, strew, meadow } from '3d-engine/assets/nature.js';
+scene.add(nature('rock-moss'));
+scene.add(meadow({ x: [-9, 9], z: [-14, 2], n: 900, mix: { 'grass-tall': 5, 'grass-dry': 2 }, y: groundHeight, skip: onPath }));
+```
+- `y(x, z)` คืนความสูงพื้น `skip(x, z)` คืน `true` ตรงที่ไม่ให้มีหญ้า ไม่ใส่ `color` จะสุ่มสีให้ สนามหญ้าควรใส่ `color: 0` ไม่อย่างนั้นสีจะเป็นตาราง
+- หญ้าโอนตามลมกลางเดียวกับธงและต้นไม้
+- หญ้าสูง 1,500 กอกับสนามหญ้า 1,500 แผ่นเป็นหลายล้านสามเหลี่ยม ใช้กับฉากใกล้ ฉากกว้างให้ลด `n` หรือปูเฉพาะส่วนที่กล้องเห็น
+
+![ทุ่งหญ้า หิน และใบไม้ร่วง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-nature.webp)
 
 ## โหมดลายเส้น (`src/look/ink.js`)
 เปลี่ยนทั้งฉากเป็นการ์ตูนโดยไม่ต้องแก้โมเดล วัสดุ หรือไฟ เรียก `ink.render` แทน `renderer.render`
@@ -73,6 +104,7 @@ ink.set({ ...INKS.anime });                   // เปลี่ยนแบบ�
 ## เพิ่มชิ้นใหม่
 - ต้นไม้ / ตึกแบบใหม่: เพิ่มหนึ่งบรรทัดในตาราง `TREES` หรือ `STYLES`
 - ของชิ้นเล็ก: เพิ่มใน `PROPS` โดยปั้นด้วย `Clay` (`box`, `tube`, `quad`)
+- ของในห้อง วิทยุ ตุ๊กตา ของธรรมชาติ: เพิ่มใน `HOME` `RADIOS` `TOYS` หรือ `NATURE` แต่ละแบบปั้นใน `make(b, ...)` แล้วใส่ชิ้นลงชั้นด้วย `b.put('structure' | 'skin' | 'dressing', วัสดุ, รูปทรง, x, y, z)` ชื่อ `id` ต้องไม่ซ้ำกับชิ้นใดในคลัง
 - ผิวใหม่จาก Meshy: วาง zip ลงโฟลเดอร์ ตั้งชื่อไฟล์เป็นชื่อผิว แล้วรัน `python tools/skins.py <โฟลเดอร์>` จากนั้นเพิ่มใน `SKINS`
 - รัน `pnpm run build` หน้าคลังจะมีชิ้นใหม่เอง แล้วรัน `node tools/assets.mjs` ถ้าต้องการไฟล์ GLB
 - ผิว `alu` (แผ่นอะลูมิเนียมเงินมีร่องแผ่น) ใช้กับผนังเมทัลชีตของอิมแพ็ค ปรับขนาดแผ่นด้วย `joint: [กว้าง, สูง, ร่อง, ความต่างสีต่อแผ่น]` ผิวเป็นสองหน้า อย่าวางหน้าซ้อนกันพอดีเพราะจะกะพริบ
