@@ -40,6 +40,9 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `pose.js` | Poses (`POSES`), manners (`MANNERS`), hand shapes, IK, walking and running |
 | `motion.js` | Controls for the body and hands (`BODY_DIALS`). They add to any pose, and the feet stay where they are |
 | `talk.js` | Turns Thai or English lines, or live sound, into mouth shapes |
+| `bond.js` | The links (`LINKS`): emotion to the body, eyes before the head, speech to the head and hands |
+| `stage.js` | Scenes for several characters (`Stage`), written as plain data |
+| `handles.js` | Points on the character that you can drag to change the controls |
 | `kimodo.js` | Reads motion from Kimodo |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
 | `face.js` | Eye, eyebrow, mouth and wrinkle styles, how they are drawn, and the emotions |
@@ -49,6 +52,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `color.js` | Continuous colours for skin, hair and anything else |
 | `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
+| `muscle.js` | Each muscle, fat, muscle lines, and the ready-made builds (`BUILDS`) |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
 | `wear.js`, `outer.js` | Tops and bottoms, and the jackets worn over them |
 | `gear.js`, `charm.js` | Shoes, hats and glasses, then jewellery, bags, tattoos and hand-held items |
@@ -62,7 +66,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `studio.js`, `bars.js` | The panel for dressing a character and moving its face, and its sliders |
 | `thumbs.webp`, `thumbs.json` | The thumbnails |
 
-Everything except `rig.js`, `studio.js` and `bars.js` is plain maths and runs in Node.
+Everything except `rig.js`, `studio.js`, `bars.js`, `handles.js` and `stage.js` is plain maths and runs in Node.
 
 ## Three layers
 
@@ -81,12 +85,44 @@ Everything except `rig.js`, `studio.js` and `bars.js` is plain maths and runs in
 
 ![Five steps on the sliders for chin and jaw, nose, hair length, height and build](../../../../docs/images/characters-shapes.webp)
 
-The ready-made face shapes, noses, hairstyles and eyes are starting points. Continuous numbers take them from there.
+The ready-made face shapes (oval, square, long, triangular, round, diamond, heart and more), noses, hairstyles and eyes are starting points. Continuous numbers take them from there.
 
-- **`shape`** holds the body's real proportions (`SHAPE` in `skeleton.js`), such as `h` in metres, `leg`, `sh`, `fat`, `belly`, `head` and `hand`.
+- **`shape`** holds the body's real proportions (`SHAPE` in `skeleton.js`), such as `h` in metres, `leg`, `sh`, `fat`, `belly`, `head`, `hand`, `neck` (how thick) and `neckLen` (how long).
 - **`tune`** adds to the chosen style, from −1 to 1, where 0 leaves the style as it is. It covers the face and nose (`HEAD_TUNE`), the hair (`HAIR_TUNE`), and the eyes, eyebrows and mouth (`FACE_TUNE`). The values stay when you change the style.
 - **Live dragging:** `c.set(values, { rough: true })` stretches the bones at once and builds a rough mesh. The full mesh follows by itself about a quarter of a second after the last change, or when you call `c.settle()`.
 - **Adding a slider:** add an entry to `HEAD_TUNE` or `HAIR_TUNE`, use the value in the formula, and add one row to `ranges.js`. The checks then try both of its ends.
+
+## Muscle, fat and builds
+
+![Eight builds, front and side: thin, no muscle, lean, dense, huge, paunch, chubby and heavy](../../../../docs/images/characters-builds.webp)
+
+These live in `shape` too. Every value is a number from 0 to 1, and every one has a slider on the library page.
+
+| Field | What it does |
+|---|---|
+| `man` | Torso shape, from 0 (female) to 1 (male: wide shoulders, narrow waist, a flat broad chest) |
+| `muscle` | Muscle over the whole body |
+| `arms`, `delts`, `pecs`, `abs`, `lats`, `legs` | Arms, shoulders, chest, abs, back and legs on their own. Leave one out and it follows `muscle` |
+| `flab` | Fat: thickens everything and smooths out the muscle lines |
+| `faceFat`, `jawline` | Fat on the face and how sharp the jaw is. Leave them out and they follow the body: thin people get hollow cheeks and a clear jaw, heavy people get full cheeks and a soft one. Set them to give a chubby body a slim face |
+| `belly` | Only the belly, so the arms can stay thin |
+
+```js
+c.shape('lean');                      // thin plain lean dense huge paunch chubby heavy
+c.shape({ muscle: .4, pecs: .9 });    // set some values, keep the rest
+c.shape({ pecs: null });              // let the chest follow muscle again
+c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
+{ who: 'leo', shape: { arms: 1 } }    // as a cue in a scene
+```
+
+![Arms, shoulders, chest and abs at 0, 50 and 100](../../../../docs/images/characters-muscle.webp)
+
+![Face fat and jawline at 0, 50 and 100, front and side](../../../../docs/images/characters-visage.webp)
+
+- A build is only a set of values on the same sliders. The height stays the same. With a lot of fat, the shoulders sit a little closer to the head.
+- A new shape means a new mesh, so it isn't meant to change on every frame. While dragging, pass `{ rough: true }` and finish with `c.settle()`.
+- Every neck shows from the front and the side. `neckLen` makes it longer or shorter without changing the height, and `neck` sets how thick it is.
+- The bare chest (`top: 'bare'`) works for adult men. Anyone else gets the close-fitting sports shirt.
 
 ## Talking
 
@@ -105,6 +141,41 @@ The ready-made face shapes, noses, hairstyles and eyes are starting points. Cont
 - **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length.
 - **Who moves the character:** normally your game moves `c.root`. With `travel: true` the character walks by itself, and `turn` steers it in degrees per second.
 - `c.speeds` gives the natural walking and running speeds of that character.
+
+## Parts that move together
+
+- **Gaze:** `c.lookAt(character | [x, y, z] | Object3D)` keeps looking at it. The eyes arrive first, then the head, and the chest turns too when it is far to the side. `lookAt(null)` stops.
+- **Emotion** reaches the head, shoulders, back, hands, breathing, blinking and walk. The values are in table `F` in `bond.js`.
+- **Speech** makes the head nod, the eyebrows rise on a question, and the hands gesture.
+- **How strong each link is:** `c.link({ body: 1, gesture: 0 })`. 0 turns a link off. See `LINKS`.
+- **Reaching:** `c.reach('L', [x, y, z])` works out the shoulder and elbow angles, and returns how far the hand still is from the point.
+- **Walking to a place:** `c.go([x, z], { speed, face })` turns, speeds up, slows down, stops and then faces the right way. It returns `{ done, busy, stop }`.
+- **Saving:** `c.save()` returns every setting as JSON, and `c.load()` puts it back.
+
+## In games and in stories
+
+![Two characters in one scene: one walks up and asks a question, the other answers angrily, then they make up](../../../../docs/images/characters-acting.webp)
+
+A game can call `walk`, `go`, `lookAt`, `say` and `feel` at any moment. A story is a list of cues:
+
+```js
+import { Stage } from '3d-engine/characters/stage.js';
+
+const s = new Stage({ mint, leo });               // characters from createCharacter
+s.play([
+  { who: 'mint', walk: 'leo', feel: { happy: .6 }, lookAt: 'leo' },
+  { who: 'leo', with: true, lookAt: 'mint' },      // together with the cue before it
+  { who: 'mint', say: 'Shall we go out today?' },
+  { who: 'leo', say: 'No!', feel: { angry: .8 }, only: true, wait: .4 },
+]);
+
+s.step(dt);                                       // every frame, instead of c.step for each one
+```
+
+- Cues follow each other. `at` pins a cue to a time, `with` starts it with the cue before, `delay` waits first, and `wait` pauses after it. The top of `stage.js` lists everything a cue can hold.
+- For video, call `s.step(1 / 30)` once per frame. The same script gives the same pictures every time.
+- If a name or a field is wrong, `play` says which cue it is in.
+- **Dragging the character:** `grips(box, camera, c)` in `handles.js` adds the points. Call `show('face')` or `show('body')`, and `sync()` on every frame. The box has to cover the canvas exactly, and the `.grip` styles are in `src/gallery.html`.
 
 ## A face made of muscles
 
