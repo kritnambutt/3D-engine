@@ -1,4 +1,8 @@
 // รุ่นที่ปั้นจากการวัดของจริง: หนึ่งไฟล์ต่อหนึ่งรุ่น   วิธีเพิ่มรุ่นอยู่ใน docs/vehicles.md
+import bydM6 from './byd-m6.js';
+import bydSeal5 from './byd-seal5.js';
+import bydSl7 from './byd-sl7.js';
+import bydSl8 from './byd-sl8.js';
 import mbC from './mb-c.js';
 import mbCla from './mb-cla.js';
 import mbG from './mb-g.js';
@@ -22,4 +26,4 @@ import tesla3 from './tesla-3.js';
 import teslaY from './tesla-y.js';
 import cybercab from './tesla-cab.js';
 import teslaYL from './tesla-yl.js';
-export const DETAIL = { 'mb-c': mbC, 'mb-cla': mbCla, 'mb-g': mbG, 'mb-glc': mbGlc, 'mb-glc-ev': mbGlcEv, 'mb-gle': mbGle, 'mb-gt': mbGt, 'porsche-718': cayman, 'tesla-3': tesla3, 'tesla-cab': cybercab, 'tesla-y': teslaY, 'tesla-yl': teslaYL, 'toyota-alphard': alphard, 'toyota-ativ': ativ, 'toyota-fj': fj, 'toyota-bz4x': bz4x, 'toyota-ccross': ccross, 'toyota-fortuner': fortuner, 'toyota-gr': gr, 'toyota-hilux': hilux, 'toyota-innova': innova, 'toyota-lc': lc, 'toyota-ycross': ycross };
+export const DETAIL = { 'byd-m6': bydM6, 'byd-seal5': bydSeal5, 'byd-sl7': bydSl7, 'byd-sl8': bydSl8, 'mb-c': mbC, 'mb-cla': mbCla, 'mb-g': mbG, 'mb-glc': mbGlc, 'mb-glc-ev': mbGlcEv, 'mb-gle': mbGle, 'mb-gt': mbGt, 'porsche-718': cayman, 'tesla-3': tesla3, 'tesla-cab': cybercab, 'tesla-y': teslaY, 'tesla-yl': teslaYL, 'toyota-alphard': alphard, 'toyota-ativ': ativ, 'toyota-fj': fj, 'toyota-bz4x': bz4x, 'toyota-ccross': ccross, 'toyota-fortuner': fortuner, 'toyota-gr': gr, 'toyota-hilux': hilux, 'toyota-innova': innova, 'toyota-lc': lc, 'toyota-ycross': ycross };
