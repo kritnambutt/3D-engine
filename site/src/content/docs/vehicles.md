@@ -136,6 +136,30 @@ Engine, gearbox, tyre and weight figures are in `vehicles/specs.js`. Nineteen mo
 
 `platform(m).from` tells you which is which: `'s'` for published, `'e'` for an estimate. Steering wheel turns are in the `LOCK` table with a source for 77 models. Twenty-one of those come from a close variant, a rounded figure or sources that disagree, so they count as estimates. The other models use a typical value for their type. Springs, dampers and tyre grip are estimates for every car.
 
+## Cars from the 1920s to 1940s
+
+`classics.js` has five generic shapes of the period. They are not real models and their sizes are estimates.
+
+| Id | Shape |
+| --- | --- |
+| `car-sedan-1932` | Box sedan in two colours, wire wheels, upright radiator |
+| `car-tourer-1928` | Open tourer with a fabric roof |
+| `car-saloon-1938` | Large sedan with flowing fenders and a tall chrome grille |
+| `car-coupe-1940` | Fastback coupe with headlights set into the fenders |
+| `fire-engine-1935` | Fire engine with an open cab, ladders and hoses |
+
+```js
+import { classic } from '3d-engine/vehicles/classics.js';
+const car = classic('car-saloon-1938', { color: 1, on: 1 });     // color = index or [main, second]. on = headlights, 0 to 1. lod: 1 = light version for distant cars
+car.userData.pose({ dist: 3.2, steer: .3, doors: { FL: 1 } });   // metres travelled (the wheels turn to match), steering in radians, doors 0 to 1
+const [left, right] = car.userData.lamps;                        // where to place real lights. tails, seats and eye work the same way
+```
+
+- They are separate from the 203 models because the structure differs: a ladder frame, leaf springs, solid axles, and fenders and running boards as separate parts. `createDrive` cannot drive them yet. Use `pose` to stage and move them.
+- The cabin is one closed surface with the doors and windows cut out of it, so no wheel or road shows from inside.
+- `pnpm run check:classics` checks the closed cabin, the door openings, the size and the lamp positions in about half a minute.
+- A near car has about 240,000 to 310,000 triangles. In a scene with many cars, use `lod: 1` for the distant ones.
+
 ## Many cars at once
 
 `buildRig` makes a fully detailed car. For a car park, use `Fleet` in `vehicles/fleet.js`. It shows detailed cars near the camera and light ones far away.

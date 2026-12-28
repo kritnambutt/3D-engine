@@ -25,7 +25,7 @@
 | `src/assets/skins.js` | ผิววัสดุ (`SKINS`) | `skin('plaza', {color: 0x888888})` ลายปูเป็นเมตร ไม่ต้องทำ UV |
 | `src/assets/booth.js`, `src/assets/ledwall.js` | บูธงานแสดง: พื้น เวที จอ โครงไฟ และภาพบนจอ | `showroom(b, {n, r, look, cars}, z)` |
 | `src/assets/wind.js` | ลม: ธง ป้ายผ้า ใบไม้ | ใส่ `Clay.cloth()` ตอนปั้น หรือ `cloth(s)`/`sway(s)` ในวัสดุ |
-| `src/vehicles/` | รถ 203 รุ่น มอเตอร์ไซค์ 6 ทรง | ดู `docs/vehicles.md` |
+| `src/vehicles/` | รถ 203 รุ่น มอเตอร์ไซค์ 6 ทรง รถยุค 1920–40 ห้าทรง | ดู `docs/vehicles.md` |
 | `src/characters/` | ตัวละครมีโครงกระดูก เปลี่ยนชุด หน้าตา และอารมณ์ได้ | ดู `docs/characters.md` |
 | `src/track/` | สนามลองขับ: แนวถนน ฉากข้างทาง คนขับคอมพิวเตอร์ | ดู `docs/vehicles.md` หัวข้อ "สนามลองขับ" |
 | `src/assets/shape.js` | เครื่องมือปั้นที่ไฟล์ในบ้าน วิทยุ ตุ๊กตา และธรรมชาติใช้ร่วมกัน | `Bag` เก็บชิ้นตามชั้น แล้ว `assemble(...)` |

@@ -17,7 +17,7 @@ import { carMesh } from './vehicles/core.js';
 import { solid } from './vehicles/rig.js';
 import { pack, GLASS, glassMaterial, geometry } from './vehicles/look.js';
 import { createLive, COLORS, carPaint, LAYERS as CAR } from './vehicles/live.js';
-import { BIKES, bikeBags } from './vehicles/bikes.js';
+import { BIKES, bikeBags } from './vehicles/bikes.js'; import { CLASSICS, classic } from './vehicles/classics.js';
 import { carGLB, bikeGLB } from './vehicles/glb.js';
 import { PEOPLE, BLANK } from './characters/people.js';
 import { createCharacter, boneView, LAYERS as BODY } from './characters/rig.js';
@@ -40,7 +40,7 @@ const CLIPS = [stroll, pointing, sneak, dance, leap, pickup].map(openClip), peop
 // draft = ตัวที่กำลังประกอบ อยู่ต่อแม้กลับไปเลือกชิ้นอื่นจากหน้ารวม
 let draft = null; const mine = { id: 'person-mine', person: 'mine', name: BLANK.name, sub: 'เลือกชิ้นส่วนจากแผงนี้ได้เลย', make: () => person(draft || BLANK, 'live', 0) };
 const parts = PARTS.flatMap(p => options(p).map(o => ({ id: `part-${thumbId(p, o.id)}`, name: o.name, cat: p.name, group: p.group, part: [p.key, o.id], sprite: thumbId(p, o.id), make: mine.make })));
-const CATS = [ { name: 'รถยนต์', items: cars }, { name: 'มอเตอร์ไซค์', items: bikes }, { name: 'ตัวละคร', items: people, build: 1 }, { name: 'ชิ้นส่วนตัวละคร', items: parts, build: 1 },
+const CATS = [ { name: 'รถยนต์', items: cars }, { name: 'มอเตอร์ไซค์', items: bikes }, { name: 'รถยุค 1920–40', items: CLASSICS.map(t => ({ id: t.id, name: t.name, sub: `${t.sub} · ทรงทั่วไป ขนาดประมาณ ไม่ใช่รุ่นจริง`, make: () => classic(t.id, { on: .4 }) })) }, { name: 'ตัวละคร', items: people, build: 1 }, { name: 'ชิ้นส่วนตัวละคร', items: parts, build: 1 },
   { name: 'ต้นไม้', items: TREES.map((t, i) => ({ id: t.id, name: t.name, sub: `สูง ${t.h} ม. พุ่มกว้าง ${(t.r * 2).toFixed(1)} ม.`, make: () => tree(t.id) })) },
   { name: 'ตึก', items: STYLES.map((s, i) => ({ id: s.id, name: s.name, sub: `ตัวอย่าง ${s.floors} ชั้น สูง ${buildingHeight(s.id, s.floors).toFixed(0)} ม. ปรับผังและจำนวนชั้นได้`, make: () => centered(s.id, { seed: i + 3 }) })) },
   { name: 'โครงสร้างและของในอาคาร', items: PROPS.filter(p => ['โครงสร้าง', 'ของในอาคาร'].includes(p.cat)) }, { name: 'รถและของริมทาง', items: PROPS.filter(p => !['โครงสร้าง', 'ของในอาคาร'].includes(p.cat)) },

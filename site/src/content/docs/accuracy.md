@@ -19,6 +19,7 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 - **Lamps, creases and small parts** are simplified.
 - **Cabins** are generic, except the 718 Cayman GT4's, which is measured from one image, the Alphard's, which is matched by eye, and the Tesla-specific seat layout, central display and Cybercab controls.
 - **Motorcycles** are generic shapes, not real models.
+- **Cars from the 1920s to 1940s** are generic shapes of the period, not real models. Their sizes are estimates.
 
 ## Physics
 
