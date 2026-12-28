@@ -12,9 +12,10 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
-    "check": "node tools/check-doors.mjs && node tools/check-cabin.mjs && node tools/check-cybercab.mjs && node tools/check-tesla-interiors.mjs && node tools/check-drive.mjs && node tools/check-course.mjs && node tools/check-drive-audio.mjs && node tools/check-characters.mjs && node tools/check-acting.mjs",
+    "check": "node tools/check-doors.mjs && node tools/check-cabin.mjs && node tools/check-classics.mjs && node tools/check-cybercab.mjs && node tools/check-tesla-interiors.mjs && node tools/check-drive.mjs && node tools/check-course.mjs && node tools/check-drive-audio.mjs && node tools/check-characters.mjs && node tools/check-acting.mjs",
     "check:doors": "node tools/check-doors.mjs",
     "check:cabin": "node tools/check-cabin.mjs",
+    "check:classics": "node tools/check-classics.mjs",
     "check:drive": "node tools/check-drive.mjs",
     "check:course": "node tools/check-course.mjs",
     "check:characters": "node tools/check-characters.mjs && node tools/check-acting.mjs",
