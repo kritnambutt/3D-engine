@@ -2,21 +2,20 @@
 //   วาดลงบนผิวหน้าในเชเดอร์ของหัวเลย (planar จากด้านหน้า) จึงไม่มีแผ่นลอย ไม่กะพริบเวลามองไกล และยืดตามกล้ามเนื้อหน้าเอง
 //   แถวบนคือเส้น (ขนตา รอยพับ) แถวกลางคือช่องเปิดตา (ตาขาว ความทึบ = ช่องที่เห็นลูกตา) แถวล่างคือตาปิด ตาดำ แสงในตา และจมูก
 //   ตาดำอยู่คนละช่องกับเปลือกตา จึงกลอกตามได้โดยไม่ต้องวาดเพิ่ม และเลื่อนเข้าหาคนดูนิดหนึ่งเหมือนอยู่ลึกกว่าเปลือกตา
-//   วาดเองก็ได้: eyeSheet({ image, flat: 1 }) ดู FLAT   ส่วนที่เป็นคณิตศาสตร์ล้วน (frameOf, CELLS) ใช้ใน node ได้
+//   วาดเองก็ได้: เอาแม่แบบจาก c.eyeTemplate() ไปวาดทับ แล้ว c.eyeSheet('ภาพ.png')   ส่วนที่เป็นคณิตศาสตร์ล้วน (frameOf, CELLS, FLAT) ใช้ใน node ได้
 const { min, max, abs, sin, cos, PI, sign, hypot, floor } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
 // ---------- ผังแผ่น ----------
 export const COLS = 8, ROWS = 3, OPEN = ['open', 'smile', 'angry', 'sad', 'wide', 'half', 'glare', 'pity'], SHUT = ['closed', 'joy', 'cry', 'squeeze'];
 export const CELLS = [...OPEN, ...OPEN.map(n => n + '.white'), ...SHUT, 'iris', 'light', 'gleam', 'nose'];
-export const CELL_NAMES = { open: 'ลืมตาปกติ', smile: 'ยิ้มตาหยี', angry: 'โกรธ', sad: 'เศร้า', wide: 'เบิกกว้าง', half: 'ปรือ', glare: 'จ้องดุ', pity: 'หมดหวัง', closed: 'หลับ', joy: 'ยิ้มตาปิด', cry: 'ร้องไห้', squeeze: 'หลับตาปี๋', iris: 'ตาดำ', light: 'แสงในตา', gleam: 'ตาเป็นประกาย', nose: 'จมูก' };
 // แผ่นแบบวาดเต็มตาต่อช่อง (flat): ช่องละหนึ่งอารมณ์ 4 × 3 เรียงตามนี้ ตาข้างซ้ายของตัวละคร (หางตาอยู่ขวาของภาพ) อีกข้างกลับด้านให้เอง
 export const FLAT = [...OPEN, ...SHUT];
-// ช่องหนึ่งกว้างสูงเท่าไรบนหน้า (ครึ่งหนึ่ง หน่วยหัวมาตรฐาน) และสัดส่วนตาที่วาดในช่อง
-export const BOX = [.0372, .0279], DROP = .0032; // DROP = ตาอยู่ต่ำกว่ากลางช่อง เหลือที่ให้ขนตาและรอยพับด้านบน
+// ช่องหนึ่งกว้างสูงเท่าไรบนหน้า (ครึ่งหนึ่ง หน่วยหัวมาตรฐาน) สัดส่วน 8 ต่อ 7 จึงเป็นจำนวนพิกเซลเต็มเสมอ
+export const BOX = [.0372, .03255], DROP = .0046; // DROP = ตาอยู่ต่ำกว่ากลางช่อง เหลือที่ให้ขนตาและรอยพับด้านบน
 // ---------- เลือกช่องจากสีหน้า ----------
-// e = { open, arc, low, slant, iris, hide } ของตาข้างหนึ่ง (toDraw ใน dials.js)   ลำดับสำคัญ: ปิดก่อน ปรือ แล้วค่อยลืม
-const pick = (o, a, l, s) => o < .17 ? (a > .4 ? 'joy' : a < -.52 ? 'cry' : 'closed') : o < .7 ? (s > .34 ? 'glare' : s < -.34 ? 'pity' : 'half') : s > .42 ? 'angry' : s < -.42 ? 'sad' : o > 1.075 ? 'wide' : l > .135 ? 'smile' : 'open';
+// e = { open, arc, low, slant, iris, hide, squeeze } ของตาข้างหนึ่ง (toDraw ใน dials.js)   null = ตาถูกแทนด้วยของอื่น (ตาหัวใจ ตาถลน)   ลำดับสำคัญ: ปิดก่อน ปรือ แล้วค่อยลืม
+const pick = (o, a, l, s) => o < .17 ? (a > .4 ? 'joy' : a < -.52 ? 'cry' : 'closed') : o < (s < -.34 ? .6 : .7) ? (s > .34 ? 'glare' : s < -.34 ? 'pity' : 'half') : s > .42 ? 'angry' : s < -.42 ? 'sad' : o > 1.075 ? 'wide' : l > .135 ? 'smile' : 'open';
 // was = ช่องเดิม: ค่าอยู่คาบเส้นพอดีให้ค้างช่องเดิมไว้ ตาจึงไม่กระพริบสลับไปมา
-export function frameOf(e, was) { if (e.hide) return null; const f = pick(e.open, e.arc, e.low, e.slant); if (!was || f === was) return f; for (const d of [-1, 1]) if (pick(e.open + d * .03, e.arc, e.low, e.slant) === was || pick(e.open, e.arc + d * .06, e.low, e.slant) === was || pick(e.open, e.arc, e.low + d * .025, e.slant) === was || pick(e.open, e.arc, e.low, e.slant + d * .05) === was) return was; return f; }
+export function frameOf(e, was) { if (e.hide) return e.squeeze ? 'squeeze' : null; const f = pick(e.open, e.arc, e.low, e.slant); if (!was || f === was) return f; for (const d of [-1, 1]) if (pick(e.open + d * .03, e.arc, e.low, e.slant) === was || pick(e.open, e.arc + d * .06, e.low, e.slant) === was || pick(e.open, e.arc, e.low + d * .025, e.slant) === was || pick(e.open, e.arc, e.low, e.slant + d * .05) === was) return was; return f; }
 export const cellOf = Object.fromEntries(CELLS.map((n, i) => [n, i]));
 // ---------- สี ----------
 const rgb = c => [c >> 16 & 255, c >> 8 & 255, c & 255], css = (c, a = 1) => { const [r, g, b] = Array.isArray(c) ? c : rgb(c); return `rgba(${r | 0},${g | 0},${b | 0},${a})`; }, blend = (a, b, t) => { const A = Array.isArray(a) ? a : rgb(a), B = Array.isArray(b) ? b : rgb(b); return A.map((v, i) => v + (B[i] - v) * t); };
@@ -69,6 +68,11 @@ export function paintSheet(o, w = 256) { const h = w * BOX[1] / BOX[0], C = docu
   // จมูก: เงาเล็กข้างปลายจมูก เห็นจากด้านหน้าที่หน้าสว่างทั้งแผ่น
   cell('nose', () => { const c = blend(o.skin, 0xc2543e, lum(o.skin) > .45 ? .42 : .3); g.fillStyle = css(c, .5); g.beginPath(); g.moveTo(w * .02, -h * .3); g.quadraticCurveTo(w * .2, h * .02, w * .13, h * .2); g.quadraticCurveTo(w * .02, h * .3, -w * .08, h * .22); g.quadraticCurveTo(w * .06, h * .1, w * .02, -h * .3); g.fill(); g.strokeStyle = css(blend(o.skin, 0x5a1f1c, .62), .9); g.lineWidth = h * .055; g.beginPath(); g.moveTo(-w * .07, h * .23); g.quadraticCurveTo(w * .02, h * .31, w * .12, h * .21); g.stroke(); });
   return C; }
+// ---------- แม่แบบไว้วาดทับ ----------
+// แยกชั้น (8 × 3): เส้น ตาขาว ตาดำ แสงในตาอยู่คนละช่อง กลอกตาได้ · flat (4 × 3): ตาเต็มๆ ช่องละอารมณ์ตาม FLAT วาดง่ายกว่าแต่ตาดำอยู่กับที่
+//   size = ครึ่งกว้างและครึ่งสูงของตาดำ (EYES.anime.iris)
+export const template = (o, { w = 512, flat = false, size = [.0182, .0226] } = {}) => { const A = paintSheet(o, w); if (!flat) return A; const h = A.height / ROWS, mk = (W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, C = mk(w * 4, h * 3), g = C.getContext('2d'), T = mk(w, h), t = T.getContext('2d'), S = w / 2 / BOX[0], rx = size[0] / .91 * S, ry = size[1] / .91 * S, cy = h / 2 + (DROP - .04 * o.hh) * S, put = (n, ...at) => { const i = cellOf[n]; t.drawImage(A, i % COLS * w, floor(i / COLS) * h, w, h, ...at); };
+  FLAT.forEach((n, i) => { t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, w, h); if (n + '.white' in cellOf) { put(n + '.white', 0, 0, w, h); t.globalCompositeOperation = 'source-atop'; for (const q of ['iris', 'light']) put(q, w / 2 - rx, cy - ry, rx * 2, ry * 2); t.globalCompositeOperation = 'source-over'; } put(n, 0, 0, w, h); g.drawImage(T, i % 4 * w, floor(i / 4) * h); }); return C; };
 // ---------- เป็นข้อมูลภาพสำหรับการ์ดจอ ----------
 // ส่วนใสของแต่ละช่องถมด้วยสีของช่องนั้น ขอบจึงไม่มีเส้นดำหรือขาวเวลาย่อภาพ   ภาพที่วาดมาเอง (o = null) ใช้สีจากจุดทึบที่ใกล้ที่สุดแทน
 const under = (n, o) => (n.endsWith('.white') || n === 'light' || n === 'gleam' ? [253, 252, 255] : n === 'iris' ? blend(o.iris, 0x0d0716, .74) : n === 'nose' ? blend(o.skin, 0xc2543e, .42) : Array.isArray(o.line) ? o.line : rgb(o.line));
