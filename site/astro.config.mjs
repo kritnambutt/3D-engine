@@ -20,7 +20,7 @@ export default defineConfig({
       expressiveCode: { styleOverrides: { borderRadius: '0.375rem', borderColor: 'transparent', codePaddingBlock: '1rem' } },
       sidebar: [
         group('Start here', 'เริ่มต้น', ['index', 'library', 'drive', 'start/install', 'start/first-scene']),
-        group('Parts', 'ชิ้นส่วน', ['assets', 'vehicles', 'characters', 'trees', 'buildings', 'props', 'rooms', 'railway', 'nature', 'surfaces']),
+        group('Parts', 'ชิ้นส่วน', ['assets', 'vehicles', 'car-parts', 'characters', 'trees', 'buildings', 'props', 'rooms', 'railway', 'nature', 'surfaces']),
         group('Picture', 'ภาพ', ['styles', 'ink']),
         group('Reference', 'ข้อมูลอ้างอิง', ['commands', 'car-detail', 'accuracy', 'credits']),
         group('Project', 'โปรเจกต์', ['support']),

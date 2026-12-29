@@ -1,7 +1,7 @@
 # ระบบรถ (`src/vehicles/`)
 
 รถสร้างจากข้างในออกข้างนอก: โครงก่อน แล้วสวมผิว ผิวถอดเปลี่ยนได้ เวลาขยับโครงเป็นคนสั่ง ผิวแค่ตาม
-แนวโครงและชื่อฟิลด์ค่าฟิสิกส์ยึดตาม [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (โค้ด MIT-0) รูปทรงทั้งหมดปั้นเอง
+แนวโครงและชื่อฟิลด์ค่าฟิสิกส์ยึดตาม [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (โค้ด MIT-0) รูปทรงทั้งหมดปั้นเอง · ดูรถแยกออกทีละชิ้นได้ในหน้า `docs/car-parts.md`
 
 ![รถ 16 รุ่นจากทั้งหมด 203 รุ่น พร้อมรหัสและความยาว](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-cars.webp)
 
@@ -26,6 +26,8 @@
 | `fleet.js` `core.js` `worker.js` | จอดหลายร้อยคัน: ใกล้ละเอียด ไกลเบา ปั้นใน worker |
 | `live.js` | รถคันที่ผู้ชมแตะ `createLive(fleet, คัน, { only: 'door' })` = ขยับได้แค่ประตู (ใช้ในงานมอเตอร์โชว์) ไม่ใส่ `only` = ทุกอย่าง (ใช้ในหน้าคลัง) |
 | `bikes.js` `bikefleet.js` | มอเตอร์ไซค์ 6 ทรงทั่วไป ไม่ใช่รุ่นจริง |
+| `kinds.js` `assembly.js` `explode.js` | แยกรถเป็นชิ้นที่มีชื่อตามลำดับการประกอบ: ตารางชื่อชิ้นและขั้น ตัวแยกชิ้น และรถในฉากที่ถอดประกอบด้วยตัวเลขเดียว ดู `docs/car-parts.md` |
+| `livery.js` `stickers.js` | สติกเกอร์ที่แนบผิวของแต่ละบาน `stick(rig)` ใส่ชุดตัวอย่าง |
 | `classics.js` | รถยุค 1920–40 ห้าทรงทั่วไป ไม่ใช่รุ่นจริง ดูหัวข้อ "รถยุค 1920–40" |
 | `glb.js` | ส่งออก GLB |
 

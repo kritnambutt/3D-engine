@@ -24,7 +24,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Railway and camp | Track that follows any path, a wooden boxcar you can walk into, a steam switcher with moving rods, and a 1930s camp with a fire barrel, campfire, torch, lantern, shack and bedrolls. Flames, smoke and steam are animated | `src/assets/rail.js`, `src/assets/camp.js`, `src/look/fire.js` |
 | Nature | 22 rocks, leaves and grasses that sway in the wind, placed one by one or as a whole meadow | `src/assets/nature.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
-| Vehicles | 203 car models you can drive, 6 motorcycle shapes and 5 cars from the 1920s to 1940s, built from the skeleton out | `src/vehicles/` |
+| Vehicles | 203 car models you can drive, 6 motorcycle shapes and 5 cars from the 1920s to 1940s, built from the skeleton out. Any of the 203 cars comes apart into named pieces in the order it was put together, and any of them can wear race numbers and stickers | `src/vehicles/`, `src/vehicles/explode.js`, `src/vehicles/stickers.js` |
 | Characters | 14 rigged cartoon characters, from a small child to grandparents, in a range of skin tones. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. Body muscle and fat are sliders too, for the whole body or for arms, shoulders, chest, abs, back and legs, with eight builds to start from. The neck, face fat and jawline have their own sliders, and by default the face follows the build. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. Characters talk from Thai or English text, walk at any speed, look at each other and act out scenes written as plain data. 29 emotions to start from, 16 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, a standing posture you can tune per person, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). A [Colab notebook](tools/kimodo-poses.ipynb) makes new motions from text | `src/characters/` |
 | Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
@@ -35,6 +35,10 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js`, `src/characters/glb.js` |
 
 ![Three scenes in the five picture styles: real, case, dread, manga and anime](docs/images/styles-compare.webp)
+
+![A pickup taken apart into its pieces: wheels, frame, cabin, body and roof](docs/images/car-parts.webp)
+
+![One set of race stickers on a pickup, a race car and a small car](docs/images/car-stickers.webp)
 
 ![The 14 characters](docs/images/characters-people.webp)
 
@@ -133,10 +137,11 @@ Up to version 0.5 the package was called `3d-engine` and came from GitHub. To mo
 
 | Command | What it does |
 |---|---|
-| `pnpm run build` | Builds the library page, `dist/index.html`, and the test drive page, `dist/test-drive.html` |
-| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view and the live speed and gear must be readable. Then runs `check:drive`, `check:course` and `check:characters`. Takes 1 to 5 minutes, depending on the computer |
+| `pnpm run build` | Builds the library page, `dist/index.html`, the test drive page, `dist/test-drive.html`, and the car parts page, `dist/car-parts.html` |
+| `pnpm run check` | Checks every car: nothing blocks the door openings, and the cabin is closed. No wheel, shock absorber, frame, or gap may be visible from the seats, through the glass, or with the doors or tailgate open. From the driver's seat, the road ahead must be in view and the live speed and gear must be readable. Then runs `check:parts`, `check:drive`, `check:course` and `check:characters`. Takes 1 to 5 minutes, depending on the computer |
 | `pnpm run check:rail` | Checks the train and camp: sizes, clear boxcar doorway, rods that never stretch, wheels that stay on the rail through curves, and repeatable fire |
 | `pnpm run check:styles` | Checks the picture styles: every setting is in range, each builder marks its kind, and adjusting one kind leaves the others alone |
+| `pnpm run check:parts` | Takes ten different cars apart: the pieces must add up to exactly the same car, every piece needs a name in Thai and English, all of them must return to their place, and stickers must lie on the surface. Takes under a minute. `node tools/check-parts.mjs all` does all 203 cars in several minutes |
 | `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 203 cars with key presses: none may slide unless the handbrake is pulled, or change between D and R while rolling. The steering wheel must reach full lock at any speed, and after a drift or hard braking the car must drive on. Tyres may smoke only in a drift or under hard braking. Takes 30 to 60 seconds |
 | `pnpm run check:course` | Has the computer drive two laps of the test course in every car: none may leave the road or touch a rail. With steering help on, a driver who never lifts off the gas must stay in the lane, and with it off the car must get exactly what the driver presses. Auto Pilot must keep to its lane. Then drifts every car into a rail, and it must be able to drive on. Also checks that nothing sticks out over the road and that a car parked on a slope sits on the ground and doesn't roll away. Takes under a minute |
 | `pnpm run check:characters` | Checks every character without a browser, in about four minutes: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit, and tries jackets over different tops and every body build |
@@ -173,7 +178,7 @@ GitHub Actions checks the library and publishes it. There is no password or toke
 - **Here**: anything a second project could use, such as a tree, a surface, a car, or a lighting effect.
 - **In the project**: anything tied to one place or one game, such as a building's dimensions, a booth layout, or game rules.
 
-The engine never imports from a project. How to add parts is described in `docs/assets.md`, `docs/vehicles.md` and `docs/characters.md` (in Thai).
+The engine never imports from a project. How to add parts is described in `docs/assets.md`, `docs/vehicles.md`, `docs/car-parts.md` and `docs/characters.md` (in Thai).
 
 ## Accuracy
 

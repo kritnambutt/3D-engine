@@ -1,0 +1,35 @@
+---
+// Every kind of part, step by step, straight from the table the engine uses (src/vehicles/kinds.js).
+// only="sticker" shows one step without its heading. Without it: every step except the stickers.
+import { STEPS, KINDS, nameOf } from '../../../src/vehicles/kinds.js';
+interface Props { only?: string }
+const { only } = Astro.props;
+const lang = Astro.currentLocale === 'th' ? 'th' : 'en';
+const th = lang === 'th';
+const parts = (step: string) => Object.entries(KINDS).filter(([, k]) => k.step === step).sort(([, a], [, b]) => a.order - b.order);
+const steps = STEPS.filter(s => (only ? s.id === only : s.id !== 'sticker'));
+const FILE = 'https://github.com/kritnambutt/3D-engine/blob/main/src/vehicles/';
+---
+{steps.map(s => (
+  <Fragment>
+    {!only && <h3 id={`step-${s.id}`}>{s[lang]}</h3>}
+    {!only && <p>{th ? s.ths : s.ens}{s.ev && ` ${th ? s.ev.ths : s.ev.ens}`}</p>}
+    <table class="parts">
+      <thead><tr><th>{th ? 'ชิ้น' : 'Part'}</th><th>{th ? 'รหัส' : 'Id'}</th><th>{th ? 'คืออะไร' : 'What it is'}</th><th>{th ? 'ปั้นใน' : 'Made in'}</th></tr></thead>
+      <tbody>{parts(s.id).map(([id, k]) => <tr><td>{nameOf(id, null, lang)}</td><td><code>{id}</code></td><td>{th ? k.ths : k.ens}</td><td><a href={FILE + k.file}>{k.file}</a></td></tr>)}</tbody>
+    </table>
+  </Fragment>
+))}
+<style>
+  .parts { display: table; width: 100%; table-layout: fixed; }
+  .parts th:nth-child(1) { width: 24%; } .parts th:nth-child(2) { width: 18%; } .parts th:nth-child(4) { width: 16%; }
+  .parts code { white-space: nowrap; }
+  .parts td:first-child { font-weight: 600; }
+  @media (max-width: 50rem) {
+    .parts, .parts tbody, .parts tr { display: block; }
+    .parts thead { display: none; }
+    .parts tr { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 0.15rem 0.6rem; margin: 0; padding-block: 0.6rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+    .parts td { margin: 0; padding: 0; border: 0; }
+    .parts td:nth-child(3) { grid-area: 2 / 1 / 3 / -1; }
+  }
+</style>
