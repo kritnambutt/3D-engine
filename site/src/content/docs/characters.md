@@ -23,6 +23,7 @@ c.body({ headTurn: 30, 'elbow.L': 60 }); // the body in degrees (BODY_DIALS)
 c.hand('fist', .5, 'R');                 // halfway to a fist, right hand
 c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // works while moving
 c.set({ shape: { h: 1.72, belly: .4 }, tune: { noseSize: .3, hairLong: .5 } }); // sizes and shapes, by degree
+c.wind([7, 0, 0]);                       // wind in the hair, metres per second; null for still air
 
 c.step(dt);           // every frame, dt in seconds
 ```
@@ -53,6 +54,9 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `color.js` | Continuous colours for skin, hair and anything else |
 | `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
+| `anime-hair.js`, `blades.js` | Anime hairstyles made of pointed locks, and the code that shapes a lock |
+| `sway.js` | Swinging hair: ties hanging hair to chains of bones and works out how they move |
+| `eye-sheet.js`, `eyes.js` | The eye sheet (a spritesheet): its cells, its drawing and which cell a face needs, then the part that puts it on the skin in Three.js |
 | `muscle.js` | Each muscle, fat, muscle lines, and the ready-made builds (`BUILDS`) |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
 | `wear.js`, `outer.js` | Tops and bottoms, and the jackets worn over them |
@@ -67,13 +71,13 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `studio.js`, `bars.js` | The panel for dressing a character and moving its face, and its sliders |
 | `thumbs.webp`, `thumbs.json` | The thumbnails |
 
-Everything except `rig.js`, `studio.js`, `bars.js`, `handles.js` and `stage.js` is plain maths and runs in Node.
+Everything except `rig.js`, `eyes.js`, `studio.js`, `bars.js`, `handles.js` and `stage.js` is plain maths and runs in Node. In `eye-sheet.js`, only the drawing needs a canvas.
 
 ## Three layers
 
 | Layer | Contents | Change it with |
 |---|---|---|
-| `structure` | 53 bones, plus 16 helper bones that turn by themselves (half-angle joints and skirts) | the character's `shape` |
+| `structure` | 53 bones, plus 31 helper bones that turn by themselves (16 for half-angle joints and skirts, 15 for hair) | the character's `shape` |
 | `skin` | Body, head, hands, eyes, eyebrows, mouth, cheeks, wrinkles | `skin eyes eyeC brows mouth lines face nose` |
 | `dressing` | Hair, facial hair, and everything in `SLOTS` | `hair hairC beard outer top bottom shoes hat glasses earring necklace watch bracelet ring bag tattoo prop colors` |
 
@@ -155,6 +159,16 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 - **Walking to a place:** `c.go([x, z], { speed, face })` turns, speeds up, slows down, stops and then faces the right way. It returns `{ done, busy, stop }`.
 - **Saving:** `c.save()` returns every setting as JSON, and `c.load()` puts it back.
 
+## Swinging hair
+
+Hair that hangs (long, bob, wavy, locs, ponytail, twin tails and more) follows a moment later when the character walks, runs, turns or stops short, then settles back into its shape. When the head bows, the hair falls towards the ground. It works on every character and in every picture style. Calling `c.step(dt)` is all it needs. This needs a version of the package newer than 0.6.0.
+
+- **Strength:** `c.link({ hair: .5 })`. 0 keeps the hair still.
+- **Wind:** `c.wind([7, 0, 0])`, in metres per second along the world's axes. About 3 hardly shows, 7 is clear and 12 is strong. `c.wind(null)` is still air.
+- Hair stays out of the neck, back and clothes. In a very fast turn it can dip into a shoulder or a thick jacket for a moment. Moving a character far in one frame doesn't whip the hair.
+- Nothing is random. The same scene plays the same way every time, and looks nearly the same at any frame rate.
+- **A new style:** put `sway: { y: .11 }` in the `HAIR` table. That is the height on the head where the hair starts to hang, from 0 at the chin to .275 at the top. Tied tails use `sway: { tails: [...] }`, as in `ponytail`.
+
 ## In games and in stories
 
 ![Two characters in one scene: one walks up and asks a question, the other answers angrily, then they make up](../../../../docs/images/characters-acting.webp)
@@ -202,6 +216,67 @@ An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `mark
 
 `c.control('lookLeft', 1)` drives single movements: blinks, four gaze directions, and the mouth shapes `aa ih ou ee oh`. They use the VRM names, ready for lip sync.
 
+## Anime characters
+
+Three are ready to use: `praew` (long hair), `tawan` (the young hero) and `mook` (twin tails). They look best in the `anime` picture style and work in all of them. The other characters keep the faces they had. This needs a version of the package newer than 0.6.0.
+
+![Tawan, Praew and Mook, Mook's face up close, six of Praew's expressions, her eye sheet, and her hair swinging as she turns round](../../../../docs/images/characters-anime.webp)
+
+The same person in the same colours. The top row uses the parts the library had before, the bottom row the anime set:
+
+![Front, three-quarter and side view, before and after the anime parts](../../../../docs/images/characters-anime-parts.webp)
+
+To build your own, use these parts. They are all in the library and work with every outfit, hat and pair of glasses. They fit each other best as a full set.
+
+| Part | Styles |
+|---|---|
+| Face, `face` | `anime`: flat front, slim chin. `animeCool`: sharper and longer, for young men |
+| Eyes, `eyes` | `anime` and `animeCool`. Both use the eye sheet |
+| Eyebrows, mouth, nose | `brows: 'anime'`, `mouth: 'anime'`, `nose: 'tiny'`. Eyebrows take the hair colour, and a darker tone of it when the hair is light. Set `browC` for another colour |
+| Hair, `hair` | `layer` (layered bob), `flow` (long), `twin` (twin tails), `tousle` (short and messy). Each lock is modelled with a pointed tip, and the `anime` style adds a ring of light |
+
+```js
+import { PEOPLE } from '@kritnambutt/3d-engine-kit/characters/people.js';
+
+createCharacter({ ...PEOPLE.mint, face: 'anime', eyes: 'anime', brows: 'anime', mouth: 'anime', nose: 'tiny', hair: 'layer' });
+```
+
+- **A face that is always lit:** in the `anime` style, no nose or hair shadow crosses anyone's face, and the shade on skin, hair and cloth has its own colour for each. Change it with `face` and `shade` in `look/ink.js`.
+- **A new hairstyle:** add it to `anime-hair.js`. A lock is one `lock(side, angle from the front, height of the tip, width)` call or your own line of points. `blades.js` works out the thickness and the pointed tip.
+
+### The eye sheet (a spritesheet)
+
+The eyes for every expression are in one picture, split into cells. The right cell is picked for you from the emotions, the blinking and the face controls (`c.dial`), for each eye on its own.
+
+| Cell | Used for |
+|---|---|
+| `open` | neutral, think |
+| `smile` | happy, shy |
+| `angry` | angry, furious |
+| `sad` | sad |
+| `wide` | surprised, scared, fluster, nervous, haunted, uncanny |
+| `half` | sleepy |
+| `glare` | smug, sulk, villain |
+| `pity` | despair |
+| `closed` | blinking |
+| `joy` | laugh, delight, wink |
+| `cry` | cry, sob |
+| `squeeze` | burst, yuck |
+
+Love, shock, dizzy and deadpan use special eyes (hearts, popping eyes, spirals and dashes) in place of the sheet.
+
+**Your own eyes:** save the template, paint over it in any drawing program, and put it back. The library has buttons for this in the character panel, under the eyes.
+
+```js
+c.eyeTemplate({ flat: true }).toBlob(save); // a canvas in this character's colours and eye shape; `save` is your own function
+await c.eyeSheet('/eyes.png');              // an address, a canvas or an <img>; null goes back to the built-in sheet
+```
+
+- **4 × 3 cells (`flat: true`):** one whole eye per cell, in the order of the table above. This is the easiest to draw, but the irises stay in place.
+- **8 × 3 cells:** lashes, whites, irises and highlights are apart, so the eyes can look around. `CELLS` in `eye-sheet.js` lists the order.
+- Draw only the character's left eye, with its outer corner on the right of the picture. The other eye is mirrored. Keep the background transparent. Any size works, and the kind of sheet is read from the picture's proportions.
+- When you pass an address, `c.save()` remembers it.
+
 ## Poses
 
 | Field | Meaning |
@@ -239,14 +314,16 @@ Add it to the table of its kind, such as `HAIR`, then run `pnpm run thumbs:chara
 
 ## Save as GLB
 
-Use the save button in the library, or `pnpm run export:characters`. The file holds the skeleton, skin weights, expressions as shape keys, and every pose as an animation, and opens in Blender as it is. The helper bones are already recorded in every animation. If you animate by hand in Blender, turn each bone ending in `Half` by half of its joint's angle.
+Use the save button in the library, or `pnpm run export:characters`. The file holds the skeleton, skin weights, expressions as shape keys, and every pose as an animation, and opens in Blender as it is. The helper bones and the swinging hair are already recorded in every animation, and looping ones join up without a jump. If you animate by hand in Blender, turn each bone ending in `Half` by half of its joint's angle, and move the hair with the bones whose names start with `Hair` (5 chains of 3). In a GLB, anime eyes are modelled lines, not the eye sheet, and colours are the real ones, not the `anime` style.
 
 ## Check
 
-`pnpm run check:characters` takes two to three minutes on a 4-core computer. To test only some characters, name them: `node tools/check-characters.mjs mint leo`. It tests that bone weights are complete, surfaces have no holes, feet touch the ground, hands reach their target without sinking into the body, knees don't bend backwards, and inner layers stay under outer ones in every pose and clip, also with a jacket over different tops. It checks that trouser legs are separate below the crotch, that shirt hems don't hang between spread legs, and that bags don't sink into arms or legs. It also builds every style of every part and tests every emotion on each. Run it after adding a pose or an outfit.
+`pnpm run check:characters` takes about five minutes on a 4-core computer. To test only some characters, name them: `node tools/check-characters.mjs mint leo`. It tests that bone weights are complete, surfaces have no holes, feet touch the ground, hands reach their target without sinking into the body, knees don't bend backwards, and inner layers stay under outer ones in every pose and clip, also with a jacket over different tops. It checks that trouser legs are separate below the crotch, that shirt hems don't hang between spread legs, and that bags don't sink into arms or legs. It also builds every style of every part and tests every emotion on each. Run it after adding a pose or an outfit.
+
+It runs `pnpm run check:anime` first, which takes about 15 seconds and also works on its own. That one tests that anime heads have no holes, that every cell of the eye sheet is used and doesn't flicker, that every hanging style swings and returns without stretching or sinking into the body, and that hats cover the hair.
 
 ## Not there yet
 
-- Hair and cloth that swing with momentum. For now the legs push the skirt, and nothing else does.
+- Cloth that swings with momentum. For now the legs push the skirt, and nothing else does.
 - Toes, a separately moving tongue, and the inside of the mouth.
 - Drivers in the cars and riders on the motorcycles.

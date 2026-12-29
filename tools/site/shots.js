@@ -133,12 +133,38 @@ async function apart(W) { const H = Math.round(W * .5), st = stage({ span: 9, bg
 async function stickers(W) { const H = Math.round(W * .34), st = stage({ span: 8, bg: 0xe4edf1 }), kit = (id, q, L, pose) => { const g = buildRig(MODELS[id], q); g.pose(pose || {}); stick(g, { ...RACE, ...L, colors: { ...RACE.colors, ...L.colors } }); return g.root; };
   const g = [at(kit('porsche-917', { c: 0xf2f2ef, met: .1, c2: 0x1b3a74 }, {}), .3, 1.3, .95), at(kit('toyota-gr', { c: 0x23262b, met: .3 }, { number: '27', name: 'NIGHT RUN', driver: 'B. DRIVER', colors: { band: '#cf3f29', disc: '#f5f7f8' } }, { doors: { doorFR: .8 } }), 3.5, -1.2, .95), at(kit('toyota-hilux', { c: 0xe0a81a, met: .1 }, { number: '8', name: 'MUD CLUB', driver: 'C. DRIVER', colors: { band: '#12242d', disc: '#f5f7f8' } }), -3.1, -1.7, .95)]; st.s.add(...g); return draw(st, fit(g, W, H, [.05, .3, 1], [.02, .02, .04, .07]), W, H); }
 
+// คนเดียวกัน ไฟดวงเดียวกัน ในสามแบบของโหมดลายเส้น
+async function inks(W) {
+  const H = Math.round(W * .32), w = Math.round(W / 3), [c, x] = sheetCanvas(W, H);
+  for (const [i, look] of ['manga', 'dread', 'anime'].entries()) { const st = stage({ span: 3, bg: 0x1c2126, ground: skin('concrete', { color: 0x6d6a60 }) }), { s, sun, hemi } = st; hemi.intensity = .1; s.environmentIntensity = .04; sun.position.set(-4, 2.2, 1.5); sun.intensity = 2.6; const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), skin('paint', { color: 0x9a988a })); wall.position.set(0, 2.5, -.55); wall.receiveShadow = true; const post = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.4, .05), skin('paint')); post.position.set(-1.25, 3.2, .1); post.rotation.z = -.4; post.castShadow = true; s.add(post);
+    const P = createCharacter({ ...PEOPLE.leo, ...old, beard: null, hat: 'newsboy', top: 'suit', colors: { top: 0x3a4650, hat: 0x3a3f48 } }); await P.ready; P.express('scared'); for (let k = 0; k < 60; k++) P.step(1 / 60); s.add(wall, at(P.root, 0, 0, .12)); const m = V(0, 0, 0).setFromMatrixPosition((P.root.updateMatrixWorld(true), P.bones.Head.matrixWorld)), im = new Image();
+    im.src = await draw(st, persp(w, H, [m.x, m.y + .1, m.z + 1.5], [m.x, m.y + .06, m.z], 24), w * 2, H * 2, { look, more: { fog: 0 } }); await im.decode(); x.drawImage(im, i * w, 0, w - (i < 2 ? W * .004 : 0), H); P.dispose(); }
+  return c.toDataURL('image/png');
+}
+// ตัวละครแนวอนิเมะ: ทั้งตัว หน้าใกล้ สีหน้า แผ่นตา และผมที่แกว่งตอนหันกลับ   วาดใหญ่สองเท่าแล้วย่อ เส้นจึงเนียน
+async function anime(W) {
+  const k = W / 2000, n = v => Math.round(v * k), g = 14, [c, x] = sheetCanvas(W, n(1890)), day = () => stage({ span: 4, bg: 0xb9d3e0, ground: skin('concrete', { color: 0xc9c4b6 }) }), act = async (id, o) => { const P = createCharacter({ ...PEOPLE[id], ...o }); await P.ready; return P; }, run = (P, t) => { for (let i = 0; i < t * 60; i++) P.step(1 / 60); };
+  const put = async (st, cam, X, Y, w, h) => { const im = new Image(); im.src = await draw(st, cam(w, h), n(w) * 2, n(h) * 2, { look: 'anime' }); await im.decode(); x.drawImage(im, n(X), n(Y), n(w), n(h)); };
+  const near = (P, yaw, d, { up = -.012, pitch = 3, fov = 22 } = {}) => (w, h) => { P.root.updateMatrixWorld(true); const m = V(0, 0, 0).setFromMatrixPosition(P.bones.Head.matrixWorld), r = P.frame.H.k, a = yaw * PI / 180, e = pitch * PI / 180, D = d * r * 1.6; m.y += .09 * r; return persp(w, h, [m.x + Math.sin(a) * Math.cos(e) * D, m.y + Math.sin(e) * D, m.z + Math.cos(a) * Math.cos(e) * D], [m.x, m.y + up * r, m.z], fov); };
+  // ทั้งตัว
+  const A = day(), three = [['tawan', 'fold', { happy: .35 }], ['praew', 'wave', { happy: .7 }], ['mook', 'cheer', { delight: .8 }]]; for (const [i, [id, pose, feel]] of three.entries()) { const P = await act(id); P.play(pose, { fade: 0 }); P.feel(feel); run(P, 1.5); at(P.root, (i - 1) * .86, i === 1 ? .1 : -.1, (1 - i) * .16); A.s.add(P.root); } await put(A, (w, h) => persp(w, h, [.1, 1.15, 7.4], [.1, .93, 0], 17), g, g, 1160, 980);
+  // หน้าใกล้
+  const B = day(), q = await act('mook'); q.feel({ happy: .8 }); run(q, 1); B.s.add(q.root); await put(B, near(q, -24, .84, { up: -.02 }), 1160 + 2 * g, g, 2000 - 1160 - 3 * g, 980);
+  // สีหน้าเดียวกันหกอารมณ์ ตาแต่ละแบบมาจากแผ่นตา
+  const F = day(), p = await act('praew'), list = ['happy', 'laugh', 'surprised', 'angry', 'sob', 'sleepy'], w = (2000 - 7 * g) / 6; F.s.add(p.root); for (const [i, m] of list.entries()) { p.express(m); run(p, .8); await put(F, near(p, 8, .66), g + i * (w + g), 980 + 2 * g, w, 380); }
+  // แผ่นตาของแพรว วางบนสีผิว
+  const Y = 980 + 380 + 3 * g, h = 1890 - Y - g, wide = h * 4 * 8 / (3 * 7), t = p.eyeTemplate({ flat: true, w: 512 }); x.fillStyle = '#f6d9ca'; x.fillRect(n(g), n(Y), n(wide), n(h)); x.drawImage(t, n(g), n(Y), n(wide), n(h));
+  // หันกลับเร็วๆ ผมตามมาทีหลัง
+  const T = day(), r = await act('praew'), times = [.1, .42, .62, .85, 1.5], v = (2000 - wide - 7 * g) / times.length; r.play('stand', { fade: 0 }); run(r, 1); T.s.add(r.root); let s = 0; for (const [i, e] of times.entries()) { for (; s < e; s += 1 / 60) { r.root.rotation.y = -.5 + Math.min(1, Math.max(0, (s - .15) / .45)) * PI; r.step(1 / 60); } await put(T, near(r, 0, 1.38, { up: -.11, fov: 24 }), wide + 2 * g + i * (v + g), Y, v, h); }
+  for (const P of [p, q, r]) P.dispose(); return c.toDataURL('image/png');
+}
+
 window.go = async () => {
   LIGHT.uSkyUp.value.setRGB(1.1, 1.2, 1.35); images(PHOTOS); await document.fonts.load('600 20px Label'); R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: true }); document.body.append(R.domElement);
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; const sky = createSky(); sky.u.uSun.value.set(-.5, .7, .6).normalize(); env = skyEnv(R, sky); style = createStyle(R, 'real');
 };
 const L = ['layer1', 'layer2', 'layer3'];
-window.shots = { hero: W => hero(false, W), night: W => hero(true, W), ...Object.fromEntries(L.map((k, i) => [k, W => layers(i + 1, W)])), 'tile-styles': looks, 'car-parts': apart, 'car-stickers': stickers, ...Object.fromEntries(Object.keys(SCENES).flatMap(s => Object.keys(LOOKS).map(k => [`look-${s}-${k}`, W => look(s, k, W)]))), ...Object.fromEntries(Object.keys(TILES).map(k => ['tile-' + k, W => tile(k, W)])),
+window.shots = { hero: W => hero(false, W), night: W => hero(true, W), ...Object.fromEntries(L.map((k, i) => [k, W => layers(i + 1, W)])), 'tile-styles': looks, 'car-parts': apart, 'car-stickers': stickers, 'characters-anime': anime, 'ink-styles': inks, ...Object.fromEntries(Object.keys(SCENES).flatMap(s => Object.keys(LOOKS).map(k => [`look-${s}-${k}`, W => look(s, k, W)]))), ...Object.fromEntries(Object.keys(TILES).map(k => ['tile-' + k, W => tile(k, W)])),
   'parts-trees': async W => lineup(await rowsOf(TREES, t => tree(t.id), [7, 6, 7], [.8, 4.4], 2.4), W, { top: 14, step: 5 }),
   'parts-buildings': async W => sheet(STYLES.map(b => ({ id: b.id, note: `${b.floors} floor${b.floors > 1 ? 's' : ''}, ${buildingHeight(b.id, b.floors).toFixed(0)} m`, make: () => building(b.id, sample[b.id], { floors: b.floors, seed: 3 }) })), 4, W, { ratio: .8 }),
   'parts-props': W => sheet(PROPS.map(p => ({ id: p.id, make: () => { const g = new THREE.Group(); g.add(prop(p.id, p.tint?.[0])); return g; } })), 8, W),

@@ -11,6 +11,7 @@ These parts come from others:
 - **Vehicle structure and field names:** based on [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/), whose code is under MIT-0. All geometry here is our own.
 - **Car sizes:** the Wikipedia article of each model. The Toyota Alphard uses Toyota Thailand's published figures, where the 1.95 m height includes the antenna. The Mercedes-Benz GLE, C-Class and G-Class use figures published in Thailand for the versions sold there.
 - **Character motion clips and bone names:** converted from the examples of [Kimodo](https://github.com/nv-tlabs/kimodo), © 2026 NVIDIA, under Apache-2.0. The characters are our own designs.
+- **Always-lit face and swinging hair:** worked out after reading [anime-pilot](https://github.com/andrewtdiz/anime-pilot) by Andrew DiZenzo, MIT. The code, the numbers and the drawings here are our own.
 - **Sound recording:** the electric motor is from [30 CC0 SFX loops](https://opengameart.org/content/30-cc0-sfx-loops) by rubberduck, CC0 1.0. The other sounds are made in code.
 - **Rendering:** [Three.js](https://threejs.org/).
 - **This website:** [Astro Starlight](https://starlight.astro.build/).
