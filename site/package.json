@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.4",
-    "@fontsource-variable/noto-sans-thai": "^5.3.1",
+    "@fontsource-variable/anuphan": "^6.0.1",
+    "@fontsource/bai-jamjuree": "^6.0.1",
     "astro": "^7.5.3",
     "sharp": "^0.35.6"
   }

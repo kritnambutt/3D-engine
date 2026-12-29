@@ -3,6 +3,8 @@
 รถสร้างจากข้างในออกข้างนอก: โครงก่อน แล้วสวมผิว ผิวถอดเปลี่ยนได้ เวลาขยับโครงเป็นคนสั่ง ผิวแค่ตาม
 แนวโครงและชื่อฟิลด์ค่าฟิสิกส์ยึดตาม [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (โค้ด MIT-0) รูปทรงทั้งหมดปั้นเอง
 
+![รถ 16 รุ่นจากทั้งหมด 203 รุ่น พร้อมรหัสและความยาว](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-cars.webp)
+
 ## ไฟล์
 | ไฟล์ | หน้าที่ |
 |---|---|
@@ -30,6 +32,8 @@
 แกน: x ซ้ายของรถเป็นบวก, y ขึ้น, z หน้ารถ จุดศูนย์อยู่บนพื้นกลางระหว่างสองเพลา หน่วยเมตร
 
 ## รถยุค 1920–40 (`classics.js`)
+![รถยุคเก่าทั้งห้าแบบ พร้อมรหัสและความยาว](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-classics.webp)
+
 ห้าทรงทั่วไปของยุค ไม่ใช่รุ่นหรือยี่ห้อจริง ขนาดเป็นค่าประมาณ (`e`): `car-sedan-1932` เก๋งกล่องสองสี `car-tourer-1928` เปิดประทุนหลังคาผ้า `car-saloon-1938` เก๋งใหญ่บังโคลนโค้ง `car-coupe-1940` คูเป้ท้ายลาด `fire-engine-1935` รถดับเพลิง
 
 ```js
