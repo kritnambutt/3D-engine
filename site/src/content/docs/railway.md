@@ -12,9 +12,9 @@ sidebar:
 Track, a wooden boxcar and a steam switcher from the 1920s to 1940s (`RAIL`), and seven camp pieces (`CAMP`): fire barrel, campfire, torch, oil lantern, shack, rolled bedroll and open bedroll.
 
 ```js
-import { rail, track } from '3d-engine/assets/rail.js';
-import { camp } from '3d-engine/assets/camp.js';
-import { flicker } from '3d-engine/look/fire.js';
+import { rail, track } from '@kritnambutt/3d-engine-kit/assets/rail.js';
+import { camp } from '@kritnambutt/3d-engine-kit/assets/camp.js';
+import { flicker } from '@kritnambutt/3d-engine-kit/look/fire.js';
 
 const way = track([[0, -40], [0, 10], [4, 30], [14, 50]]);   // points are [x, z] or [x, y, z]
 const loco = rail('loco-switcher', { on: 1, steam: 1 });

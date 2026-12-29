@@ -1,7 +1,7 @@
 # คลังแอสเซต
 
 เปิด `dist/index.html` เพื่อดูทุกชิ้น หน้านี้สร้างจากโค้ดชุดเดียวกับที่แผนที่และเกมเรียกใช้ แก้ที่นี่แล้วทุกโปรเจกต์เปลี่ยนตามตอนสร้างครั้งถัดไป
-เรียกจากโปรเจกต์อื่นด้วย `3d-engine/assets/trees.js` (ตัด `src/` ออก)
+เรียกจากโปรเจกต์อื่นด้วย `@kritnambutt/3d-engine-kit/assets/trees.js` (ตัด `src/` ออก)
 
 ## แนวคิด: ทุกอย่างประกอบเป็นชั้น เหมือนคน
 | ชั้น | ในตึก | ในต้นไม้ | ในคน |
@@ -45,7 +45,7 @@
 ![ต้นไม้ทั้ง 20 แบบตามขนาดจริง คนด้านซ้ายสูงราว 1.7 เมตร](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-trees.webp)
 
 ```js
-import { tree, forest, grove } from '3d-engine/assets/trees.js';
+import { tree, forest, grove } from '@kritnambutt/3d-engine-kit/assets/trees.js';
 scene.add(tree('mango'));
 scene.add(forest([{ id: 'coconut', x: 0, y: 0, z: 0, s: 1, a: 0 }, { id: 'banana', x: 6, y: 0, z: 2, s: .9, a: 1.2 }]));   // หลายต้น: ตำแหน่ง ขนาด มุมหัน
 ```
@@ -59,7 +59,7 @@ scene.add(forest([{ id: 'coconut', x: 0, y: 0, z: 0, s: 1, a: 0 }, { id: 'banana
 ![ตึกทั้งแปดแบบ พร้อมจำนวนชั้นและความสูงของตัวอย่าง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-buildings.webp)
 
 ```js
-import { building, town } from '3d-engine/assets/buildings.js';
+import { building, town } from '@kritnambutt/3d-engine-kit/assets/buildings.js';
 scene.add(building('shophouse', [[0, 0], [16, 0], [16, 12], [0, 12]], { floors: 4, seed: 3 }));   // ผังเป็นเมตร รูปใดก็ได้
 scene.add(town([
   { style: 'office', p: [[0, 0], [30, 0], [30, 20], [0, 20]], floors: 12, seed: 1 },
@@ -84,7 +84,7 @@ scene.add(town([
 ![ของทั้ง 59 ชิ้น พร้อมรหัสและความสูง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-props.webp)
 
 ```js
-import { prop, scatter } from '3d-engine/assets/props.js';
+import { prop, scatter } from '@kritnambutt/3d-engine-kit/assets/props.js';
 scene.add(prop('bench'));
 scene.add(scatter([{ id: 'cone', x: 0, z: 0 }, { id: 'plastic-chair', x: 4, z: 1, a: .6, c: 0xa31418 }]));
 ```
@@ -97,8 +97,8 @@ scene.add(scatter([{ id: 'cone', x: 0, z: 0 }, { id: 'plastic-chair', x: 4, z: 1
 ![ห้องที่จัดด้วยของชุดนี้](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rooms.webp)
 
 ```js
-import { home } from '3d-engine/assets/home.js';
-import { radio } from '3d-engine/assets/radios.js';
+import { home } from '@kritnambutt/3d-engine-kit/assets/home.js';
+import { radio } from '@kritnambutt/3d-engine-kit/assets/radios.js';
 const lamp = home('lamp-table', { on: 1 }), set = radio('radio-keys', { on: 1, tune: .4 });
 lamp.userData.power(0);                       // ปิดไฟ ความสว่าง 0 ขึ้นไป
 set.userData.tune(.7);                        // เลื่อนเข็มหน้าปัด 0 ถึง 1
@@ -115,9 +115,9 @@ set.userData.tune(.7);                        // เลื่อนเข็ม�
 ![รถไฟและค่ายพัก กลางวัน กลางคืน และสไตล์แฟ้มคดี](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rail.webp)
 
 ```js
-import { rail, track } from '3d-engine/assets/rail.js';
-import { camp } from '3d-engine/assets/camp.js';
-import { flicker } from '3d-engine/look/fire.js';
+import { rail, track } from '@kritnambutt/3d-engine-kit/assets/rail.js';
+import { camp } from '@kritnambutt/3d-engine-kit/assets/camp.js';
+import { flicker } from '@kritnambutt/3d-engine-kit/look/fire.js';
 const way = track([[0, -40], [0, 10], [4, 30], [14, 50]]);   // จุด [x, z] หรือ [x, y, z]
 const loco = rail('loco-switcher', { on: 1, steam: 1 }), box = rail('boxcar', { door: [.9, 0] });
 const barrel = camp('fire-barrel');
@@ -142,7 +142,7 @@ light.intensity = 20 * flicker(t);                            // PointLight ว�
 ![ทุ่งหญ้า หิน และใบไม้ร่วง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-nature.webp)
 
 ```js
-import { nature, strew, meadow } from '3d-engine/assets/nature.js';
+import { nature, strew, meadow } from '@kritnambutt/3d-engine-kit/assets/nature.js';
 scene.add(nature('rock-moss'));
 scene.add(meadow({ x: [-9, 9], z: [-14, 2], n: 900, mix: { 'grass-tall': 5, 'grass-dry': 2 }, y: groundHeight, skip: onPath }));
 ```
@@ -156,9 +156,9 @@ scene.add(meadow({ x: [-9, 9], z: [-14, 2], n: 900, mix: { 'grass-tall': 5, 'gra
 
 ผิวหนึ่งชิ้นคือวัสดุของ Three.js ที่ลายมีขนาดเป็นเมตร ใส่กับรูปทรงใดก็ได้โดยไม่ต้องทำ UV
 ```js
-import { skin } from '3d-engine/assets/skins.js';
-import { PHOTOS } from '3d-engine/look/photos.js';
-import { images } from '3d-engine/look/surface.js';
+import { skin } from '@kritnambutt/3d-engine-kit/assets/skins.js';
+import { PHOTOS } from '@kritnambutt/3d-engine-kit/look/photos.js';
+import { images } from '@kritnambutt/3d-engine-kit/look/surface.js';
 images(PHOTOS);                                                // ครั้งเดียว ก่อนสร้างผิว
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), skin('plaza', { color: 0x888888 }));
 floor.rotation.x = -Math.PI / 2;
@@ -183,7 +183,7 @@ floor.rotation.x = -Math.PI / 2;
 ### ใช้และปรับแยกชนิด
 ปรับแยกได้ว่ารถ คน ตึก ต้นไม้ หรือของอื่นจะเป็นแบบไหน
 ```js
-import { createStyle } from '3d-engine/look/styles.js';
+import { createStyle } from '@kritnambutt/3d-engine-kit/look/styles.js';
 const style = createStyle(renderer, 'case');              // real case dread manga anime
 style.tune('car', { line: 1.6, color: 2, tone: 0 });      // เฉพาะรถ: เส้นหนา สีสด ไม่ย้อมน้ำตาล
 style.tune(['building', 'plant'], { color: 0, tone: .9 }); // ตึกกับต้นไม้เป็นน้ำตาลเกือบล้วน
@@ -209,7 +209,7 @@ style.render(scene, camera, seconds);                     // แทน renderer.
 ## โหมดลายเส้น (`src/look/ink.js`)
 เปลี่ยนทั้งฉากเป็นการ์ตูนโดยไม่ต้องแก้โมเดล วัสดุ หรือไฟ เรียก `ink.render` แทน `renderer.render`
 ```js
-import { createInk, INKS } from '3d-engine/look/ink.js';
+import { createInk, INKS } from '@kritnambutt/3d-engine-kit/look/ink.js';
 const ink = createInk(renderer, INKS.manga);
 ink.render(scene, camera, seconds);           // ทุกเฟรม เวลาเป็นวินาที ใช้ทำเส้นสั่น
 ink.set({ ...INKS.anime });                   // เปลี่ยนแบบหรือปรับค่าเมื่อไรก็ได้

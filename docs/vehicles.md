@@ -37,7 +37,7 @@
 ห้าทรงทั่วไปของยุค ไม่ใช่รุ่นหรือยี่ห้อจริง ขนาดเป็นค่าประมาณ (`e`): `car-sedan-1932` เก๋งกล่องสองสี `car-tourer-1928` เปิดประทุนหลังคาผ้า `car-saloon-1938` เก๋งใหญ่บังโคลนโค้ง `car-coupe-1940` คูเป้ท้ายลาด `fire-engine-1935` รถดับเพลิง
 
 ```js
-import { classic } from '3d-engine/vehicles/classics.js';
+import { classic } from '@kritnambutt/3d-engine-kit/vehicles/classics.js';
 const car = classic('car-saloon-1938', { color: 1, on: 1 });       // color = ชุดสีลำดับที่ 0 ขึ้นไป หรือสีเอง [สีหลัก, สีรอง]  on = ไฟหน้า 0 ถึง 1  lod: 1 = แบบเบาสำหรับคันไกล
 car.userData.pose({ dist: 3.2, steer: .3, doors: { FL: 1 } });     // ระยะที่วิ่งไป (เมตร) ล้อหมุนตามเอง  มุมเลี้ยว (เรเดียน บวก = ขวา)  ประตู 0 ถึง 1
 const [left, right] = car.userData.lamps;                          // จุดวางไฟจริง  tails seats eye ใช้แบบเดียวกัน

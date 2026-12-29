@@ -1,5 +1,5 @@
 // คิวปั้นตัวละครใน worker   const m = new Maker(); createCharacter('mint', { make: m.make })
-//   import code from 'worker:3d-engine/characters/worker.js'; useWorker(code);   ไม่เรียก หรือเครื่องเปิด worker ไม่ได้ = ปั้นในเธรดหลัก
+//   import code from 'worker:@kritnambutt/3d-engine-kit/characters/worker.js'; useWorker(code);   ไม่เรียก หรือเครื่องเปิด worker ไม่ได้ = ปั้นในเธรดหลัก
 import { run } from './worker.js';
 let code = null; export const useWorker = c => { code = c; };
 export class Maker { constructor() { this.wait = new Map(); this.n = 0; this.w = null; if (code && typeof Worker !== 'undefined') try { const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), w = this.w = new Worker(url); w.onmessage = ({ data: { key, r, err } }) => { const j = this.wait.get(key); this.wait.delete(key); if (j) err ? j.no(new Error(err)) : j.ok(r); }; w.onerror = e => { e.preventDefault?.(); w.terminate(); this.w = null; for (const j of this.wait.values()) this.here(j); this.wait.clear(); }; } catch { this.w = null; } }

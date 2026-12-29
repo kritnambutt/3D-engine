@@ -3,21 +3,35 @@ title: Your first scene
 description: Put a tree, a building and a car on screen.
 ---
 
-This page makes one HTML file with a mango tree, a shophouse and a car you can look around. Start from a project that has the library [installed](/start/install/), with `"type": "module"` in its `package.json`.
+This page makes one HTML file with a mango tree, a shophouse and a car you can look around.
 
-## 1. The scene
+If you already use Vite, Next.js or another framework, [install the library](/start/install/), put the code from step 2 in your own page and skip the rest. In Next.js, run it inside `useEffect` in a client component.
+
+## 1. A new project
+
+```sh
+mkdir my-scene
+cd my-scene
+npm init -y
+npm install @kritnambutt/3d-engine-kit three
+npm install -D esbuild
+```
+
+[esbuild](https://esbuild.github.io/) packs your project into one file. With pnpm, add it with `pnpm add -D --allow-build=esbuild esbuild`, or pnpm stops with `Ignored build scripts: esbuild`.
+
+## 2. The scene
 
 Save this as `src/main.js`:
 
 ```js
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { tree } from '3d-engine/assets/trees.js';
-import { building } from '3d-engine/assets/buildings.js';
-import { MODELS } from '3d-engine/vehicles/models.js';
-import { buildRig } from '3d-engine/vehicles/rig.js';
-import { PHOTOS } from '3d-engine/look/photos.js';
-import { images } from '3d-engine/look/surface.js';
+import { tree } from '@kritnambutt/3d-engine-kit/assets/trees.js';
+import { building } from '@kritnambutt/3d-engine-kit/assets/buildings.js';
+import { MODELS } from '@kritnambutt/3d-engine-kit/vehicles/models.js';
+import { buildRig } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
+import { PHOTOS } from '@kritnambutt/3d-engine-kit/look/photos.js';
+import { images } from '@kritnambutt/3d-engine-kit/look/surface.js';
 
 images(PHOTOS); // load the surface textures
 
@@ -54,7 +68,7 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-## 2. The page
+## 3. The page
 
 Save this as `src/index.html`. Your code replaces `/*APP*/`.
 
@@ -66,12 +80,12 @@ Save this as `src/index.html`. Your code replaces `/*APP*/`.
 <body><script type="module">/*APP*/</script></body>
 ```
 
-## 3. Build it
+## 4. Build it
 
 Save this as `build.mjs`:
 
 ```js
-import { bundle, page } from '3d-engine/bundle';
+import { bundle, page } from '@kritnambutt/3d-engine-kit/bundle';
 page(await bundle('src/main.js'), 'src/index.html', 'dist/index.html');
 ```
 

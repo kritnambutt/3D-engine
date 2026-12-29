@@ -12,8 +12,8 @@ Sixteen of the 203 cars, each with the id you call it by.
 ## Build a car
 
 ```js
-import { MODELS } from '3d-engine/vehicles/models.js';
-import { buildRig } from '3d-engine/vehicles/rig.js';
+import { MODELS } from '@kritnambutt/3d-engine-kit/vehicles/models.js';
+import { buildRig } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
 
 const car = buildRig(MODELS['toyota-hilux'], { c: 0xeef0ef, met: .1 });
 scene.add(car.root);
@@ -54,7 +54,7 @@ The layers are `skin`, `cage`, `frame`, `drive`, `wheel` and `cabin`.
 Try it first on the [test drive](/drive/) page. `createDrive` simulates the engine or motor, gearbox, springs, brakes and tyres of that model. It moves the wheels and body, and you place the car.
 
 ```js
-import { buildRig, createDrive } from '3d-engine/vehicles/rig.js';
+import { buildRig, createDrive } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
 
 const drive = createDrive(car);
 
@@ -81,7 +81,7 @@ For uneven ground, pass a function `ground = (x, z) => height` as the third valu
 
 - **Start again:** `drive.reset({ x, z, yaw, v })`. The car starts in P unless you give it a speed.
 - **Driver's view:** `rig.C.eye` is where the driver's eyes are in that model, as `[x, y, z]` inside the body. Multiply it by `rig.body.matrixWorld` to place the camera. Use a `near` of about 0.04 and hide the body frame tubes with `rig.show({ cage: false })`.
-- **Brake lamps:** set `BRAKE.value` from `3d-engine/vehicles/look.js` between 0 and 1. One value covers the whole scene. `s.stopping` tells you when they should be lit: when the driver brakes, or when an electric motor slows the car hard.
+- **Brake lamps:** set `BRAKE.value` from `@kritnambutt/3d-engine-kit/vehicles/look.js` between 0 and 1. One value covers the whole scene. `s.stopping` tells you when they should be lit: when the driver brakes, or when an electric motor slows the car hard.
 - **Live gauge:** `createGauge()` from `vehicles/gauge.js` draws the speed, gear, revs and pedals on the car's own screen. Call `fit(rig)` when you change cars and `draw(s, gas, brake)` every frame.
 - **Smoke and dust:** `createSmoke({ sun })` from `vehicles/smoke.js` makes them for all four wheels. Add its `mesh` to the scene, call `fit(rig.settings)` when you change cars and `step(s, dt, ground)` every frame. A wheel smokes when it slides or brakes hard, and throws up dust on grass. `burn(wheel, speed)` tells you how much, from 0 to 1.
 - **Cameras:** `createCam(camera, options)` from `vehicles/camera.js` films the moving car from 12 positions, listed in `VIEWS`. Call `fit(rig)` when you change cars, `pick('under')` to choose a view, and `step(s, dt)` every frame. `hold`, `turn`, `zoom` and `home` are for the mouse or a finger. The options tell it where the ground and the rails are.
@@ -108,7 +108,7 @@ For uneven ground, pass a function `ground = (x, z) => height` as the third valu
 - **Limits:** cars can't roll over, rails from `ground.wall` are the only thing they can hit, brakes don't fade and tyres don't wear.
 
 ```js
-import { createAssist } from '3d-engine/track/assist.js';
+import { createAssist } from '@kritnambutt/3d-engine-kit/track/assist.js';
 
 const drive = createDrive(car, { game: true });
 const assist = createAssist(course, car.settings);
@@ -155,7 +155,7 @@ Engine, gearbox, tyre and weight figures are in `vehicles/specs.js`. Nineteen mo
 | `fire-engine-1935` | Fire engine with an open cab, ladders and hoses |
 
 ```js
-import { classic } from '3d-engine/vehicles/classics.js';
+import { classic } from '@kritnambutt/3d-engine-kit/vehicles/classics.js';
 const car = classic('car-saloon-1938', { color: 1, on: 1 });     // color = index or [main, second]. on = headlights, 0 to 1. lod: 1 = light version for distant cars
 car.userData.pose({ dist: 3.2, steer: .3, doors: { FL: 1 } });   // metres travelled (the wheels turn to match), steering in radians, doors 0 to 1
 const [left, right] = car.userData.lamps;                        // where to place real lights. tails, seats and eye work the same way

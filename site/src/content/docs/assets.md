@@ -3,7 +3,7 @@ title: All parts
 description: How parts are made, what each file holds and how to add your own.
 ---
 
-Import by path. `3d-engine/assets/trees.js` is the file `src/assets/trees.js` in the repo. The names of all parts are in the lists `TREES`, `STYLES`, `PROPS`, `HOME`, `RADIOS`, `TOYS`, `RAIL`, `CAMP`, `NATURE` and `SKINS`, or in the [3D library](/library/).
+Import by path. `@kritnambutt/3d-engine-kit/assets/trees.js` is the file `src/assets/trees.js` in the repo. The names of all parts are in the lists `TREES`, `STYLES`, `PROPS`, `HOME`, `RADIOS`, `TOYS`, `RAIL`, `CAMP`, `NATURE` and `SKINS`, or in the [3D library](/library/).
 
 ![Track, a steam locomotive and a camp by day, by night and in the case-file style](../../../../docs/images/assets-rail.webp)
 

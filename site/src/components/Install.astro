@@ -1,7 +1,10 @@
 ---
-// The version always matches package.json of the engine
-import { Code } from '@astrojs/starlight/components';
+// The newest version comes by itself, so the command has no version number.
+// The name always matches package.json of the engine.
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
 import engine from '../../../package.json';
-const three = engine.peerDependencies.three;
+const add = { npm: 'npm install', pnpm: 'pnpm add', yarn: 'yarn add', bun: 'bun add' };
 ---
-<Code lang="sh" code={`pnpm add --allow-build=esbuild github:kritnambutt/3D-engine#v${engine.version} "three@${three}"`} />
+<Tabs syncKey="installer">
+  {Object.entries(add).map(([name, command]) => <TabItem label={name}><Code lang="sh" wrap code={`${command} ${engine.name} three`} /></TabItem>)}
+</Tabs>

@@ -10,7 +10,7 @@ description: Eight styles that fit any outline and any number of floors.
 Give a building its outline in metres. Any shape works.
 
 ```js
-import { building, town } from '3d-engine/assets/buildings.js';
+import { building, town } from '@kritnambutt/3d-engine-kit/assets/buildings.js';
 
 scene.add(building('shophouse', [[0, 0], [16, 0], [16, 12], [0, 12]], { floors: 4, seed: 3 }));
 
