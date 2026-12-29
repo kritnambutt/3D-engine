@@ -152,6 +152,35 @@ scene.add(floor);
 | `struct.js`, `kit.js` | Buildings with floors and stairs you can walk on |
 | `track/` | The [test course](/vehicles/#the-test-course): road, scenery and computer driver |
 
+## Picture styles
+
+`look/styles.js` changes how every model in a scene looks with one name, then lets you adjust cars, people, buildings, plants and everything else separately. The models themselves stay as they are.
+
+```js
+import { createStyle } from '3d-engine/look/styles.js';
+
+const style = createStyle(renderer, 'case');                // real case dread manga anime
+style.tune('car', { line: 1.6, color: 2, tone: 0 });        // cars only: thick lines, vivid, no brown
+style.tune(['building', 'plant'], { color: 0, tone: .9 });  // buildings and plants almost all brown
+style.render(scene, camera, seconds);                       // every frame, instead of renderer.render
+```
+
+![The same scene in four settings](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/styles.webp)
+
+| Setting | Range | Effect |
+|---|---|---|
+| `line` | 0–2 | Outline width, as a multiplier; 1 follows the style |
+| `hatch` | 0–2 | Strength of the hatching, as a multiplier |
+| `color` | 0–2 | How vivid the colours are, as a multiplier (`manga` has no colour to adjust) |
+| `tone` | 0–1 | Tint towards brown: 0 keeps the real colours, 1 is brown only. Change the tint with `style.set({ toneC: 0x86684a })` |
+
+- **Kinds:** `car` (motorcycles included), `person`, `building`, `plant` and `thing`. The engine's builders already mark their kind. For your own models, set `group.userData.kind = 'car'`. Without it, a model counts as `thing`.
+- **For film scenes:** add fog, blur or depth of field with `style.use('case', { fog: .03, dof: [4, 6] })` or `style.set({...})`. The next section lists every setting. Call `style.cut()` at every scene change.
+- **Keeping your settings:** `style.tunes` holds everything you adjusted. Save it as JSON and pass it back with `createStyle(renderer, 'case', { tunes })`. `style.reset('car')` goes back to the defaults.
+- The library page has a style button for trying all of this on any item. It remembers your settings for each kind in the browser, and leaves out fog and the brushed border so you can see the whole item.
+- This is a drawing made on screen, so a saved GLB keeps its real colours. Separate settings per kind draw the scene one more time per frame.
+- After adding a style or a builder, run `pnpm run check:styles`.
+
 ## Drawn styles
 
 `look/ink.js` turns a whole scene into a drawing. Models, materials and lights stay as they are: call `ink.render` where you would call `renderer.render`.
@@ -168,6 +197,7 @@ ink.set({ ...INKS.anime });         // change the style or any setting at any ti
 |---|---|
 | `manga` | Black ink on paper: hatching that sticks to surfaces, solid black shadows, white outlines in the dark |
 | `dread` | Ink horror in colour: a muted palette, blue-green shadows, fog and light beams |
+| `case` | Case file: hand-drawn lines in brown, dark brown shadows, old yellowed paper and a brushed border, for true-crime or period stories |
 | `anime` | Two or three flat tones, thin outlines, soft glow |
 
 - **Light does the shading.** One lamp and little ambient light gives the heavy blacks of horror manga. An evenly lit room comes out almost white. `black` and `white` set how dark or bright a surface must be to turn solid.
