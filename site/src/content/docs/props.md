@@ -8,7 +8,7 @@ description: Street furniture, lights, signs, indoor items and structural parts.
 ![All 59 props with their ids and heights](../../../../docs/images/parts-props.webp)
 
 ```js
-import { prop, scatter } from '3d-engine/assets/props.js';
+import { prop, scatter } from '@kritnambutt/3d-engine-kit/assets/props.js';
 
 scene.add(prop('bench'));
 

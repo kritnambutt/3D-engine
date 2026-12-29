@@ -20,6 +20,7 @@ pnpm install
 | `pnpm run check:styles` | ตรวจเฉพาะสไตล์ภาพ: ค่าที่ปรับแยกตามชนิด การเก็บและคืนค่า |
 | `pnpm run check:rail` | ตรวจเฉพาะรถไฟและค่ายพัก ราวห้าวินาที: ขนาด ช่องประตูตู้สินค้าโล่ง ก้านสูบไม่ยืด ล้อไม่หลุดรางในโค้ง และไฟที่ได้ภาพเดิมทุกครั้ง |
 | `pnpm run check:characters` | ตรวจเฉพาะตัวละคร ราว 15 วินาที: ผิว เท้า มือ และเสื้อผ้าในทุกท่าและทุกคลิป |
+| `pnpm run check:package` | แพ็กคลังแบบเดียวกับ npm ติดตั้งในโปรเจกต์เปล่ากับ Three.js รุ่นเก่าสุดที่รองรับและรุ่นล่าสุด ทำตามหน้า[ฉากแรก](/th/start/first-scene/) แล้วเปิดในเบราว์เซอร์ ราว 30 วินาที ต้องมี [Playwright](https://playwright.dev/) |
 | `pnpm run export:cars` | บันทึกรถตัวอย่างลง `export/vehicles/` |
 | `pnpm run export:characters` | บันทึกตัวละครลง `export/characters/` พร้อมโครงกระดูก สีหน้า และท่าทาง |
 | `pnpm run export:assets` | บันทึกชิ้นอื่นทั้งหมดลง `export/assets/` ต้องรัน `pnpm run build` ก่อน |

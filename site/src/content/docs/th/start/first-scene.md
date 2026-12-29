@@ -3,21 +3,35 @@ title: ฉากแรก
 description: วางต้นไม้ ตึก และรถบนหน้าจอ
 ---
 
-หน้านี้พาสร้างไฟล์ HTML หนึ่งไฟล์ที่มีต้นมะม่วง ตึกแถว และรถ หมุนดูรอบๆ ได้ เริ่มจากโปรเจกต์ที่[ติดตั้งคลังแล้ว](/th/start/install/) และมี `"type": "module"` ใน `package.json`
+หน้านี้พาสร้างไฟล์ HTML หนึ่งไฟล์ที่มีต้นมะม่วง ตึกแถว และรถ หมุนดูรอบๆ ได้
 
-## 1. ฉาก
+ถ้าใช้ Vite, Next.js หรือเฟรมเวิร์กอื่นอยู่แล้ว ให้[ติดตั้งคลัง](/th/start/install/) แล้วเอาโค้ดในข้อ 2 ไปใส่ในหน้าของตัวเอง ข้ามข้ออื่นได้เลย สำหรับ Next.js ให้รันใน `useEffect` ของ client component
+
+## 1. เริ่มโปรเจกต์ใหม่
+
+```sh
+mkdir my-scene
+cd my-scene
+npm init -y
+npm install @kritnambutt/3d-engine-kit three
+npm install -D esbuild
+```
+
+[esbuild](https://esbuild.github.io/) ใช้รวมโปรเจกต์เป็นไฟล์เดียว ถ้าใช้ pnpm ให้เพิ่มด้วย `pnpm add -D --allow-build=esbuild esbuild` ไม่งั้น pnpm จะหยุดพร้อมข้อความ `Ignored build scripts: esbuild`
+
+## 2. ฉาก
 
 บันทึกเป็น `src/main.js`:
 
 ```js
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { tree } from '3d-engine/assets/trees.js';
-import { building } from '3d-engine/assets/buildings.js';
-import { MODELS } from '3d-engine/vehicles/models.js';
-import { buildRig } from '3d-engine/vehicles/rig.js';
-import { PHOTOS } from '3d-engine/look/photos.js';
-import { images } from '3d-engine/look/surface.js';
+import { tree } from '@kritnambutt/3d-engine-kit/assets/trees.js';
+import { building } from '@kritnambutt/3d-engine-kit/assets/buildings.js';
+import { MODELS } from '@kritnambutt/3d-engine-kit/vehicles/models.js';
+import { buildRig } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
+import { PHOTOS } from '@kritnambutt/3d-engine-kit/look/photos.js';
+import { images } from '@kritnambutt/3d-engine-kit/look/surface.js';
 
 images(PHOTOS); // โหลดภาพผิววัสดุ
 
@@ -54,7 +68,7 @@ renderer.setAnimationLoop(() => {
 });
 ```
 
-## 2. หน้าเว็บ
+## 3. หน้าเว็บ
 
 บันทึกเป็น `src/index.html` โค้ดของเราจะเข้าไปแทนที่ `/*APP*/`
 
@@ -66,12 +80,12 @@ renderer.setAnimationLoop(() => {
 <body><script type="module">/*APP*/</script></body>
 ```
 
-## 3. สร้างไฟล์
+## 4. สร้างไฟล์
 
 บันทึกเป็น `build.mjs`:
 
 ```js
-import { bundle, page } from '3d-engine/bundle';
+import { bundle, page } from '@kritnambutt/3d-engine-kit/bundle';
 page(await bundle('src/main.js'), 'src/index.html', 'dist/index.html');
 ```
 

@@ -12,9 +12,9 @@ sidebar:
 Seventeen pieces for homes and public offices from the 1920s to 1950s (`HOME`), eight radios from the 1930s to 1950s (`RADIOS`) and six dolls (`TOYS`).
 
 ```js
-import { home } from '3d-engine/assets/home.js';
-import { radio } from '3d-engine/assets/radios.js';
-import { toy } from '3d-engine/assets/toys.js';
+import { home } from '@kritnambutt/3d-engine-kit/assets/home.js';
+import { radio } from '@kritnambutt/3d-engine-kit/assets/radios.js';
+import { toy } from '@kritnambutt/3d-engine-kit/assets/toys.js';
 
 const lamp = home('lamp-table', { on: 1 });
 const set = radio('radio-keys', { on: 1, tune: .4 });

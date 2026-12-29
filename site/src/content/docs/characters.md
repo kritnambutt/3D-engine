@@ -8,7 +8,7 @@ Characters are built from the inside out, like the cars: bones first, then skin,
 ## Quick start
 
 ```js
-import { createCharacter } from '3d-engine/characters/rig.js';
+import { createCharacter } from '@kritnambutt/3d-engine-kit/characters/rig.js';
 
 const c = createCharacter('mint'); // a name from PEOPLE, or your own entry (see people.js)
 scene.add(c.root);
@@ -162,7 +162,7 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 A game can call `walk`, `go`, `lookAt`, `say` and `feel` at any moment. A story is a list of cues:
 
 ```js
-import { Stage } from '3d-engine/characters/stage.js';
+import { Stage } from '@kritnambutt/3d-engine-kit/characters/stage.js';
 
 const s = new Stage({ mint, leo });               // characters from createCharacter
 s.play([

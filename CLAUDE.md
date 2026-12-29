@@ -4,7 +4,8 @@
 
 ## กฎ
 - ของที่โปรเจกต์อื่นใช้ได้อยู่ที่นี่ ของเฉพาะสถานที่หรือเฉพาะเกมอยู่ในโปรเจกต์นั้น ที่นี่ห้าม import จากโปรเจกต์
-- โปรเจกต์เรียกด้วย `3d-engine/<ไฟล์ใน src>` เช่น `3d-engine/assets/trees.js` ย้ายหรือเปลี่ยนชื่อไฟล์แล้วต้องแก้ทุกโปรเจกต์ที่เรียก
+- โปรเจกต์เรียกด้วย `@kritnambutt/3d-engine-kit/<ไฟล์ใน src>` เช่น `@kritnambutt/3d-engine-kit/assets/trees.js` ย้ายหรือเปลี่ยนชื่อไฟล์แล้วต้องแก้ทุกโปรเจกต์ที่เรียก และคนอื่นติดตั้งจาก npm ไปใช้ด้วย
+- ต้องใช้ได้กับ three ตั้งแต่ 0.180 ถึงรุ่นล่าสุด แก้เชเดอร์หรือเพิ่มไฟล์ที่ไม่ใช่ `.js` แล้วรัน `pnpm run check:package` · เสียงเก็บเป็นโมดูล `.js` แบบ `src/audio/samples/motor.js` เพราะ Next.js โหลด `.wav` ไม่ได้
 - แก้ที่นี่แล้วต้องสร้างและทดสอบ `../3D-map` ด้วย เพราะแผนที่ใช้โค้ดนี้ตรงๆ
 - เปลี่ยนรูปทรงหรือสีของตึก ต้นไม้ หรือของริมทาง ต้องคำนวณแสงใน `3D-map` ใหม่ (`tools/bake.mjs`)
 - ทุกชิ้นแยกชั้น `structure` `skin` `dressing` อ่าน `docs/assets.md` ก่อนเพิ่มชิ้นใหม่
@@ -18,5 +19,8 @@
 ## เว็บเอกสาร
 อยู่ใน `site/` (Astro Starlight) push เข้า `main` แล้ว GitHub Actions อัปเดต https://3d-engine.yoplayground.com บน Raspberry Pi เอง ห้ามใส่ trigger `pull_request` ใน workflow ที่ใช้ runner ของ Pi (repo สาธารณะ) ดู `deploy/README.md` · หน้าไทยของแอสเซต รถ ไฟล์รายละเอียดรถ และตัวละครสร้างจาก `docs/*.md` ให้แก้ที่นั่น หน้าอังกฤษอยู่ใน `site/src/content/docs/` แก้ `docs/` แล้วต้องแก้หน้าอังกฤษให้ตรงกัน · ใน `docs/assets.md` บรรทัด `<!-- page: … -->` แยกหัวข้อเป็นหน้าของตัวเอง · ภาพของเว็บเรนเดอร์จากของจริงในคลัง เพิ่มหรือเปลี่ยนชิ้น รถ หรือสไตล์ภาพแล้วรัน `pnpm run site:images <ชื่อภาพ>` · ลองดูด้วย `pnpm run dev` ใน `site/` ลิงก์เสียทำให้ build ไม่ผ่าน
 
+## ปล่อยรุ่นใหม่ขึ้น npm
+แพ็กเกจชื่อ `@kritnambutt/3d-engine-kit` ใครก็ติดตั้งได้ เพิ่ม `version` ใน `package.json` แล้ว merge เข้า `main` จากนั้น push tag เลขเดียวกัน เช่น `v0.6.1` GitHub Actions ตรวจแล้วเผยแพร่เอง npm เชื่อไฟล์ `.github/workflows/publish.yml` ตามชื่อไฟล์ ห้ามเปลี่ยนชื่อ · เวอร์ชันที่ขึ้นไปแล้วแก้ทับไม่ได้ ให้ผู้ใช้ตกลงก่อน push tag ทุกครั้ง
+
 ## คำสั่ง
-ใช้ pnpm ไม่ใช้ npm (ไม่สร้าง `package-lock.json`) · `pnpm install` ครั้งแรก · `pnpm run build` สร้างหน้าคลัง `dist/index.html` และหน้าลองขับ `dist/test-drive.html` · `pnpm run check` ตรวจสไตล์ภาพ ช่องประตู ห้องโดยสาร การขับ และสนามลองขับกับรถทุกรุ่น แล้วตรวจตัวละคร ราว 1–5 นาทีแล้วแต่เครื่อง (`check:styles` เฉพาะสไตล์ภาพ `check:rail` เฉพาะรถไฟและค่ายพัก `check:drive` เฉพาะการขับ กับ `check:course` เฉพาะสนาม อย่างละไม่เกินราวหนึ่งนาที `check:characters` เฉพาะตัวละคร ราว 15 วินาที) · `pnpm run export:cars` และ `pnpm run export:assets` สร้าง GLB (ต้องมี Playwright) ส่วน `pnpm run export:characters` ไม่ต้องมี
+ใช้ pnpm ไม่ใช้ npm (ไม่สร้าง `package-lock.json`) · `pnpm install` ครั้งแรก · `pnpm run build` สร้างหน้าคลัง `dist/index.html` และหน้าลองขับ `dist/test-drive.html` · `pnpm run check` ตรวจสไตล์ภาพ ช่องประตู ห้องโดยสาร การขับ และสนามลองขับกับรถทุกรุ่น แล้วตรวจตัวละคร ราว 1–5 นาทีแล้วแต่เครื่อง (`check:styles` เฉพาะสไตล์ภาพ `check:rail` เฉพาะรถไฟและค่ายพัก `check:drive` เฉพาะการขับ กับ `check:course` เฉพาะสนาม อย่างละไม่เกินราวหนึ่งนาที `check:characters` เฉพาะตัวละคร ราว 15 วินาที) · `pnpm run check:package` แพ็กแบบเดียวกับ npm ติดตั้งในโปรเจกต์เปล่า ทำตามหน้า "ฉากแรก" แล้วเปิดในเบราว์เซอร์ ราวครึ่งนาที (ต้องมี Playwright) · `pnpm run export:cars` และ `pnpm run export:assets` สร้าง GLB (ต้องมี Playwright) ส่วน `pnpm run export:characters` ไม่ต้องมี

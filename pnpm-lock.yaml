@@ -184,11 +184,10 @@ settings:
 importers:
 
   .:
-    dependencies:
+    devDependencies:
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
-    devDependencies:
       three:
         specifier: ^0.180.0
         version: 0.180.0

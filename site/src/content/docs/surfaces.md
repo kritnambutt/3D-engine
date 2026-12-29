@@ -10,9 +10,9 @@ description: Twenty-three materials sized in metres, with no UV work.
 A skin is a Three.js material whose pattern is sized in metres, so you can put it on any mesh without UVs.
 
 ```js
-import { skin } from '3d-engine/assets/skins.js';
-import { PHOTOS } from '3d-engine/look/photos.js';
-import { images } from '3d-engine/look/surface.js';
+import { skin } from '@kritnambutt/3d-engine-kit/assets/skins.js';
+import { PHOTOS } from '@kritnambutt/3d-engine-kit/look/photos.js';
+import { images } from '@kritnambutt/3d-engine-kit/look/surface.js';
 
 images(PHOTOS); // once, before making skins
 

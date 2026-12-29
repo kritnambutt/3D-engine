@@ -1,8 +1,12 @@
 # 3D Engine
 
-The shared core for our 3D projects. It holds the 3D assets, surface textures, materials, vehicles, and lighting that every project uses, and it is built on [Three.js](https://threejs.org/).
+Ready-made cars, people, trees, buildings, trains, furniture, surfaces and lighting for [Three.js](https://threejs.org/), all in real metres.
 
-Projects take their parts from here instead of keeping their own copies. Fix or add something once, and every map and game that uses it gets the change.
+```sh
+npm install @kritnambutt/3d-engine-kit three
+```
+
+It is also the shared core for our own 3D projects. Projects take their parts from here instead of keeping their own copies. Fix or add something once, and every map and game that uses it gets the change.
 
 **Documentation and live 3D library: https://3d-engine.yoplayground.com**
 
@@ -67,40 +71,27 @@ Then double-click `dist/index.html`. The page shows every part. You can turn it,
 
 New cars inherit a sound from their drivetrain, body, rev limit and power-to-weight ratio. Combustion engines use the model's `cyl` when available. To tune the sound alone, add e.g. `audio: { kind: 'sport', cylinders: 6 }` to the model options. Both fields are optional. Choose `car`, `truck` or `sport`. An electric drivetrain always selects the EV motor.
 
-Use `createDriveAudio()` from `3d-engine/audio/drive-audio.js` once per player. Call `setCar(model, rig.settings)` when changing cars, `wake()` on a user gesture, then `update(state, throttle, inside, distance)` after placing the camera each frame. Pass the driving state, signed throttle, cabin flag and camera distance in metres. Call `pause()` on blur and `dispose()` on teardown. Run `node tools/check-drive-audio.mjs` to check the fleet.
+Use `createDriveAudio()` from `@kritnambutt/3d-engine-kit/audio/drive-audio.js` once per player. Call `setCar(model, rig.settings)` when changing cars, `wake()` on a user gesture, then `update(state, throttle, inside, distance)` after placing the camera each frame. Pass the driving state, signed throttle, cabin flag and camera distance in metres. Call `pause()` on blur and `dispose()` on teardown. Run `node tools/check-drive-audio.mjs` to check the fleet.
 
 ## Use it in a project
 
-Keep the two folders side by side:
-
-```
-hobby/
-  3D-engine/
-  3D-map/      or a game
+```sh
+npm install @kritnambutt/3d-engine-kit three
 ```
 
-Add the engine to the project's `package.json`, then run `pnpm install` in both folders:
+This gets the newest version. You need Node.js 20 or later and Three.js 0.180 or later. `pnpm add`, `yarn add` and `bun add` work the same way. The [Install page](https://3d-engine.yoplayground.com/start/install/) covers Vite, Next.js, webpack and TypeScript.
 
-```json
-"dependencies": {
-  "3d-engine": "link:../3D-engine",
-  "three": "^0.180.0"
-}
-```
-
-`link:` points at the folder itself, so a change in the engine shows up at the project's next build. Nothing has to be published. Do not use `file:`, because pnpm copies the folder and later changes are missed.
-
-Import by path. `3d-engine/…` points at `src/…`:
+Import by path. `@kritnambutt/3d-engine-kit/…` points at `src/…`:
 
 ```js
 import * as THREE from 'three';
-import { skin } from '3d-engine/assets/skins.js';
-import { tree } from '3d-engine/assets/trees.js';
-import { building } from '3d-engine/assets/buildings.js';
-import { MODELS } from '3d-engine/vehicles/models.js';
-import { buildRig } from '3d-engine/vehicles/rig.js';
-import { PHOTOS } from '3d-engine/look/photos.js';
-import { images } from '3d-engine/look/surface.js';
+import { skin } from '@kritnambutt/3d-engine-kit/assets/skins.js';
+import { tree } from '@kritnambutt/3d-engine-kit/assets/trees.js';
+import { building } from '@kritnambutt/3d-engine-kit/assets/buildings.js';
+import { MODELS } from '@kritnambutt/3d-engine-kit/vehicles/models.js';
+import { buildRig } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
+import { PHOTOS } from '@kritnambutt/3d-engine-kit/look/photos.js';
+import { images } from '@kritnambutt/3d-engine-kit/look/surface.js';
 
 images(PHOTOS); // load the surface textures
 
@@ -113,16 +104,30 @@ car.pose({ steer: .3, doors: { doorFL: 1 } }); // turn the wheels, open the fron
 scene.add(car.root);
 ```
 
-Build the project into one HTML file. The helper also makes sure that only one copy of Three.js ends up in the page:
+Build the project into one HTML file. The helper needs esbuild (`npm install -D esbuild`). It also makes sure that only one copy of Three.js ends up in the page:
 
 ```js
-import { bundle, page } from '3d-engine/bundle';
+import { bundle, page } from '@kritnambutt/3d-engine-kit/bundle';
 page(await bundle('src/main.js'), 'src/index.html', 'dist/index.html'); // the HTML needs a /*APP*/ marker inside a <script>
 ```
 
 Units are metres. For places and props, x is east, y is up, and z is south. For vehicles and characters, x is their left, y is up, and z is forward.
 
 Outside JavaScript, use the GLB files instead of the code.
+
+### Change the engine and a project together
+
+Keep the two folders side by side and run `pnpm install` in both:
+
+```
+hobby/
+  3D-engine/
+  3D-map/      or a game
+```
+
+Then run `pnpm link ../3D-engine` in the project. It now uses the folder itself, so a change in the engine shows up at the project's next build. Nothing has to be published. `pnpm unlink @kritnambutt/3d-engine-kit` goes back to the installed version.
+
+Up to version 0.5 the package was called `3d-engine` and came from GitHub. To move a project to a newer version, install `@kritnambutt/3d-engine-kit` and change `3d-engine/…` to `@kritnambutt/3d-engine-kit/…` in its imports.
 
 ## Commands
 
@@ -141,6 +146,7 @@ Outside JavaScript, use the GLB files instead of the code.
 | `pnpm run sheets:characters` | Draws every character part with its name and a count into `export/characters/sheets/`. Doesn't need a browser |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `pnpm run site:images` | Renders the pictures of the documentation site from the parts themselves. Add names to render only some, such as `tile-trees` or `look-street-case`. Needs Playwright and the packages in `site/` |
+| `pnpm run check:package` | Packs the library the way npm does and installs it in empty projects, with the oldest and the newest supported Three.js. In each one it follows the steps of the first scene page and opens the result in a browser. Takes under a minute. Needs Playwright |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
 
 `export:cars` and `export:assets` need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.
@@ -152,6 +158,15 @@ A car's GLB is a tree of parts with pivots in the right place, named materials, 
 The site is in `site/` and is built with [Astro Starlight](https://starlight.astro.build/). To see it while you edit, run `pnpm install` here, then `cd site`, `pnpm install` and `pnpm run dev`. The Thai reference pages are made from `docs/*.md`, so edit them there.
 
 Every push to `main` is deployed to the Raspberry Pi by GitHub Actions. See [deploy/README.md](deploy/README.md).
+
+## Release a version
+
+The library is on npm as [@kritnambutt/3d-engine-kit](https://www.npmjs.com/package/@kritnambutt/3d-engine-kit). To release a new version:
+
+1. Raise `version` in `package.json` and merge it into `main`.
+2. Push a tag with the same number, for example `git tag v0.6.1 && git push origin v0.6.1`.
+
+GitHub Actions checks the library and publishes it. There is no password or token to keep: npm trusts [publish.yml](.github/workflows/publish.yml) in this repo by its file name, so don't rename it.
 
 ## What belongs here
 
@@ -172,3 +187,9 @@ The engine never imports from a project. How to add parts is described in `docs/
 - **Vehicle structure and field names**: based on [Vehicle Fundamentals](https://vehicle-fundamentals.prototypeeverything.com/) (code under MIT-0). All geometry here is our own
 - **Character motion clips** (`src/characters/clips/`) and bone names: converted from the examples of [Kimodo](https://github.com/nv-tlabs/kimodo), © 2026 NVIDIA, Apache-2.0. The characters are our own designs
 - **Car dimensions**: Wikipedia articles of each model. Toyota Alphard: Toyota Thailand's published figures (the 1.95 m height includes the antenna). Mercedes-Benz GLE, C-Class and G-Class: figures published in Thailand for the versions sold there
+
+## Licence
+
+[MIT](LICENSE): use it, change it, and sell what you make with it. Keep the licence text with the code. The motion clips in `src/characters/clips/` are under Apache-2.0, and the surface pictures and sound recordings are CC0.
+
+Car and brand names belong to their owners. This project is not connected to any car maker.

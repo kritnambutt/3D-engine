@@ -6,7 +6,7 @@ description: Turn a scene into a drawing, then add fog, light beams, depth of fi
 `look/ink.js` turns a whole scene into a drawing. Models, materials and lights stay as they are: call `ink.render` where you would call `renderer.render`.
 
 ```js
-import { createInk, INKS } from '3d-engine/look/ink.js';
+import { createInk, INKS } from '@kritnambutt/3d-engine-kit/look/ink.js';
 
 const ink = createInk(renderer, INKS.manga);
 ink.render(scene, camera, seconds); // every frame; the time makes the lines wobble

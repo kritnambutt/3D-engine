@@ -1,0 +1,39 @@
+name: Publish to npm
+
+# Pushing a tag such as v0.6.1 publishes that version for everyone to install.
+# npm trusts this file by its name, so there is no token to keep. Don't rename it.
+# https://docs.npmjs.com/trusted-publishers
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/package-check.yml
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # npm uses this to see that the request comes from this file
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The tag must be the version in package.json
+        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - name: Publish, unless this version is on npm already
+        run: npm view "$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')" version || npm publish

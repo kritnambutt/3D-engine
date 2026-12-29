@@ -20,6 +20,7 @@ pnpm install
 | `pnpm run check:styles` | Tests only the picture styles: separate settings per kind of part, saving and restoring them |
 | `pnpm run check:rail` | Tests only the train and camp, in about five seconds: sizes, a clear boxcar doorway, rods that never stretch, wheels that stay on the rail through curves, and repeatable fire |
 | `pnpm run check:characters` | Tests only the characters, in about 15 seconds: skin, feet, hands and clothes in every pose and motion clip |
+| `pnpm run check:package` | Packs the library the way npm does, installs it in empty projects with the oldest and the newest supported Three.js, follows the [first scene](/start/first-scene/) page and opens the result in a browser. Takes about 30 seconds and needs [Playwright](https://playwright.dev/) |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with skeleton, expressions and animations |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |

@@ -1,12 +1,50 @@
 {
-  "name": "3d-engine",
-  "version": "0.5.0",
-  "description": "Shared 3D assets, materials, vehicles and lighting for Three.js maps and games",
-  "private": true,
+  "name": "@kritnambutt/3d-engine-kit",
+  "version": "0.6.0",
+  "description": "Ready-made cars, people, trees, buildings, trains, furniture, surfaces and lighting for Three.js, all in real metres",
+  "keywords": [
+    "three",
+    "threejs",
+    "three.js",
+    "3d",
+    "webgl",
+    "assets",
+    "models",
+    "vehicles",
+    "cars",
+    "characters",
+    "trees",
+    "buildings",
+    "procedural",
+    "game"
+  ],
+  "homepage": "https://3d-engine.yoplayground.com",
+  "bugs": "https://github.com/kritnambutt/3D-engine/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kritnambutt/3D-engine.git"
+  },
+  "license": "MIT AND Apache-2.0",
   "type": "module",
   "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src",
+    "!src/gallery.*",
+    "!src/test-drive.*",
+    "!src/export-car.js",
+    "!src/audio/samples/*.wav",
+    "textures",
+    "tools/bundle.mjs"
+  ],
   "exports": {
     "./bundle": "./tools/bundle.mjs",
+    "./package.json": "./package.json",
     "./textures/*": "./textures/*",
     "./*": "./src/*"
   },
@@ -22,19 +60,24 @@
     "check:drive": "node tools/check-drive.mjs",
     "check:course": "node tools/check-course.mjs",
     "check:characters": "node tools/check-characters.mjs && node tools/check-acting.mjs",
+    "check:package": "node tools/check-package.mjs",
     "export:cars": "node tools/export-cars.mjs",
     "export:characters": "node tools/export-characters.mjs",
     "thumbs:characters": "node tools/character-thumbs.mjs",
     "sheets:characters": "node tools/character-sheets.mjs",
     "export:assets": "node tools/assets.mjs"
   },
-  "dependencies": {
-    "esbuild": "^0.25.0"
-  },
   "peerDependencies": {
-    "three": "^0.180.0"
+    "esbuild": ">=0.25.0",
+    "three": ">=0.180.0"
+  },
+  "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    }
   },
   "devDependencies": {
+    "esbuild": "^0.25.0",
     "three": "^0.180.0"
   }
 }

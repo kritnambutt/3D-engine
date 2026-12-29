@@ -3,8 +3,14 @@ title: ติดตั้ง
 description: เพิ่ม 3D Engine ในโปรเจกต์ด้วยคำสั่งเดียว
 ---
 import Install from '../../../../components/Install.astro';
+import engine from '../../../../../../package.json';
 
-ต้องมี [Node.js](https://nodejs.org/) 20 ขึ้นไป และ [pnpm](https://pnpm.io/installation)
+export const three = engine.peerDependencies.three.match(/\d+\.\d+/)[0];
+
+## สิ่งที่ต้องมี
+
+- [Node.js](https://nodejs.org/) 20 ขึ้นไป
+- [Three.js](https://threejs.org/) {three} ขึ้นไป คำสั่งข้างล่างติดตั้งให้พร้อมกัน
 
 ## เพิ่มในโปรเจกต์
 
@@ -12,27 +18,44 @@ import Install from '../../../../components/Install.astro';
 
 <Install />
 
-คำสั่งนี้โหลดคลังจาก GitHub ตามเวอร์ชันที่ระบุ พร้อม Three.js
+จะได้ 3D Engine และ Three.js รุ่นล่าสุดจาก [npm](https://www.npmjs.com/package/@kritnambutt/3d-engine-kit) โดยไม่ต้องใส่เลขเวอร์ชัน
 
-`--allow-build=esbuild` อนุญาตให้ pnpm ติดตั้ง esbuild ซึ่งใช้รวมโปรเจกต์เป็นไฟล์เดียว ถ้าไม่ใส่ pnpm จะหยุดพร้อมข้อความ `Ignored build scripts: esbuild`
+ถ้าโปรเจกต์มี Three.js รุ่นเก่ากว่านี้อยู่ npm จะหยุดและบอกเวอร์ชันที่ต้องใช้ ส่วน pnpm จะขึ้นคำเตือน ให้รัน `npm install three@latest` แล้วรันคำสั่งข้างบนอีกครั้ง
 
-## เปลี่ยนเวอร์ชัน
+## ใช้กับเครื่องมือที่มีอยู่
 
-รันคำสั่งเดิม แต่เปลี่ยนเลขหลัง `v` ดูเวอร์ชันที่มีได้จาก [tag บน GitHub](https://github.com/kritnambutt/3D-engine/tags)
+| ใช้อะไรอยู่ | ต้องตั้งค่าเพิ่ม |
+|---|---|
+| Vite หรือ Next.js | ไม่ต้อง |
+| webpack | เพิ่มกฎสำหรับภาพผิววัสดุ: `{ test: /\.webp$/, type: 'asset' }` |
+| ไม่ได้ใช้เฟรมเวิร์ก | [ฉากแรก](/th/start/first-scene/) รวมทุกอย่างเป็นไฟล์ HTML เดียว |
 
-ดูเวอร์ชันที่ติดตั้งอยู่:
+คลังนี้ยังไม่มีไฟล์ชนิดข้อมูลของ TypeScript ถ้าโปรเจกต์ใช้ TypeScript ให้บันทึกบรรทัดนี้เป็น `3d-engine.d.ts` ไว้ข้างโค้ด แล้วจะ import ได้โดยไม่ขึ้นข้อผิดพลาด:
+
+```ts
+declare module '@kritnambutt/3d-engine-kit/*';
+```
+
+## อัปเดต
 
 ```sh
-pnpm list 3d-engine
+# ดูเวอร์ชันที่ติดตั้งอยู่
+npm list @kritnambutt/3d-engine-kit
+
+# เปลี่ยนเป็นรุ่นล่าสุด
+npm install @kritnambutt/3d-engine-kit@latest
 ```
 
 ## แก้คลังพร้อมกับโปรเจกต์
 
-clone ทั้งสองไว้ข้างกันแล้วเชื่อมโฟลเดอร์ โปรเจกต์จะใช้โฟลเดอร์นั้นตรงๆ แก้คลังแล้วเห็นผลตอนสร้างครั้งถัดไป
+ส่วนนี้สำหรับคนที่จะแก้ตัวคลังเอง clone [repo](https://github.com/kritnambutt/3D-engine) ไว้ข้างโปรเจกต์ รัน `pnpm install` ในนั้น แล้วเชื่อมสองโฟลเดอร์ โปรเจกต์จะใช้โฟลเดอร์นั้นตรงๆ แก้คลังแล้วเห็นผลตอนสร้างครั้งถัดไป
 
 ```sh
-pnpm link ../3D-engine     # รันในโปรเจกต์
-pnpm unlink 3d-engine      # กลับไปใช้เวอร์ชันที่ติดตั้ง
+# รันในโปรเจกต์
+pnpm link ../3D-engine
+
+# กลับไปใช้เวอร์ชันที่ติดตั้ง
+pnpm unlink @kritnambutt/3d-engine-kit
 ```
 
 ต้อง unlink ก่อน commit ไม่งั้นเครื่องอื่นจะติดตั้งโปรเจกต์ไม่ได้

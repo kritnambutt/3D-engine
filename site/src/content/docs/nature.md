@@ -10,7 +10,7 @@ description: Twenty-two rocks, leaves, grasses and ground plants.
 Twenty-two pieces (`NATURE`): 7 rocks, 8 leaves and twigs, 7 grasses and ground plants.
 
 ```js
-import { nature, strew, meadow } from '3d-engine/assets/nature.js';
+import { nature, strew, meadow } from '@kritnambutt/3d-engine-kit/assets/nature.js';
 
 scene.add(nature('rock-moss'));
 scene.add(strew([{ id: 'fern', x: 2, z: 1, a: .6, s: .8 }, { id: 'leaves-pile', x: 0, z: 1 }]));

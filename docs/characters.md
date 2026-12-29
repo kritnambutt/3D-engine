@@ -5,7 +5,7 @@
 
 ## เริ่มใช้
 ```js
-import { createCharacter } from '3d-engine/characters/rig.js';
+import { createCharacter } from '@kritnambutt/3d-engine-kit/characters/rig.js';
 const c = createCharacter('mint');            // ชื่อใน PEOPLE หรือส่งรายการของตัวเอง (ดู people.js)
 scene.add(c.root);
 c.play('walk');                               // ท่าใน POSES
@@ -128,7 +128,7 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 }); // ตัวอวบ หน้
 ## ใช้ในเกมและในเรื่อง
 เกมเรียก `walk` `go` `lookAt` `say` `feel` สดได้ทุกเมื่อ ส่วนเรื่องเขียนเป็นคิว:
 ```js
-import { Stage } from '3d-engine/characters/stage.js';
+import { Stage } from '@kritnambutt/3d-engine-kit/characters/stage.js';
 const s = new Stage({ mint, leo });               // ตัวจาก createCharacter
 s.play([
   { who: 'mint', walk: 'leo', feel: { happy: .6 }, lookAt: 'leo' },
