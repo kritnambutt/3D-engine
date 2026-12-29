@@ -139,7 +139,7 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 ## Body, hands and walking
 
 - **`body`** adds degrees to whatever pose is playing: head, torso, arms, wrists, each finger, crouching and weight shift. Controls with two sides take `.L` and `.R`. Hands go from −1 (open) to 1 (fist). When the hips move, the knees bend so that the feet stay in place.
-- **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length.
+- **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length. Arms swing opposite to the legs: when the left foot steps forward, the left arm goes back. The hips turn with the leading leg and the shoulders turn against them. The checker measures this at every speed.
 - **Who moves the character:** normally your game moves `c.root`. With `travel: true` the character walks by itself, and `turn` steers it in degrees per second.
 - At running speed the body switches to a real person's run, taken from a Kimodo clip. The toe that carries the weight stays pinned to the ground, and there is a short moment in the air between steps.
 - **Slopes:** `walk(2.7, { slope: -.5 })`. Positive goes uphill and negative goes downhill (.5 = half a metre for every metre). The feet follow the slope. The game keeps `c.root` at the height of the ground under the body, and calls `walk` again when the slope changes.
