@@ -4,7 +4,7 @@
 // lamp-hang: ปลายก้านบนอยู่ที่ y = .95 ให้วางที่ความสูงเพดานลบ .95   door-double: g.userData.panes = กระจกสองบาน [x, y, z, กว้าง, สูง] ไว้วางตัวหนังสือ
 import * as THREE from 'three';
 import { canvasTex } from '../kit.js';
-import { PI, HALF, TAU, rng, rr, ex, box, relief, size, woodTex, std, shade, once, Bag, assemble } from './shape.js';
+import { PI, HALF, TAU, rng, rr, ex, box, plank, turn, pipe, rod, ball, pad, sheet, relief, size, woodTex, std, shade, once, Bag, assemble } from './shape.js';
 const V = (...a) => new THREE.Vector3(...a), { sin, cos, max, min, abs, sign } = Math;
 
 // ---------- ลายผ้า ----------
@@ -28,17 +28,6 @@ const mats = {}, matOf = key => { const [k, c] = key.split('|'), own = GLOW[k]; 
 const M = (k, c = 0) => `${k}|${c}`;
 
 // ---------- รูปทรง ----------
-// ไม้แผ่น: เสี้ยนวิ่งตามด้านยาว
-const plank = (w, h, d, b = .004) => w >= h && w >= d ? box(w, h, d, b) : h >= d ? box(h, w, d, b).rotateZ(HALF) : box(d, h, w, b).rotateY(HALF);
-// งานกลึงแกนตั้ง: จุด [รัศมี, สูง]   สลับ uv ให้เสี้ยนวิ่งตามความสูง
-const turn = (pts, n = 20) => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), n), u = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < u.count; i++) u.setXY(i, p.getY(i), u.getX(i) * .15); return g; };
-const pipe = (pts, r, n = 24, m = 8, closed = false) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed), n, r, m, closed);
-const rod = (a, b, r, r2 = r, n = 10) => { const A = V(...a), B = V(...b), L = A.distanceTo(B), g = new THREE.CylinderGeometry(r2, r, L, n), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getY(i) * L, u.getX(i) * .1); return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), B.clone().sub(A).normalize())).translate(...A.add(B).multiplyScalar(.5).toArray()); };
-const ball = (r, n = 14) => new THREE.SphereGeometry(r, n, n * .7 | 0);
-// เบาะนุ่ม: กล่องลบมุมโป่งกลาง   uv เป็นเมตรตามระนาบ xz
-const pad = (w, h, d, r, puff = 0, pinch = 0) => { const g = new THREE.BoxGeometry(w, h, d, 22, 6, 22), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), c = V(max(-w / 2 + r, min(w / 2 - r, v.x)), max(-h / 2 + r, min(h / 2 - r, v.y)), max(-d / 2 + r, min(d / 2 - r, v.z))), e = v.clone().sub(c); if (e.lengthSq() > 1e-9) v.copy(c).add(e.normalize().multiplyScalar(r)); const X = 2 * v.x / w, Z = 2 * v.z / d, f = max(0, 1 - X * X) * max(0, 1 - Z * Z); v.y += sign(v.y) * puff * f ** .6; if (pinch) { v.y *= 1 - .72 * max(abs(X), abs(Z)) ** 6; const k = 1 - pinch * (1 - (abs(X) * abs(Z)) ** .5) * max(abs(X), abs(Z)) ** 4; v.x *= k; v.z *= k; } p.setXYZ(i, v.x, v.y, v.z); u.setXY(i, v.x + v.y, v.z + v.y); } g.computeVertexNormals(); return g; };
-// ผืนผ้า: f(u, v) คืนจุด   uv(u, v) คืนพิกัดลายเป็นเมตร
-const sheet = (nu, nv, f, uv) => { const P = [], U = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { P.push(...f(i / nu, j / nv)); U.push(...uv(i / nu, j / nv)); if (i && j) { const a = j * (nu + 1) + i, b = a - nu - 1; I.push(b - 1, a - 1, b, b, a - 1, a); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; };
 // ผ้าคลุมเตียง: ทิ้งข้างจากฟูกกว้าง W สูง T ห้อยลง D เป็นลอน   ช่วงยาว z0 ถึง z1   lift = หนาเพิ่ม
 const drape = (W, T, D, z0, z1, { lift = 0, puff = 0, cell = .18, wob = .016, nu = 84, nv = 80 } = {}) => { const L = W + 2 * D, r = .045; return sheet(nu, nv, (u, v) => { const s = (u - .5) * L, z = z0 + (z1 - z0) * v, a = abs(s), h = W / 2 - r, bump = puff * (abs(sin(s / cell * PI)) * abs(sin(z / cell * PI))) ** .5; let x, y; if (a < h) { x = a; y = T + lift + bump - .012 * max(0, a / h) ** 6; } else if (a < h + r * HALF) { const t = (a - h) / r; x = h + sin(t) * (r + lift + bump); y = T - r + cos(t) * (r + lift + bump); } else { const q = a - h - r * HALF, k = q / max(.01, D); x = W / 2 + lift + bump + k * (.018 + wob * sin(z * 17 + sign(s) + 2 * sin(z * 3))); y = T - r - q; } return [sign(s) * x, y, z]; }, (u, v) => [(u - .5) * L, z0 + (z1 - z0) * v]); };
 const LEG = (h, r = .032) => [[0, h], [r, h], [r, h - .1], [r * .62, h - .115], [r * .95, h - .135], [r * .55, h - .155], [r * .72, h - .2], [r * .92, h * .5], [r * .6, .12], [r * .86, .1], [r * .5, .075], [r * .62, .03], [r * .5, 0], [0, 0]];

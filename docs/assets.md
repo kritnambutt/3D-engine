@@ -21,6 +21,8 @@
 | `src/assets/home.js` | ของในห้องและอาคารราชการยุค 1920–50 สิบเจ็ดชิ้น (`HOME`) | `home('bed-iron', {color: 1})`, เปิดโคมไฟ `home('lamp-table', {on: 1})` |
 | `src/assets/radios.js` | วิทยุยุค 1930–50 แปดแบบ (`RADIOS`) | `radio('radio-cathedral', {color, on, tune})` |
 | `src/assets/toys.js` | ตุ๊กตาหกแบบ (`TOYS`) | `toy('doll-bear', {color: 1})` |
+| `src/assets/rail.js` | ราง หินโรยทาง ตู้สินค้า และหัวรถจักรไอน้ำยุค 1920–40 (`RAIL`) | `track([[0, 0], [0, 40]])`, `rail('boxcar', {door: .8})` |
+| `src/assets/camp.js` | ถังไฟ กองไฟ คบไฟ ตะเกียง เพิงพัก ที่นอนม้วน (`CAMP`) | `camp('fire-barrel')` |
 | `src/assets/nature.js` | หิน ใบไม้ หญ้า 22 แบบ (`NATURE`) | `nature('fern')`, หลายชิ้น `strew([{id, x, y, z, a, s}])`, ทั้งทุ่ง `meadow({x, z, n, mix})` |
 | `src/assets/skins.js` | ผิววัสดุ (`SKINS`) | `skin('plaza', {color: 0x888888})` ลายปูเป็นเมตร ไม่ต้องทำ UV |
 | `src/assets/booth.js`, `src/assets/ledwall.js` | บูธงานแสดง: พื้น เวที จอ โครงไฟ และภาพบนจอ | `showroom(b, {n, r, look, cars}, z)` |
@@ -28,10 +30,11 @@
 | `src/vehicles/` | รถ 203 รุ่น มอเตอร์ไซค์ 6 ทรง รถยุค 1920–40 ห้าทรง | ดู `docs/vehicles.md` |
 | `src/characters/` | ตัวละครมีโครงกระดูก เปลี่ยนชุด หน้าตา และอารมณ์ได้ | ดู `docs/characters.md` |
 | `src/track/` | สนามลองขับ: แนวถนน ฉากข้างทาง คนขับคอมพิวเตอร์ | ดู `docs/vehicles.md` หัวข้อ "สนามลองขับ" |
-| `src/assets/shape.js` | เครื่องมือปั้นที่ไฟล์ในบ้าน วิทยุ ตุ๊กตา และธรรมชาติใช้ร่วมกัน | `Bag` เก็บชิ้นตามชั้น แล้ว `assemble(...)` |
+| `src/assets/shape.js` | เครื่องมือปั้นที่ไฟล์ในบ้าน วิทยุ ตุ๊กตา รถไฟ ค่ายพัก และธรรมชาติใช้ร่วมกัน | `Bag` เก็บชิ้นตามชั้น แล้ว `assemble(...)` |
 | `src/struct.js`, `src/kit.js` | ก่ออาคารหลายชั้นพร้อมพื้นที่เดิน | `place(...)`, `kit({...})` |
 | `src/look/` | แดด เงา ท้องฟ้า ลายผิว ไฟงานแสดง เงาสะท้อนบนพื้น | `real(...)`, `images(PHOTOS)` |
 | `src/look/styles.js` | เลือกสไตล์ภาพทั้งฉาก แล้วปรับแยกรถ คน ตึก ต้นไม้ (`LOOKS`) | ดูหัวข้อ "สไตล์ภาพ" |
+| `src/look/fire.js` | เปลวไฟ ควัน และไอน้ำ | `createFire({r, h})`, `createPlume({rise})` |
 | `src/look/ink.js` | วาดฉากเป็นการ์ตูนลายเส้น (`INKS`) | ดูหัวข้อ "โหมดลายเส้น" |
 | `src/assets/export.js` | แปลงเป็น GLB พร้อม UV และภาพผิว | `toGLB(group)` |
 
@@ -53,6 +56,32 @@ set.userData.tune(.7);                        // เลื่อนเข็ม�
 - `door-double` ไม่มีตัวหนังสือบนกระจกฝ้า ตำแหน่งกระจกสองบานอยู่ใน `door.userData.panes` เป็น `[x, y, z, กว้าง, สูง]` ใช้วางป้ายเอง
 
 ![ห้องที่จัดด้วยของชุดนี้](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rooms.webp)
+
+## รถไฟและค่ายพักยุค 1930
+```js
+import { rail, track } from '3d-engine/assets/rail.js';
+import { camp } from '3d-engine/assets/camp.js';
+import { flicker } from '3d-engine/look/fire.js';
+const way = track([[0, -40], [0, 10], [4, 30], [14, 50]]);   // จุด [x, z] หรือ [x, y, z]
+const loco = rail('loco-switcher', { on: 1, steam: 1 }), box = rail('boxcar', { door: [.9, 0] });
+const barrel = camp('fire-barrel');
+scene.add(way, loco, box, barrel);
+// ทุกเฟรม t เป็นวินาที s เป็นระยะบนรางหน่วยเมตร
+way.userData.put(loco, s); way.userData.put(box, s - loco.userData.couple - box.userData.couple);
+loco.userData.step(t); barrel.userData.step(t);
+light.intensity = 20 * flicker(t);                            // PointLight วางที่ barrel.userData.lightAt
+```
+- `put(รถ, ระยะ)` วางรถบนราง หมุนแคร่ล้อตามโค้ง และหมุนล้อกับก้านสูบให้ตรงกับระยะที่วิ่ง ถ้าวางเองให้ยกรถขึ้น `TOP` (.485 ม.) แล้วเรียก `userData.roll(ระยะ)`
+- ตู้สินค้าเข้าไปข้างในได้ พื้นอยู่ที่ `userData.floorY` (1.14 ม. จากผิวราง) เลื่อนประตูด้วย `userData.door(0–1, 1 หรือ -1)`
+- หัวรถจักร: `power(0–1)` ไฟหน้าและไฟเตา `steam(0–1)` ไอน้ำ `wind(x, z)` ทิศที่ไอลอยไป
+- หัวรถจักรใช้ขนาดของ USRA 0-6-0 ปี 1918 จาก [Wikipedia](https://en.wikipedia.org/wiki/USRA_0-6-0) เฉพาะความยาว กว้าง สูง ล้อขับ ช่วงล้อ และกระบอกสูบ ส่วนที่เหลือและตู้สินค้าเป็นค่าประมาณ ไม่มีชื่อหรือตราบริษัทรถไฟ
+- `track` ปรับ `ballast` 0–1 (0 = หมอนวางบนดิน) และ `color` 0–2 (หินเทา ขี้เถ้า หินน้ำตาล) ราง 100 ม. ราว 8.5 แสนสามเหลี่ยม ฉากไกลให้ลด `ballast`
+- ของที่มีไฟเรียก `step(t)` ทุกเฟรม เวลาเดียวกันได้ภาพเดียวกันเสมอ จึงเรนเดอร์คลิปทีละเฟรมได้ เปลวไฟคงสีส้มในสไตล์แฟ้มคดี หมึกหม่น และอนิเมะ ส่วนมังงะเป็นขาวเทา
+- `shack` เดินเข้าได้ ช่องประตูกว้าง .8 ม. ไฟในเพิงวางที่ `lightAt`   `torch` จับที่ y = .2
+- เปลว ควัน และไอน้ำไม่ติดไปกับไฟล์ GLB
+- แก้แล้วรัน `pnpm run check:rail` ราวห้าวินาที
+
+![รถไฟและค่ายพัก กลางวัน กลางคืน และสไตล์แฟ้มคดี](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rail.webp)
 
 ## หิน ใบไม้ และหญ้า
 ```js
@@ -134,7 +163,7 @@ ink.set({ ...INKS.anime });                   // เปลี่ยนแบบ�
 ## เพิ่มชิ้นใหม่
 - ต้นไม้ / ตึกแบบใหม่: เพิ่มหนึ่งบรรทัดในตาราง `TREES` หรือ `STYLES`
 - ของชิ้นเล็ก: เพิ่มใน `PROPS` โดยปั้นด้วย `Clay` (`box`, `tube`, `quad`)
-- ของในห้อง วิทยุ ตุ๊กตา ของธรรมชาติ: เพิ่มใน `HOME` `RADIOS` `TOYS` หรือ `NATURE` แต่ละแบบปั้นใน `make(b, ...)` แล้วใส่ชิ้นลงชั้นด้วย `b.put('structure' | 'skin' | 'dressing', วัสดุ, รูปทรง, x, y, z)` ชื่อ `id` ต้องไม่ซ้ำกับชิ้นใดในคลัง
+- ของในห้อง วิทยุ ตุ๊กตา รถไฟ ค่ายพัก ของธรรมชาติ: เพิ่มใน `HOME` `RADIOS` `TOYS` `RAIL` `CAMP` หรือ `NATURE` แต่ละแบบปั้นใน `make(b, ...)` แล้วใส่ชิ้นลงชั้นด้วย `b.put('structure' | 'skin' | 'dressing', วัสดุ, รูปทรง, x, y, z)` ชื่อ `id` ต้องไม่ซ้ำกับชิ้นใดในคลัง
 - ผิวใหม่จาก Meshy: วาง zip ลงโฟลเดอร์ ตั้งชื่อไฟล์เป็นชื่อผิว แล้วรัน `python tools/skins.py <โฟลเดอร์>` จากนั้นเพิ่มใน `SKINS`
 - รัน `pnpm run build` หน้าคลังจะมีชิ้นใหม่เอง แล้วรัน `node tools/assets.mjs` ถ้าต้องการไฟล์ GLB
 - ผิว `alu` (แผ่นอะลูมิเนียมเงินมีร่องแผ่น) ใช้กับผนังเมทัลชีตของอิมแพ็ค ปรับขนาดแผ่นด้วย `joint: [กว้าง, สูง, ร่อง, ความต่างสีต่อแผ่น]` ผิวเป็นสองหน้า อย่าวางหน้าซ้อนกันพอดีเพราะจะกะพริบ
