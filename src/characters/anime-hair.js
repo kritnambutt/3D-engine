@@ -1,0 +1,52 @@
+// ทรงผมแบบอนิเมะ: วางปอยผมทีละปอยด้วย blades.js (หน่วยหัวมาตรฐาน คาง = 0 กระหม่อม = .275)   hair.js รวมเข้ากับทรงอื่น
+//   a มุมรอบหัว (0 หน้า, + ซ้ายของตัวละคร, PI หลัง) · v ความสูง · g ลอยจากกะโหลก
+import { ball, clamp, mix, smax, smin } from './mesh.js'; import { rnd } from './blades.js'; import { unit } from './skeleton.js';
+const { sin, asin, PI, sqrt, cos, max, min } = Math, C1 = .154, SIDES = [1, -1];
+// จุดที่ความสูง v รอบหัว: เหนือกลางกะโหลกโค้งตามหัว ต่ำกว่านั้นทิ้งตัวลงตรงๆ
+const hang = (a, v, g, k = 1) => { const s = clamp((v - C1) / (.121 + g), 0, .9995), c = sqrt(1 - s * s); return [(.121 + g) * c * sin(a) * k, v, -.006 + (.126 + g) * c * cos(a) * k]; };
+const ROOT = -.007; // โคนปอยฝังอยู่ใต้ผมติดหัว กระหม่อมจึงเรียบ ไม่เห็นรอยตัด
+const span = (n, a, b, f) => Array.from({ length: n }, (_, i) => f(n > 1 ? mix(a, b, i / (n - 1)) : (a + b) / 2, i));
+// หน้าม้าหนึ่งปอย: จากกระหม่อมลงมาปลายแหลมที่ (x, v)   lean = ปลายปัดไปข้าง
+const bang = (x, v, w, { lean = 0, g = .016, from = .35, up = .272, puff = 0, ...o } = {}) => { const a = asin(clamp(x / .135, -.98, .98)), z = t => mix(a * from, a, t), e = hang(a, v, g); return { pts: [hang(z(0), up, ROOT), hang(z(.3), .252, g * .8 + puff), hang(z(.62), .218, g + .003 + puff), hang(z(.88), mix(.218, v, .5), g + .001 + puff * .4), [e[0] + lean, v, e[2] - .004]], w, root: .62, full: .5, tip: 1.55, t: .3, ...o }; };
+// ปอยข้างหน้าหู ห้อยลงกรอบหน้า
+const lock = (s, a, end, w, { g = .012, curl = 0, up = .262, ...o } = {}) => { const e = hang(s * a, end, g, .93); return { pts: [hang(s * a * .55, up, ROOT), hang(s * a * .78, .246, .003), hang(s * a * .94, .208, g * .9), hang(s * a, .15, g + .003), hang(s * a, .085, g + .001, .985), hang(s * a * .985, mix(.085, end, .55), g, .96), [e[0] - s * curl, end, e[2] + .004]], w, root: .5, full: .42, tip: 1.5, t: .36, ...o }; };
+// ปอยด้านหลัง: จากขวัญลงไปถึง end   flare = ปลายงอนออก · pull = หุบเข้าหาคอ
+const back = (a, end, w, { g = .016, flare = 0, pull = 0, up = .27, puff = 0, ...o } = {}) => { const q = hang(a, end, g + flare, 1 - pull); return { pts: [hang(a * .9, up, ROOT), hang(a * .96, .25, .003 + puff * .6), hang(a, .22, g * .8 + puff), hang(a, .17, g + .003 + puff), hang(a, mix(.17, end, .55), g + .002 + puff * .4, 1 - pull * .5), q], w, root: .45, full: .5, tip: 1.4, t: .32, ...o }; };
+// หน้าม้าชุดกลาง: ซ้ายขวาไม่เท่ากันนิดหน่อย จึงไม่ดูแข็ง   ชั้นในสั้นกว่า กันเห็นไรผมผ่านช่องว่าง
+const FRINGE = [[-.11, .088, .036, { lean: -.002, from: .55 }], [-.093, .108, .036, { lean: -.004 }], [-.07, .125, .036, { lean: -.006 }], [-.046, .137, .036, { lean: -.006 }], [-.021, .128, .036, { lean: -.004 }], [.006, .141, .033, { lean: .003 }], [.03, .127, .037, { lean: .004 }], [.054, .137, .035, { lean: .006 }], [.076, .122, .035, { lean: .005 }], [.095, .104, .036, { lean: .003 }], [.111, .084, .036, { lean: .002, from: .55 }]];
+const INNER = [[-.082, .15, .034], [-.034, .158, .034], [.017, .156, .034], [.064, .152, .034]].map(([x, v, w]) => bang(x, v, w, { g: .008, t: .2 })), fringe = (L = FRINGE) => [...L.map(([x, v, w, o]) => bang(x, v, w, o)), ...INNER];
+// ผมชี้หนึ่งเส้นบนกระหม่อม
+const wisp = (pts, w = .017) => ({ pts, w, root: .75, full: .3, tip: 1.2, t: .42, bow: 0 }), AHOGE = wisp([[.002, .27, -.02], [.004, .294, -.016], [.014, .31, -.006], [.032, .314, .01], [.046, .306, .024]], .014);
+// ผมยาวเลยคอ: ดันแต่ละจุดออกจากตัวให้พ้นเสื้อ (gap เมตร) ปอยข้างหน้าไหล่ออกไปข้างหน้า ปอยหลังออกไปข้างหลัง
+const clear = (H, b, p, gap = .026) => { const [x, v, w] = p, f = w > .03 ? 1 : -1; let z = w; for (let i = 0; i < 24; i++) { const d = b.skin(...H.place(x, v, z)); if (d > gap * b.u) break; z += f * max(.003, (gap * b.u - d) / H.k * .8); } return [x, v, z]; };
+// ผมติดหัวใต้ปอย: ครึ่งบนพองเสมอกับผิวของปอยรอบข้าง ปอยจึงโผล่ออกมาเรียบๆ และหัวกลมสวย ไม่แบนตรงกลาง
+const scalp = (capF, H, g, hl, up = 0) => { const c = capF(H, g, hl).f, k = H.k, e = ball(H.at(0, .16, -.009), [.1335 * k, (.13 + up) * k, .1375 * k]), low = z => mix(.176, .214, clamp((z / k + .1) / .16, 0, 1)); return (x, y, z) => smin(c(x, y, z), smax(e(x, y, z), H.o[1] + low(z) * k - y, .035 * k), .012 * k); };
+export const animeHair = ({ capF, capBox, ring }) => ({
+  // ---------- ผมแบบอนิเมะ ----------  ปอยปลายแหลม ใช้คู่กับทรงหน้า anime
+  layer: { name: 'บ๊อบซอยแบบอนิเมะ', make(H) { const L = fringe(); for (const s of SIDES) L.push(lock(s, 1.02, .026, .034, { curl: .012 }), lock(s, 1.3, .034, .04, { g: .015, curl: .008 }), lock(s, 1.56, .03, .042, { g: .013, curl: .004 }));
+      L.push(...span(9, 1.78, 2 * PI - 1.78, (a, i) => back(a, .03 + .02 * rnd(i), .05, { g: .016 + .004 * rnd(i + 3), flare: .004 + .014 * rnd(i + 7) })), ...span(7, 1.9, 2 * PI - 1.9, (a, i) => back(a, .082 + .022 * rnd(i + 40), .046, { g: .022, flare: .006 + .01 * rnd(i + 11) })), ...span(8, 1.95, 2 * PI - 1.95, (a, i) => back(a, .012 + .012 * rnd(i + 20), .046, { g: .008, pull: .1 })), AHOGE);
+      return { f: scalp(capF, H, .006, [.214, .105, .05]), box: capBox(H), s: .0075, blades: L, soft: .72 }; } },
+  flow: { name: 'ยาวสลวยแบบอนิเมะ', part: 'hair', make(H, b) { const L = fringe(), v = y => (y - H.o[1]) / H.k, end = v(b.Y(.36)), sh = v(b.Y(.86)), P = (a, y, g, k) => clear(H, b, hang(a, y, g, k));
+      for (const s of SIDES) { L.push(lock(s, 1.02, -.035, .034, { curl: .016 }), lock(s, 1.5, .02, .04, { g: .015, curl: .004 })); // ปอยยาวหน้าไหล่
+        const f = (a, e, w, g) => ({ pts: [hang(s * a * .6, .262, ROOT), hang(s * a * .82, .244, .003), hang(s * a, .2, g * .9), hang(s * a, .12, g + .004), hang(s * a * .98, .03, g, .97), clear(H, b, [s * .1, sh, .072]), clear(H, b, [s * .092, mix(sh, e, .5), .075]), clear(H, b, [s * .078, e, .078])], w, root: .5, full: .45, tip: 1.7, t: .34 }); L.push(f(1.24, mix(sh, end, .62), .042, .014), f(1.4, mix(sh, end, .42), .036, .017)); }
+      const long = (a, e, w, g, puff = 0) => { const d = a - PI, n = PI + d * .62; return { pts: [hang(a, .268, ROOT), hang(a, .25, .003 + puff), hang(a, .214, g * .85 + puff), hang(a, .15, g + .004 + puff), hang(PI + d * .9, .06, g + .004, .97), P(PI + d * .8, mix(.06, sh, .7), g, .86), P(n, mix(sh, e, .4), g + .004, .8), P(n, mix(sh, e, .75), g + .012, .82), P(PI + d * .5, e, g + .008, .78)], w, root: .4, full: .5, tip: 1.75, t: .28 }; };
+      L.push(...span(11, 1.66, 2 * PI - 1.66, (a, i) => long(a, end + .05 * rnd(i + 2) + .05 * ((a - PI) / 1.5) ** 2, .056, .014 + .004 * rnd(i + 5))), ...span(8, 1.85, 2 * PI - 1.85, (a, i) => long(a, end + .02 + .07 * rnd(i + 30), .05, .006)), ...span(6, 2.0, 2 * PI - 2.0, (a, i) => back(a, .03 + .05 * rnd(i + 17), .048, { g: .024, flare: .002 })));
+      return { f: scalp(capF, H, .006, [.214, .105, .045]), box: capBox(H), s: .0075, blades: L, soft: .72 }; } },
+  twin: { name: 'ทวินเทลแบบอนิเมะ', part: 'hair', make(H, b) { const L = fringe(), v = y => (y - H.o[1]) / H.k, end = v(b.Y(.42)), T = [], C = p => clear(H, b, p, .03);
+      for (const s of SIDES) { L.push(lock(s, 1.0, -.03, .032, { curl: .014 }), lock(s, 1.2, .03, .03, { g: .01, curl: .008 })); const c = [s * .112, .222, -.052];
+        // ผมหวีรวบไปหาจุก
+        for (const [a, y] of [[1.5, .12], [1.8, .1], [2.15, .09], [2.55, .1], [2.95, .13], [2.5, .2], [1.2, .2]]) L.push({ pts: [hang(s * a, y, .004), hang(s * mix(a, 1.95, .4), mix(y, .222, .45), .013), [c[0] * .97, c[1], c[2]]], w: .05, root: .85, full: .35, tip: 3, t: .3 });
+        for (const [i, [x, z, l, w]] of [[0, 0, 0, .05], [.02, .012, .05, .044], [.014, -.022, .03, .044], [-.012, .02, .07, .038], [-.014, -.016, .1, .036], [.026, -.006, .13, .034]].entries()) { const e = end + l, sway = .012 * sin(i * 2.1); L.push({ pts: [[c[0] - s * .006, c[1], c[2]], [s * (.152 + x * .5), .232 - i * .003, -.058 + z * .5], [s * (.178 + x), .165, -.06 + z], [s * (.182 + x), mix(.165, e, .33), -.066 + z * 1.2 + sway], C([s * (.176 + x * .9), mix(.165, e, .62), -.076 + z + sway]), C([s * (.162 + x * .4), e, -.08 + z * .4])], w, root: .5, full: .42, tip: 1.6, t: .42 }); }
+        T.push(ring(H.at(...c.map((q, i) => q + [s * .012, .004, 0][i])), unit([s * 1, .25, -.05]), .021 * H.k, .008 * H.k)); }
+      L.push(AHOGE);
+      return { f: scalp(capF, H, .0065, [.214, .108, .05]), box: capBox(H), s: .0075, blades: L, soft: .72, extra: { mat: 'tie', f: (x, y, z) => min(T[0](x, y, z), T[1](x, y, z)), box: [-.17 * H.k, H.o[1] + .17 * H.k, -.11 * H.k, .17 * H.k, H.o[1] + .28 * H.k, .01 * H.k], s: .005 } }; } },
+  tousle: { name: 'ยุ่งปลายแหลมแบบพระเอก', make(H) { const L = fringe([[-.108, .112, .034, { lean: -.006, from: .5 }], [-.09, .138, .038, { lean: .01, puff: .006 }], [-.066, .118, .04, { lean: .014, puff: .01 }], [-.042, .15, .038, { lean: -.012, puff: .01 }], [-.016, .126, .042, { lean: .012, puff: .012 }], [.012, .15, .038, { lean: -.01, puff: .012 }], [.034, .122, .042, { lean: .014, puff: .01 }], [.06, .146, .038, { lean: .012, puff: .008 }], [.084, .128, .038, { lean: -.008, puff: .006 }], [.108, .108, .034, { lean: .004, from: .5 }]]);
+      for (const s of SIDES) L.push(lock(s, 1.08, .078, .034, { curl: -.004, g: .012 }), lock(s, 1.34, .092, .036, { g: .016, curl: -.012 }), lock(s, 1.6, .07, .038, { g: .014, curl: -.01 }));
+      // ด้านหลังสั้นไล่ระดับ ปลายงอนออกสลับกัน   บนหัวมีปอยใหญ่ชี้ออกรอบตัว
+      L.push(...span(8, 1.8, 2 * PI - 1.8, (a, i) => back(a, .05 + .02 * rnd(i), .048, { g: .012, flare: .008 + .016 * rnd(i + 5) })), ...span(7, 1.9, 2 * PI - 1.9, (a, i) => back(a, .098 + .024 * rnd(i + 9), .052, { g: .018, flare: .022 + .016 * rnd(i + 2), puff: .004 })));
+      const tuft = (a, v, w, out, lift = 0, g = .02) => { const e = hang(a, v, g + out); return { pts: [hang(a * .85, .272, ROOT), hang(a * .94, .256, g * .8), hang(a, mix(.256, v, .55), g + out * .2), [e[0], e[1] + lift, e[2]]], w, root: .5, full: .5, tip: 1.35, t: .36 }; };
+      for (const [a, v, w, out, lift] of [[1.0, .176, .05, .012, 0], [1.42, .15, .054, .02, .004], [1.85, .166, .056, .024, .004], [2.3, .148, .056, .024, .006], [2.8, .166, .058, .026, .006], [-2.95, .15, .056, .026, .008], [-2.45, .168, .056, .024, .004], [-1.95, .148, .056, .024, .006], [-1.5, .166, .054, .02, .002], [-1.02, .178, .05, .012, 0]]) L.push(tuft(a, v, w, out, lift));
+      for (const [a, v, w, out, lift] of [[2.1, .222, .046, .022, .012], [2.95, .226, .048, .026, .014], [-2.35, .22, .046, .022, .012]]) L.push(tuft(a, v, w, out, lift, .022));
+      L.push(AHOGE);
+      return { f: scalp(capF, H, .006, [.216, .125, .06], .008), box: capBox(H), s: .0075, blades: L, soft: .7 }; } },
+});
