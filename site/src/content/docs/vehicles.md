@@ -3,7 +3,7 @@ title: Vehicles
 description: Build a car, move its parts, drive it and save it.
 ---
 
-A car is built from the inside out: the frame, engine and seats first, then the body panels on top. When something moves, the frame leads and the body follows.
+A car is built from the inside out: the frame, engine and seats first, then the body panels on top. When something moves, the frame leads and the body follows. [Car parts](/car-parts/) takes a car apart with a slider and lists every piece.
 
 ![Sixteen of the 203 cars, with their ids and lengths](../../../../docs/images/parts-cars.webp)
 
@@ -48,6 +48,8 @@ car.show({ skin: false }); // take the body off
 ```
 
 The layers are `skin`, `cage`, `frame`, `drive`, `wheel` and `cabin`.
+
+To separate single parts, such as a seat, a headlight or the licence plate, use `createExplode`. [Car parts](/car-parts/#use-it-in-code) shows how, and how to put [stickers](/car-parts/#stickers) on any car.
 
 ## Drive it
 

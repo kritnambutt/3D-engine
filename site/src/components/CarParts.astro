@@ -1,0 +1,24 @@
+---
+// A real car from the library that comes apart as you drag the bar under it (src/car-parts.js).
+// It draws only while something moves, so a page can hold more than one.
+interface Props { car?: string; step?: string }
+const { car = 'toyota-hilux', step } = Astro.props;
+const th = Astro.currentLocale === 'th';
+const src = `/viewer/car-parts.html?${new URLSearchParams({ car, ...(step && { step }), ...(!th && { lang: 'en' }) })}`;
+---
+<div class="car-parts not-content">
+  <iframe src={src} title={th ? 'แยกและประกอบชิ้นส่วนรถ' : 'Take a car apart and put it together'} loading="lazy" allow="fullscreen"></iframe>
+  <a href={src} target="_blank">{th ? 'เปิดเต็มจอ' : 'Open in full screen'}</a>
+</div>
+<style is:global>
+  /* The car needs the width, the text does not. */
+  :root { --sl-content-width: 72rem; }
+  .sl-markdown-content:has(> .car-parts) > :is(p, ul, ol, h2, h3, table, .sl-heading-wrapper, .expressive-code) { max-width: 50rem; }
+</style>
+<style>
+  .car-parts { margin-block: 1.5rem; }
+  /* No frame: the page inside has the same ground colour as this one. */
+  iframe { display: block; width: 100%; height: clamp(37rem, 82vh, 46rem); border: 0; }
+  a { display: inline-block; margin-top: 0.5rem; color: var(--sl-color-text-accent); }
+  @media (max-width: 50rem) { iframe { width: calc(100% + 2 * var(--sl-content-pad-x, 1rem)); height: 41rem; margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); } }
+</style>

@@ -6,7 +6,7 @@ import { TREES, tree } from '../../src/assets/trees.js'; import { STYLES, buildi
 import { PROPS, prop } from '../../src/assets/props.js'; import { SKINS, skin } from '../../src/assets/skins.js'; import { nature } from '../../src/assets/nature.js';
 import { home } from '../../src/assets/home.js'; import { radio } from '../../src/assets/radios.js'; import { toy } from '../../src/assets/toys.js';
 import { rail, track } from '../../src/assets/rail.js'; import { camp } from '../../src/assets/camp.js';
-import { MODELS } from '../../src/vehicles/models.js'; import { buildRig } from '../../src/vehicles/rig.js'; import { CLASSICS, classic } from '../../src/vehicles/classics.js'; 
+import { MODELS } from '../../src/vehicles/models.js'; import { buildRig } from '../../src/vehicles/rig.js'; import { CLASSICS, classic } from '../../src/vehicles/classics.js'; import { stick, RACE } from '../../src/vehicles/stickers.js'; import { createExplode } from '../../src/vehicles/explode.js';
 import { PEOPLE } from '../../src/characters/people.js'; import { createCharacter } from '../../src/characters/rig.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -127,12 +127,18 @@ async function rowsOf(list, make, count, gap, lead) { const out = []; let i = 0;
 const swatch = s => { const g = new THREE.Group(), m = skin(s.id), t = Math.max(1, s.o.tile * .8), a = new THREE.Mesh(new THREE.SphereGeometry(t * .5, 64, 48), m); a.position.y = t * .5; a.castShadow = true; g.add(a); return g; };
 const pick = ['toyota-hilux', 'toyota-alphard', 'porsche-911', 'mb-g', 'honda-civic', 'tesla-3', 'suzuki-jimny', 'isuzu-dmax', 'mini-cooper', 'byd-seal5', 'ford-bronco', 'hyundai-staria', 'lexus-lm', 'mg-cyberster', 'wuling-mini', 'porsche-917'], paint = [0xeef0ef, 0x1f4fa8, 0xd8a514, 0x2a2d30, 0xb3202c, 0xe9ebec, 0x5d7a4a, 0x8f3a22, 0x2f6d5a, 0x7fa6bd, 0xc7592b, 0xb9bdc0, 0x23262b, 0xc21f30, 0xf0c9c2, 0x9fc3dc];
 
+// รถที่แยกชิ้นทั้งคัน มุมเดียวกับหน้าแยกชิ้นส่วนรถ
+async function apart(W) { const H = Math.round(W * .5), st = stage({ span: 9, bg: 0xe4edf1 }), x = createExplode('toyota-hilux', { q: { c: 0xc4482a, met: .25 } }); await x.ready; x.lean(.86, .8, .76); x.set(0); x.group.rotation.y = .72; st.s.add(x.group); return draw(st, fit([x.group], W, H, [0, .31, 1], [.02, .02, .03, .05], 22), W, H); }
+// ชุดสติกเกอร์เดียวกันบนรถสามคัน แก้แค่เบอร์ ชื่อ และสี   เปิดประตูแล้วแผ่นบนประตูไปกับประตู
+async function stickers(W) { const H = Math.round(W * .34), st = stage({ span: 8, bg: 0xe4edf1 }), kit = (id, q, L, pose) => { const g = buildRig(MODELS[id], q); g.pose(pose || {}); stick(g, { ...RACE, ...L, colors: { ...RACE.colors, ...L.colors } }); return g.root; };
+  const g = [at(kit('porsche-917', { c: 0xf2f2ef, met: .1, c2: 0x1b3a74 }, {}), .3, 1.3, .95), at(kit('toyota-gr', { c: 0x23262b, met: .3 }, { number: '27', name: 'NIGHT RUN', driver: 'B. DRIVER', colors: { band: '#cf3f29', disc: '#f5f7f8' } }, { doors: { doorFR: .8 } }), 3.5, -1.2, .95), at(kit('toyota-hilux', { c: 0xe0a81a, met: .1 }, { number: '8', name: 'MUD CLUB', driver: 'C. DRIVER', colors: { band: '#12242d', disc: '#f5f7f8' } }), -3.1, -1.7, .95)]; st.s.add(...g); return draw(st, fit(g, W, H, [.05, .3, 1], [.02, .02, .04, .07]), W, H); }
+
 window.go = async () => {
   LIGHT.uSkyUp.value.setRGB(1.1, 1.2, 1.35); images(PHOTOS); await document.fonts.load('600 20px Label'); R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: true }); document.body.append(R.domElement);
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; const sky = createSky(); sky.u.uSun.value.set(-.5, .7, .6).normalize(); env = skyEnv(R, sky); style = createStyle(R, 'real');
 };
 const L = ['layer1', 'layer2', 'layer3'];
-window.shots = { hero: W => hero(false, W), night: W => hero(true, W), ...Object.fromEntries(L.map((k, i) => [k, W => layers(i + 1, W)])), 'tile-styles': looks, ...Object.fromEntries(Object.keys(SCENES).flatMap(s => Object.keys(LOOKS).map(k => [`look-${s}-${k}`, W => look(s, k, W)]))), ...Object.fromEntries(Object.keys(TILES).map(k => ['tile-' + k, W => tile(k, W)])),
+window.shots = { hero: W => hero(false, W), night: W => hero(true, W), ...Object.fromEntries(L.map((k, i) => [k, W => layers(i + 1, W)])), 'tile-styles': looks, 'car-parts': apart, 'car-stickers': stickers, ...Object.fromEntries(Object.keys(SCENES).flatMap(s => Object.keys(LOOKS).map(k => [`look-${s}-${k}`, W => look(s, k, W)]))), ...Object.fromEntries(Object.keys(TILES).map(k => ['tile-' + k, W => tile(k, W)])),
   'parts-trees': async W => lineup(await rowsOf(TREES, t => tree(t.id), [7, 6, 7], [.8, 4.4], 2.4), W, { top: 14, step: 5 }),
   'parts-buildings': async W => sheet(STYLES.map(b => ({ id: b.id, note: `${b.floors} floor${b.floors > 1 ? 's' : ''}, ${buildingHeight(b.id, b.floors).toFixed(0)} m`, make: () => building(b.id, sample[b.id], { floors: b.floors, seed: 3 }) })), 4, W, { ratio: .8 }),
   'parts-props': W => sheet(PROPS.map(p => ({ id: p.id, make: () => { const g = new THREE.Group(); g.add(prop(p.id, p.tint?.[0])); return g; } })), 8, W),
