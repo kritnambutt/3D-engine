@@ -4,7 +4,7 @@ import { unzlibSync } from 'three/addons/libs/fflate.module.js';
 import { LIGHT } from './surface.js';
 import { un85 } from './b85.js';
 const C = THREE.ShaderChunk; // แดดดวงเดียวแต่มีเงาสองระยะ: ดวงที่สองใช้เฉพาะแผนที่เงา
-if (!C.lights_fragment_begin.includes('sunShadow')) {
+if (C.fog_fragment) { // ปรับครั้งเดียว (ปรับแล้วช่องนี้ว่าง) ห้ามเช็กจากชื่อตัวแปรในเชเดอร์ เพราะ three 0.186 ขึ้นไปมีคำว่า sunShadow ของตัวเอง
   C.tonemapping_fragment = C.fog_fragment + '\n' + C.tonemapping_fragment; C.fog_fragment = ''; // หมอกต้องผสมก่อนปรับโทน สีจึงต่อกับขอบฟ้าพอดี
   C.lights_fragment_begin = C.lights_fragment_begin.replace(/#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_DIR_LIGHTS; i \+\+ \)[\s\S]*?#pragma unroll_loop_end/, `directionalLight = directionalLights[ 0 ]; getDirectionalLightInfo( directionalLight, directLight );
 	#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
