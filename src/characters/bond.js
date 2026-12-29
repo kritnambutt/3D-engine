@@ -1,7 +1,7 @@
 // เส้นเชื่อมระหว่างส่วนต่างๆ ของตัวละคร: อารมณ์ไปถึงลำตัว มือ ลมหายใจ และท่าเดิน · ตานำหัว หัวนำอก · คำพูดพาหัว คิ้ว และมือ
 //   ทุกอย่างในไฟล์นี้บวกทับแบบเบาๆ บน BODY_DIALS และ FACE_DIALS ผู้ใช้ยังปรับทุกตัวได้ และปรับความแรงของแต่ละเส้นได้ (LINKS)
 import { BAT, BODY_DIALS } from './motion.js'; const { min, max, abs, sin, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-export const LINKS = { body: { name: 'ร่างกายตามอารมณ์', rest: .8 }, head: { name: 'หัวหันตามสายตา', rest: .75 }, gesture: { name: 'มือออกท่าตอนพูด', rest: .6 }, nod: { name: 'หัวและคิ้วเน้นคำ', rest: .8 }, life: { name: 'หายใจ กะพริบ ไม่อยู่นิ่ง', rest: 1 } };
+export const LINKS = { body: { name: 'ร่างกายตามอารมณ์', rest: .8 }, head: { name: 'หัวหันตามสายตา', rest: .75 }, gesture: { name: 'มือออกท่าตอนพูด', rest: .6 }, nod: { name: 'หัวและคิ้วเน้นคำ', rest: .8 }, life: { name: 'หายใจ กะพริบ ไม่อยู่นิ่ง', rest: 1 }, hair: { name: 'ผมแกว่ง', rest: 1 } };
 // อารมณ์ → ร่างกายที่ระดับเต็ม (องศา)   breath แรงหายใจ · rate หายใจถี่ · blink กะพริบถี่ · shake ตัวสั่น (หัวเราะ สะอื้น กลัว) · hz ความถี่ · gait ตัวคูณการเดิน
 const F = {
   happy: { headNod: -4, headTilt: 4, lean: -3, shrug: 3, gait: { bob: 1.6, arm: 1.3, stride: 1.05 } }, laugh: { headNod: -10, lean: -5, shrug: 9, shake: 1, hz: 4.6, breath: 1.6, rate: 1.4, gait: { bob: 1.6 } }, delight: { headNod: -8, lean: -6, shrug: 8, grip: -.4, armOut: 5, breath: 1.5, rate: 1.5, gait: { bob: 2.2, arm: 1.5 } }, burst: { headNod: -16, lean: 10, shrug: 14, shake: 1.8, hz: 5, breath: 2, rate: 1.6 },
