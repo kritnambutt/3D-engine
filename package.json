@@ -41,7 +41,8 @@
     "!src/export-car.js",
     "!src/audio/samples/*.wav",
     "textures",
-    "tools/bundle.mjs"
+    "tools/bundle.mjs",
+    ".agents/skills"
   ],
   "exports": {
     "./bundle": "./tools/bundle.mjs",
