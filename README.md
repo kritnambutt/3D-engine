@@ -30,6 +30,8 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Building kit | Walls, floors, stairs, and the walkable areas that go with them | `src/struct.js`, `src/kit.js`, `src/mesher.js` |
 | Export | Save any part or car as GLB for Blender, Unity, Unreal, or Godot | `src/assets/export.js`, `src/vehicles/glb.js`, `src/characters/glb.js` |
 
+![Three scenes in the five picture styles: real, case, dread, manga and anime](docs/images/styles-compare.webp)
+
 ![The 14 characters](docs/images/characters-people.webp)
 
 ![Building a character on the library page](docs/images/characters-builder.webp)
@@ -138,6 +140,7 @@ Outside JavaScript, use the GLB files instead of the code.
 | `pnpm run thumbs:characters` | Redraws the small pictures of character parts on the library page. Run it after adding a style. Needs the packages in `site/` |
 | `pnpm run sheets:characters` | Draws every character part with its name and a count into `export/characters/sheets/`. Doesn't need a browser |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
+| `pnpm run site:images` | Renders the pictures of the documentation site from the parts themselves. Add names to render only some, such as `tile-trees` or `look-street-case`. Needs Playwright and the packages in `site/` |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
 
 `export:cars` and `export:assets` need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.

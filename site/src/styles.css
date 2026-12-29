@@ -1,12 +1,64 @@
 :root {
-  --sl-font: 'Noto Sans Thai Variable', system-ui, sans-serif;
-  --sl-color-accent-low: #45170e;
-  --sl-color-accent: #cf3f29;
-  --sl-color-accent-high: #ffb9aa;
+  --sl-font: 'Anuphan Variable', system-ui, sans-serif;
+  --display: 'Bai Jamjuree', 'Anuphan Variable', system-ui, sans-serif;
+  --sl-content-width: 47rem;
+  /* night: blue-slate ground, headlight yellow for links and the current page */
+  --sl-color-accent-low: #3a3212;
+  --sl-color-accent: #b98a10;
+  --sl-color-accent-high: #ffd25e;
+  --sl-color-white: #f1f7f9;
+  --sl-color-gray-1: #dce7ec;
+  --sl-color-gray-2: #bccdd5;
+  --sl-color-gray-3: #8fa8b3;
+  --sl-color-gray-4: #4f6875;
+  --sl-color-gray-5: #2f4652;
+  --sl-color-gray-6: #1b303b;
+  --sl-color-black: #12232c;
+  --sl-color-bg-nav: #12232c;
+  --sl-color-bg-sidebar: #12232c;
 }
 :root[data-theme='light'] {
-  --sl-color-accent-low: #fbdcd5;
-  --sl-color-accent: #b93420;
-  --sl-color-accent-high: #6b1d10;
+  /* day: the sky of the front page, thinned out */
+  --sl-color-accent-low: #d3e6ee;
+  --sl-color-accent: #14617e;
+  --sl-color-accent-high: #0d4359;
+  --sl-color-white: #12242d;
+  --sl-color-gray-1: #1d343f;
+  --sl-color-gray-2: #35505d;
+  --sl-color-gray-3: #567280;
+  --sl-color-gray-4: #8ca4af;
+  --sl-color-gray-5: #c3d3db;
+  --sl-color-gray-6: #e4edf1;
+  --sl-color-gray-7: #eff5f7;
+  --sl-color-black: #fafcfd;
+  --sl-color-bg-nav: #fafcfd;
+  --sl-color-bg-sidebar: #fafcfd;
 }
-.sl-markdown-content img { border-radius: 0.5rem; }
+
+body { overflow-x: clip; }
+.site-title { font-family: var(--display); font-weight: 700; color: var(--sl-color-white); gap: 0.6rem; }
+.site-title img { height: 1.9rem; }
+h1, .sl-markdown-content :is(h2, h3, h4) { font-family: var(--display); }
+.content-panel h1 { font-weight: 700; letter-spacing: -0.01em; }
+:lang(th) .content-panel h1 { letter-spacing: 0; line-height: 1.4; }
+.sl-markdown-content h2:not(.not-content *) { font-size: 1.75rem; font-weight: 700; }
+.sl-markdown-content h3:not(.not-content *) { font-size: 1.3rem; font-weight: 600; }
+.sl-markdown-content :is(h2, h3):not(:first-child) { margin-top: 2.75rem !important; }
+.sl-markdown-content img:not(.not-content *) { border-radius: 0.375rem; }
+
+/* sidebar: groups as quiet headings, the current page as the one bright thing */
+.sidebar-content .large { font-family: var(--display); font-size: 1rem; }
+.sidebar-content a { font-size: 0.9375rem; }
+
+/* tables: readable rows, no boxes */
+.sl-markdown-content table:not(.not-content *) { font-size: 0.9375rem; }
+.sl-markdown-content th:not(.not-content *) { border-bottom: 2px solid var(--sl-color-gray-4); font-family: var(--display); font-weight: 600; }
+
+/* front page: one wide column under the street */
+.content-panel:has(.street) { padding: 0 !important; border: 0 !important; }
+.content-panel:has(.street) .sl-container { max-width: none; }
+.content-panel:has(.street) .sl-markdown-content { max-width: calc(72rem + 2 * var(--sl-content-pad-x, 1.5rem)); margin-inline: auto; padding: 3.5rem var(--sl-content-pad-x, 1.5rem) 5rem; }
+.content-panel:has(.street) .sl-markdown-content > p { max-width: 44rem; }
+.content-panel:has(.street) .sl-markdown-content > .expressive-code { max-width: 52rem; }
+.content-panel:has(.street) .sl-markdown-content > .sl-heading-wrapper:not(:first-child) { margin-top: 5.5rem !important; }
+.content-panel:has(.street) footer { display: none; }

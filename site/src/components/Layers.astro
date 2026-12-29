@@ -1,0 +1,39 @@
+---
+// One scene, three layers. Works without JavaScript: the radio buttons choose the picture.
+import { Image } from 'astro:assets';
+import one from '../assets/home/layer1.webp';
+import two from '../assets/home/layer2.webp';
+import three from '../assets/home/layer3.webp';
+const th = Astro.currentLocale === 'th';
+const steps = th
+  ? [['structure', 'โครงสร้าง', 'เสา คาน และบันได ลำต้นและกิ่ง โครงกับเบาะของรถ', one], ['skin', 'ผิว', 'ผนังกับหน้าต่าง ใบไม้ และตัวถังรถ', two], ['dressing', 'ของตกแต่ง', 'กันสาด ราว ถังน้ำ และป้าย', three]] as const
+  : [['structure', 'Structure', 'Columns, beams and stairs. A trunk and its branches. A car’s frame and seats', one], ['skin', 'Skin', 'Walls and windows, leaves, body panels', two], ['dressing', 'Dressing', 'Awnings, railings, water tanks and signs', three]] as const;
+---
+<div class="layers not-content">
+  <fieldset>
+    <legend>{th ? 'เลือกว่าจะแสดงถึงชั้นไหน' : 'Show the scene up to this layer'}</legend>
+    {steps.map(([id, name, sub], i) => (
+      <label><input type="radio" name="layer" value={id} checked={i === 2} /><span><b>{name}</b>{sub}</span></label>
+    ))}
+  </fieldset>
+  <div class="stack">
+    {steps.map(([id, name, , src]) => <Image src={src} alt={`${name}`} data-layer={id} widths={[700, 1300, 2000]} sizes="(min-width: 60rem) 44rem, 94vw" />)}
+  </div>
+</div>
+<style>
+  .layers { display: grid; grid-template-columns: 20rem 1fr; gap: 2rem; align-items: center; margin-top: 1.5rem; }
+  fieldset { display: grid; gap: 0.25rem; margin: 0; padding: 0; border: 0; }
+  legend { padding: 0; margin-bottom: 0.75rem; color: var(--sl-color-gray-3); font-size: 0.9375rem; }
+  label { display: flex; gap: 0.85rem; padding: 0.8rem 1rem 0.8rem 0.85rem; border-left: 4px solid var(--sl-color-gray-5); cursor: pointer; line-height: 1.5; font-size: 0.9375rem; color: var(--sl-color-gray-2); }
+  label:has(:checked) { border-color: var(--sl-color-text-accent); background: var(--sl-color-gray-6); }
+  label:has(:focus-visible) { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+  input { margin: 0.35rem 0 0; accent-color: var(--sl-color-text-accent); }
+  label b { display: block; font: 600 1.125rem/1.4 var(--display); color: var(--sl-color-white); }
+  .stack { display: grid; }
+  .stack :global(img) { grid-area: 1 / 1; width: 100%; height: auto; opacity: 0; transition: opacity 0.25s; border-radius: 0; }
+  .layers:has([value='structure']:checked) :global([data-layer='structure']),
+  .layers:has([value='skin']:checked) :global([data-layer='skin']),
+  .layers:has([value='dressing']:checked) :global([data-layer='dressing']) { opacity: 1; }
+  @media (max-width: 60rem) { .layers { grid-template-columns: 1fr; } .stack { order: -1; } }
+  @media (prefers-reduced-motion: reduce) { .stack :global(img) { transition: none; } }
+</style>

@@ -5,6 +5,10 @@ description: Build a car, move its parts, drive it and save it.
 
 A car is built from the inside out: the frame, engine and seats first, then the body panels on top. When something moves, the frame leads and the body follows.
 
+![Sixteen of the 203 cars, with their ids and lengths](../../../../docs/images/parts-cars.webp)
+
+Sixteen of the 203 cars, each with the id you call it by.
+
 ## Build a car
 
 ```js
@@ -137,6 +141,8 @@ Engine, gearbox, tyre and weight figures are in `vehicles/specs.js`. Nineteen mo
 `platform(m).from` tells you which is which: `'s'` for published, `'e'` for an estimate. Steering wheel turns are in the `LOCK` table with a source for 77 models. Twenty-one of those come from a close variant, a rounded figure or sources that disagree, so they count as estimates. The other models use a typical value for their type. Springs, dampers and tyre grip are estimates for every car.
 
 ## Cars from the 1920s to 1940s
+
+![The five period cars, with their ids and lengths](../../../../docs/images/parts-classics.webp)
 
 `classics.js` has five generic shapes of the period. They are not real models and their sizes are estimates.
 

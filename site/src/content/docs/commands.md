@@ -14,9 +14,11 @@ pnpm install
 | Command | What it does |
 |---|---|
 | `pnpm run build` | Builds the 3D library, `dist/index.html`, and the test drive, `dist/test-drive.html`. Each is one file you can open directly |
-| `pnpm run check` | Tests the door openings, cabin, driver's view and driving of every car, then the test course and the characters. Takes 1 to 5 minutes, depending on your computer |
+| `pnpm run check` | Tests the picture styles, the railway and camp, then the door openings, cabin, driver's view and driving of every car, then the test course and the characters. Takes 1 to 5 minutes, depending on your computer |
 | `pnpm run check:drive` | Tests only the driving, in 30 to 60 seconds: 0–100, braking, cornering and drifting, next to published figures. Then the gears, the steering and driving on after a drift or hard braking |
 | `pnpm run check:course` | Tests only the course, in under a minute: the computer drives two laps in every car without leaving the road or touching a rail. With *Steering help* on, a driver who never lifts off the gas must stay in the lane, and a careless one on the road. With it off, the car must get exactly what the driver presses. Auto Pilot must keep to its lane. Then it drifts every car into a rail to check that it can drive on |
+| `pnpm run check:styles` | Tests only the picture styles: separate settings per kind of part, saving and restoring them |
+| `pnpm run check:rail` | Tests only the train and camp, in about five seconds: sizes, a clear boxcar doorway, rods that never stretch, wheels that stay on the rail through curves, and repeatable fire |
 | `pnpm run check:characters` | Tests only the characters, in about 15 seconds: skin, feet, hands and clothes in every pose and motion clip |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with skeleton, expressions and animations |
@@ -43,4 +45,6 @@ pnpm install
 pnpm run dev
 ```
 
-The Thai reference pages are made from `docs/*.md`, so change them there.
+The Thai reference pages are made from `docs/*.md`, so change them there. A line such as `<!-- page: trees | description | part -->` in `docs/assets.md` starts a page of its own.
+
+`pnpm run site:images`, run in the repo's main folder, renders the pictures on the front page and the overview of every group again. Run it after you add or change a part. To redo a few, name them: `pnpm run site:images hero night parts-props`. It needs Playwright.

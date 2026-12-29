@@ -40,7 +40,62 @@
 
 แกน: x ตะวันออก, y ขึ้น, z ใต้ หน่วยเมตร จุดวางอยู่ที่พื้นกลางชิ้น
 
+<!-- page: trees | ต้นไม้และไม้พุ่ม 20 แบบที่พบบ่อยในไทย ปลูกทีละต้นหรือทั้งป่า | flame-tree -->
+## ต้นไม้
+![ต้นไม้ทั้ง 20 แบบตามขนาดจริง คนด้านซ้ายสูงราว 1.7 เมตร](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-trees.webp)
+
+```js
+import { tree, forest, grove } from '3d-engine/assets/trees.js';
+scene.add(tree('mango'));
+scene.add(forest([{ id: 'coconut', x: 0, y: 0, z: 0, s: 1, a: 0 }, { id: 'banana', x: 6, y: 0, z: 2, s: .9, a: 1.2 }]));   // หลายต้น: ตำแหน่ง ขนาด มุมหัน
+```
+ชื่อใต้ภาพคือรหัสที่ใช้เรียก ความสูงวัดจากโมเดลที่ `s: 1`
+
+- เกินสองสามต้นให้ใช้ `forest` เพราะวาดรวมกันทีเดียว เร็วกว่ามาก
+- ผู้ชมที่เคลื่อนที่เร็ว เช่น คนขับรถ ใช้ `grove` กับรายการเดียวกัน แล้วเรียก `woods.update(x, z, yaw)` เมื่อผู้ชมขยับหรือหัน ต้นใกล้วาดเต็ม ต้นไกลใช้แบบเบา ต้นนอกจอไม่วาด `yaw` คือทิศที่มอง ใส่ `null` ถ้ามองรอบตัว
+
+<!-- page: buildings | ตึก 8 แบบ ใช้กับผังรูปใดก็ได้และกี่ชั้นก็ได้ | shophouse -->
+## ตึก
+![ตึกทั้งแปดแบบ พร้อมจำนวนชั้นและความสูงของตัวอย่าง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-buildings.webp)
+
+```js
+import { building, town } from '3d-engine/assets/buildings.js';
+scene.add(building('shophouse', [[0, 0], [16, 0], [16, 12], [0, 12]], { floors: 4, seed: 3 }));   // ผังเป็นเมตร รูปใดก็ได้
+scene.add(town([
+  { style: 'office', p: [[0, 0], [30, 0], [30, 20], [0, 20]], floors: 12, seed: 1 },
+  { style: 'house', p: [[40, 0], [50, 0], [50, 9], [40, 9]], floors: 2, seed: 2 },
+]));
+```
+| แบบ | คืออะไร |
+|---|---|
+| `shophouse` | ห้องแถว 3 ถึง 5 ชั้น |
+| `apartment` | อพาร์ตเมนต์มีระเบียง |
+| `condo` | คอนโดสูง |
+| `university` | อาคารเรียนมีครีบกันแดดแนวนอน |
+| `office` | สำนักงานผนังกระจก |
+| `hall` | โรงกีฬาหลังคาลอน |
+| `retail` | ห้างค้าปลีกขนาดใหญ่ |
+| `house` | บ้านสองชั้นหลังคากระเบื้อง |
+
+`seed` เปลี่ยนรายละเอียดเล็กๆ เช่น กันสาด เลขเดิมได้ตึกเดิมเสมอ
+
+<!-- page: props | ของริมทาง เสาไฟ ป้าย ของในอาคาร และชิ้นโครงสร้าง 59 ชิ้น | food-stall -->
+## ของริมทางและของในอาคาร
+![ของทั้ง 59 ชิ้น พร้อมรหัสและความสูง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-props.webp)
+
+```js
+import { prop, scatter } from '3d-engine/assets/props.js';
+scene.add(prop('bench'));
+scene.add(scatter([{ id: 'cone', x: 0, z: 0 }, { id: 'plastic-chair', x: 4, z: 1, a: .6, c: 0xa31418 }]));
+```
+ชื่อใต้ภาพคือรหัสที่ใช้เรียก ใน `scatter` ใส่ `a` มุมหัน `s` ขนาด `c` สี และ `up: [x, y, z]` ทิศตั้งฉากกับพื้น ชิ้นนั้นจะเอียงตามเนิน
+
+รถในชุดนี้เป็นแบบเบาสำหรับฉากหลัง รถที่เปิดประตูและขับได้อยู่ใน `docs/vehicles.md`
+
+<!-- page: rooms | ของในบ้านและที่ทำการยุค 1920 ถึง 1950 วิทยุแปดแบบ และตุ๊กตาหกแบบ | radio-cathedral -->
 ## ห้องยุคเก่า วิทยุ และตุ๊กตา
+![ห้องที่จัดด้วยของชุดนี้](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rooms.webp)
+
 ```js
 import { home } from '3d-engine/assets/home.js';
 import { radio } from '3d-engine/assets/radios.js';
@@ -55,9 +110,10 @@ set.userData.tune(.7);                        // เลื่อนเข็ม�
 - `clock-wall` ตั้งเวลาด้วย `home('clock-wall', { time: [10, 25] })` หรือ `clock.userData.time(10, 25)` ตอนหลัง
 - `door-double` ไม่มีตัวหนังสือบนกระจกฝ้า ตำแหน่งกระจกสองบานอยู่ใน `door.userData.panes` เป็น `[x, y, z, กว้าง, สูง]` ใช้วางป้ายเอง
 
-![ห้องที่จัดด้วยของชุดนี้](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rooms.webp)
-
+<!-- page: railway | ราง ตู้สินค้า หัวรถจักรไอน้ำ และค่ายพักพร้อมไฟที่ขยับได้ | loco-switcher -->
 ## รถไฟและค่ายพักยุค 1930
+![รถไฟและค่ายพัก กลางวัน กลางคืน และสไตล์แฟ้มคดี](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rail.webp)
+
 ```js
 import { rail, track } from '3d-engine/assets/rail.js';
 import { camp } from '3d-engine/assets/camp.js';
@@ -77,13 +133,14 @@ light.intensity = 20 * flicker(t);                            // PointLight ว�
 - หัวรถจักรใช้ขนาดของ USRA 0-6-0 ปี 1918 จาก [Wikipedia](https://en.wikipedia.org/wiki/USRA_0-6-0) เฉพาะความยาว กว้าง สูง ล้อขับ ช่วงล้อ และกระบอกสูบ ส่วนที่เหลือและตู้สินค้าเป็นค่าประมาณ ไม่มีชื่อหรือตราบริษัทรถไฟ
 - `track` ปรับ `ballast` 0–1 (0 = หมอนวางบนดิน) และ `color` 0–2 (หินเทา ขี้เถ้า หินน้ำตาล) ราง 100 ม. ราว 8.5 แสนสามเหลี่ยม ฉากไกลให้ลด `ballast`
 - ของที่มีไฟเรียก `step(t)` ทุกเฟรม เวลาเดียวกันได้ภาพเดียวกันเสมอ จึงเรนเดอร์คลิปทีละเฟรมได้ เปลวไฟคงสีส้มในสไตล์แฟ้มคดี หมึกหม่น และอนิเมะ ส่วนมังงะเป็นขาวเทา
-- `shack` เดินเข้าได้ ช่องประตูกว้าง .8 ม. ไฟในเพิงวางที่ `lightAt`   `torch` จับที่ y = .2
+- `shack` เดินเข้าได้ ช่องประตูกว้าง .8 ม. ไฟในเพิงวางที่ `lightAt` ส่วน `torch` จับที่ y = .2
 - เปลว ควัน และไอน้ำไม่ติดไปกับไฟล์ GLB
 - แก้แล้วรัน `pnpm run check:rail` ราวห้าวินาที
 
-![รถไฟและค่ายพัก กลางวัน กลางคืน และสไตล์แฟ้มคดี](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-rail.webp)
-
+<!-- page: nature | หิน ใบไม้ หญ้า และพืชคลุมดิน 22 แบบ | rock-moss -->
 ## หิน ใบไม้ และหญ้า
+![ทุ่งหญ้า หิน และใบไม้ร่วง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-nature.webp)
+
 ```js
 import { nature, strew, meadow } from '3d-engine/assets/nature.js';
 scene.add(nature('rock-moss'));
@@ -93,10 +150,38 @@ scene.add(meadow({ x: [-9, 9], z: [-14, 2], n: 900, mix: { 'grass-tall': 5, 'gra
 - หญ้าโอนตามลมกลางเดียวกับธงและต้นไม้
 - หญ้าสูง 1,500 กอกับสนามหญ้า 1,500 แผ่นเป็นหลายล้านสามเหลี่ยม ใช้กับฉากใกล้ ฉากกว้างให้ลด `n` หรือปูเฉพาะส่วนที่กล้องเห็น
 
-![ทุ่งหญ้า หิน และใบไม้ร่วง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-nature.webp)
+<!-- page: surfaces | ผิววัสดุ 23 แบบ ลายเป็นเมตร ไม่ต้องทำ UV | rooftile -->
+## ผิววัสดุ
+![ผิวทั้ง 23 แบบบนลูกกลม พร้อมความกว้างของลายหนึ่งรอบ](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/parts-surfaces.webp)
 
+ผิวหนึ่งชิ้นคือวัสดุของ Three.js ที่ลายมีขนาดเป็นเมตร ใส่กับรูปทรงใดก็ได้โดยไม่ต้องทำ UV
+```js
+import { skin } from '3d-engine/assets/skins.js';
+import { PHOTOS } from '3d-engine/look/photos.js';
+import { images } from '3d-engine/look/surface.js';
+images(PHOTOS);                                                // ครั้งเดียว ก่อนสร้างผิว
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), skin('plaza', { color: 0x888888 }));
+floor.rotation.x = -Math.PI / 2;
+```
+
+<!-- page: styles | ดูฉากเดียวกันในทุกสไตล์ แล้วปรับแยกรถ คน ตึก และต้นไม้ -->
 ## สไตล์ภาพ (`src/look/styles.js`)
-เลือกชื่อเดียวแล้วโมเดลทุกชิ้นในฉากเปลี่ยนหน้าตาพร้อมกัน และปรับแยกได้ว่ารถ คน ตึก ต้นไม้ หรือของอื่นจะเป็นแบบไหน ไม่ต้องแก้โมเดล
+เลือกชื่อเดียวแล้วโมเดลทุกชิ้นในฉากเปลี่ยนหน้าตาพร้อมกัน ไม่ต้องแก้โมเดล ภาพข้างล่างใช้โมเดล ไฟ และมุมกล้องเดียวกันทุกภาพ
+
+<!-- component: Looks -->
+![ฉากเดียวกันสามฉากในห้าสไตล์: สมจริง แฟ้มคดี หมึกหม่นมีสี มังงะขาวดำ และอนิเมะเซล](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/styles-compare.webp)
+<!-- /component -->
+
+| ชื่อ | หน้าตา | เหมาะกับ |
+|---|---|---|
+| `real` | ภาพปกติของ engine ผิวและแสงจริง | แผนที่ เกม ภาพสินค้า |
+| `case` | แฟ้มคดี: ลายเส้นวาดมือโทนน้ำตาล ขอบภาพปาดหมึก | คลิปเล่าคดี เรื่องย้อนยุค |
+| `dread` | หมึกหม่นมีสี: เงาอมน้ำเงินเขียว หมอก และลำแสง | เรื่องสยองหรือระทึกขวัญ |
+| `manga` | มังงะขาวดำ: หมึกดำบนกระดาษ แรเงาด้วยเส้นขีด | การ์ตูน ภาพนิ่ง |
+| `anime` | อนิเมะเซล: สีแบนสองถึงสามชั้น เส้นขอบบาง | เรื่องเบาๆ ฉากกลางวัน |
+
+### ใช้และปรับแยกชนิด
+ปรับแยกได้ว่ารถ คน ตึก ต้นไม้ หรือของอื่นจะเป็นแบบไหน
 ```js
 import { createStyle } from '3d-engine/look/styles.js';
 const style = createStyle(renderer, 'case');              // real case dread manga anime
@@ -104,8 +189,6 @@ style.tune('car', { line: 1.6, color: 2, tone: 0 });      // เฉพาะร�
 style.tune(['building', 'plant'], { color: 0, tone: .9 }); // ตึกกับต้นไม้เป็นน้ำตาลเกือบล้วน
 style.render(scene, camera, seconds);                     // แทน renderer.render ทุกเฟรม
 ```
-![ฉากเดียวกันสี่แบบ](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/styles.webp)
-
 | ปรับได้ | ช่วง | ผล |
 |---|---|---|
 | `line` | 0–2 | ความหนาเส้นขอบ เป็นตัวคูณ 1 = ตามสไตล์ |
@@ -118,8 +201,11 @@ style.render(scene, camera, seconds);                     // แทน renderer.
 - **เก็บค่าไว้ใช้ต่อ:** `style.tunes` คือค่าที่ปรับทั้งหมด เก็บเป็น JSON แล้วส่งกลับด้วย `createStyle(renderer, 'case', { tunes })` ส่วน `style.reset('car')` คืนค่าเดิม
 - หน้าคลังมีปุ่ม "สไตล์" ให้ลองทุกชิ้น จำค่าแยกตามชนิดไว้ในเบราว์เซอร์ และปิดหมอกกับขอบหมึกไว้ให้เห็นทั้งชิ้น
 - เป็นภาพที่วาดตอนแสดงผล ไฟล์ GLB ที่บันทึกยังเป็นสีจริง การปรับแยกชนิดเพิ่มการวาดอีกหนึ่งรอบต่อเฟรม
-- เพิ่มสไตล์หรือตัวสร้างใหม่แล้วรัน `pnpm run check:styles`
+- เพิ่มสไตล์หรือตัวสร้างใหม่แล้วรัน `pnpm run check:styles` แล้วเพิ่มชื่อใน `site/src/components/Looks.astro` กับ `tools/site-shots.mjs` และเรนเดอร์ภาพเทียบด้วย `pnpm run site:images`
 
+![ฉากเดียวกันที่ปรับรถ คน ตึก แยกกัน](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/styles.webp)
+
+<!-- page: ink | วาดทั้งฉากเป็นลายเส้น พร้อมหมอก ลำแสง ระยะชัด และภาพเบลอตามการเคลื่อนไหว -->
 ## โหมดลายเส้น (`src/look/ink.js`)
 เปลี่ยนทั้งฉากเป็นการ์ตูนโดยไม่ต้องแก้โมเดล วัสดุ หรือไฟ เรียก `ink.render` แทน `renderer.render`
 ```js
@@ -160,6 +246,7 @@ ink.set({ ...INKS.anime });                   // เปลี่ยนแบบ�
 
 ![หน้าชัดหลังเบลอใต้เตียง แสงไฟฉายผ่านบานเกล็ด วิ่งในหมอก และแสงกระจกสี](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/ink-lens.webp)
 
+<!-- page: assets -->
 ## เพิ่มชิ้นใหม่
 - ต้นไม้ / ตึกแบบใหม่: เพิ่มหนึ่งบรรทัดในตาราง `TREES` หรือ `STYLES`
 - ของชิ้นเล็ก: เพิ่มใน `PROPS` โดยปั้นด้วย `Clay` (`box`, `tube`, `quad`)
