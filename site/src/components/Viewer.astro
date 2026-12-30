@@ -3,8 +3,15 @@ interface Props { title: string; open: string; src?: string }
 const { title, open, src = '/viewer/' } = Astro.props;
 ---
 <style is:inline>:root { --sl-content-width: 72rem; }</style>
-<iframe src={src} title={title} loading="lazy" allow="fullscreen"></iframe>
+<iframe data-src={src} title={title} allow="fullscreen"></iframe>
 <p><a href={src} target="_blank">{open}</a></p>
+<script is:inline>
+  {
+    // /library/?part=boxcar opens the viewer at that part
+    const f = document.querySelector('iframe[data-src]'), part = new URLSearchParams(location.search).get('part');
+    f.src = f.dataset.src + (part ? '?part=' + encodeURIComponent(part) : '');
+  }
+</script>
 <style>
   iframe {
     display: block;

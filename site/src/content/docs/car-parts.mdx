@@ -1,0 +1,169 @@
+---
+title: Car parts
+description: Take a car apart with a slider, see every piece, and learn how race cars and stickers are built.
+tableOfContents: false
+---
+import CarParts from '../../components/CarParts.astro';
+import PartsTable from '../../components/PartsTable.astro';
+
+Every car in the library is put together from the inside out: the chassis first, then the engine, body frame, cabin, roof, glass and lights. Drag the bar under the car to take it apart or put it together, or press play to watch it go together step by step. Each short mark on the bar is one type of part. Pass a mark and that part is in place. Click a part to read what it is.
+
+<CarParts car="toyota-hilux" />
+
+Choose any of the 203 models from the list at the top left. One car comes apart into roughly 80 to 110 pieces. In the 3D library, the **แยกชิ้นส่วน** button on any car opens it here too.
+
+## What is separate
+
+| Part of the car | Comes apart into |
+|---|---|
+| Wheels | Tyre, rim, brake disc and caliper at every corner |
+| Suspension | Frame, arms, hubs, coil or leaf springs, shock absorbers, rear axle, anti-roll bar and steering rack |
+| Engine | Engine, gearbox, shafts, differential, radiator, exhaust and fuel tank. In an electric car: battery, motors and high-voltage cables |
+| Body frame | Floor, left and right side frames, and cross beams |
+| Console | Dashboard, driver display, centre screen, centre console, gear selector, steering wheel and pedals |
+| Seats | Each front seat, the rear seats and the third row |
+| Roof | Three layers: headliner, steel beams and outer panel |
+| Doors and lids | Each door, its inner panel, handles, door mirrors, bonnet and tailgate |
+| Glass | Windscreen, rear window, one pane per door, and the small fixed panes |
+| Lights | Left and right headlights, tail lights and the high brake light |
+| Licence plates | Front and rear |
+| Stickers | One by one. See [Race cars](#race-cars) |
+
+Four things are still one piece:
+
+- Bumpers and wings are the same skin as the body shell.
+- A headlight is one unit: lens, reflector and bulb.
+- A seat is one unit: cushion and backrest.
+- An engine is only its outside. There are no pistons in it.
+
+Cars that you drive or park in a map have exactly the same shape, but small pieces are merged into the panel they sit on so that they draw fast. The headlights belong to the body, and everything in the cabin is one piece. The wheels, suspension, steering wheel, doors and lids stay separate and move.
+
+## The order of assembly
+
+Every car goes together in this order. A part that a model doesn't have is skipped. The id is the name used in code, followed by a side or a corner, so `discFL` is the front left brake disc.
+
+<PartsTable />
+
+## Race cars
+
+A race car comes apart in the same way. It has less inside, and one more step at the end for the stickers.
+
+<CarParts car="porsche-917" step="7" />
+
+| Part of the car | Road car | Race car |
+|---|---|---|
+| Structure | Frame, floor, pillars and roof beams | A tube frame carries everything. No pillars or beams, only a cockpit floor |
+| Cabin | Dashboard, screens, console, gear selector, several seats and fabric trim | One seat, a steering wheel and dials |
+| Body | Shell, roof, doors, bonnet and tailgate | Shell, roof, doors and front lid. The paint and centre stripe are part of each panel |
+| Stickers | None until you add them | A sample set of 23 |
+
+### Stickers
+
+![A pickup with number 8, a race car with number 3 and a small car with number 27. Its door is open, and the stickers on the door have moved with it](../../../../docs/images/car-stickers.webp)
+
+Stickers are not painted into the bodywork. Each one is cut from the real surface under it and raised by 2 mm, so it follows every curve. Peel it off or change it, and the body stays as it was.
+
+- A sticker that crosses several panels is cut at the gaps. The side stripe has one piece for the body and one for the door, and the door takes its piece along when it opens.
+- Stickers that overlap have an order. The race number always lies over the side stripe.
+- The sample set uses plain words instead of real logos, because this library is public. You can put your own pictures on them in your project.
+
+<PartsTable only="sticker" />
+
+They fit any car. The places are worked out from the doors and bonnet of that model. If a handle, a lamp or a door gap is in the way, a small patch moves to its next free place. This needs a version of the package newer than 0.6.0.
+
+```js
+import { MODELS } from '@kritnambutt/3d-engine-kit/vehicles/models.js';
+import { buildRig } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
+import { stick, RACE } from '@kritnambutt/3d-engine-kit/vehicles/stickers.js';
+
+const car = buildRig(MODELS['toyota-gr'], { c: 0x16181b, met: .4 });
+scene.add(car.root);
+
+const kit = stick(car, {
+  ...RACE, number: '27', name: 'NIGHT RUN', driver: 'B. DRIVER',
+  colors: { ...RACE.colors, band: '#cf3f29' },
+});
+kit.dispose(); // peel the whole set off
+```
+
+Use your own picture, or add a sticker:
+
+```js
+const club = {
+  id: 'club', kind: 'sponsor', art: 'MY CLUB',
+  on: 'L', at: [.6, .46], size: [.3, .08],
+};
+stick(car, {
+  ...RACE,
+  // a picture instead of the BRAKES patch on the bonnet
+  art: { BRAKES: (g, w, h) => g.drawImage(logo, 0, 0, w, h) },
+  // the same set, plus one
+  list: R => [...RACE.list(R), club],
+});
+```
+
+`at` is the centre of the sticker and `size` is its width and height, both in metres. `art` names the design. If there is no design with that name, the name itself is printed on the sticker. `at` can also be a list of places, such as `[[.6, .9], [.6, .46]]`. The sticker goes to the first one that nothing covers and that does not cross a door gap.
+
+| `on` | Where it goes | `at` |
+|---|---|---|
+| `L`, `R` | The left or right side of the car | `[along the car, height]` |
+| `hood` | On top, to be read from the front | `[across, along the car]` |
+| `deck` | On top, to be read from behind | `[across, along the car]` |
+| `nose`, `tail` | The front or the back | `[across, height]` |
+| `glass` | The windscreen | `[across, distance from the top edge]` |
+
+## Change parts
+
+On a car you can drive, made with `buildRig`:
+
+| To change | Do this |
+|---|---|
+| Wheel design | `buildRig({ ...MODELS['honda-civic'], wheel: 'turbine' })`. The designs are `five`, `split`, `ten`, `multi`, `aero`, `turbine`, `petal`, `off`, `steel` and `blade` |
+| Paint | `car.setSkin(car.model, { c: 0xa31418, met: .35 })` |
+| The whole body | `car.setSkin(MODELS['isuzu-dmax'])`. It works between models with nearly the same wheelbase. `swaps('toyota-hilux')` from `vehicles/live.js` lists the ones that fit |
+| Steering wheel | Clear `car.nodes.SteeringWheel` and add your own model |
+| Stickers | `stick(car, set)`. Remove the old set with `dispose()` first, and call it again after you change the body |
+
+Other parts, such as a seat, the gear selector or a headlight, can be changed one by one in the car that comes apart, described below.
+
+## Use it in code
+
+`createExplode` is the car on this page. One number moves all of it. This needs a version of the package newer than 0.6.0.
+
+```js
+import { createExplode } from '@kritnambutt/3d-engine-kit/vehicles/explode.js';
+
+// c = paint, met = how metallic
+const parts = createExplode('toyota-hilux', { q: { c: 0xc4482a, met: .25 } });
+scene.add(parts.group);
+await parts.ready;
+
+parts.set(0);         // fully apart
+parts.set(4);         // step 4: the cabin parts float above the floor
+parts.set(parts.end); // finished car
+parts.focus('seatF'); // highlight the front seats
+```
+
+To swap one part, place your model on the car's own axes: x is the car's left, y is up, z is forward, in metres.
+
+```js
+const seat = parts.items.find(p => p.id === 'seatFL');
+// seat.box = the space of the old seat, [lowest corner, highest corner]
+seat.node.clear();
+seat.node.add(mySeat);
+```
+
+For the data alone, without Three.js, for example to count parts or send them to another program:
+
+```js
+import { assembly, nameOf } from '@kritnambutt/3d-engine-kit/vehicles/assembly.js';
+
+const car = assembly(MODELS['porsche-917']);
+for (const p of car.parts) console.log(p.step, p.id, nameOf(p.kind, car, 'en'), p.box);
+```
+
+## Make a new part separate
+
+1. In the file that models the part, call `bag.mark('name')` before you build it. Everything built after that belongs to the part, until the next `mark`.
+2. Add a row with the same name to `KINDS` in `kinds.js`: its step, Thai and English names, the file, how far it floats out, and a short description.
+3. Run `pnpm run check:parts`. It checks that the pieces add up to the same car, that every part has a name, and that the stickers lie on the surface.

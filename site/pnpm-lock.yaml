@@ -188,9 +188,12 @@ importers:
       '@astrojs/starlight':
         specifier: ^0.43.4
         version: 0.43.4(astro@7.5.3(@types/node@26.6.12)(yaml@2.9.1))
-      '@fontsource-variable/noto-sans-thai':
-        specifier: ^5.3.1
-        version: 5.3.1
+      '@fontsource-variable/anuphan':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/bai-jamjuree':
+        specifier: ^6.0.1
+        version: 6.0.1
       astro:
         specifier: ^7.5.3
         version: 7.5.3(@types/node@26.6.12)(yaml@2.9.1)
@@ -496,8 +499,11 @@ packages:
   '@expressive-code/plugin-text-markers@0.44.4':
     resolution: {integrity: sha512-cfjqsNh4oYikxFeylXKhZ0BxvrwIIztu+g5JFFObYMO3YTmHwv66DrHCh91wTgTGz0q4+Tj/iTIYkngqCpX0Cg==}
 
-  '@fontsource-variable/noto-sans-thai@5.3.1':
-    resolution: {integrity: sha512-w3kLdkCq+uaRyNgc1b1htsGcAU4xYEg2VaZ/Y85UVhf1X8zh5Pzekv5K6OOORLFkfJTkcJ6EH1gHa9Cufc7/Og==}
+  '@fontsource-variable/anuphan@6.0.1':
+    resolution: {integrity: sha512-nO/HMqUw/5FCFgMPv3L4YYNGDe43e10vQkOivGLP4+O5bfJGSST9r1aby0C6TScMB3bhM9g8udLXCaQ71sxLqQ==}
+
+  '@fontsource/bai-jamjuree@6.0.1':
+    resolution: {integrity: sha512-36h4xFp0QcgatE3FToLwXtOCk/7EiTGx9ehK++kG3l5DFhQ9gmNWCu/+zFnvnLmy/CfokVNLV7meJH4sydJaGw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2149,7 +2155,9 @@ snapshots:
     dependencies:
       '@expressive-code/core': 0.44.4
 
-  '@fontsource-variable/noto-sans-thai@5.3.1': {}
+  '@fontsource-variable/anuphan@6.0.1': {}
+
+  '@fontsource/bai-jamjuree@6.0.1': {}
 
   '@img/colour@1.1.0': {}
 

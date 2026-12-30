@@ -8,7 +8,7 @@ Characters are built from the inside out, like the cars: bones first, then skin,
 ## Quick start
 
 ```js
-import { createCharacter } from '3d-engine/characters/rig.js';
+import { createCharacter } from '@kritnambutt/3d-engine-kit/characters/rig.js';
 
 const c = createCharacter('mint'); // a name from PEOPLE, or your own entry (see people.js)
 scene.add(c.root);
@@ -23,6 +23,7 @@ c.body({ headTurn: 30, 'elbow.L': 60 }); // the body in degrees (BODY_DIALS)
 c.hand('fist', .5, 'R');                 // halfway to a fist, right hand
 c.set({ top: 'tee', hair: 'short', hat: 'cap', colors: { top: 0x2f7d5b } }); // works while moving
 c.set({ shape: { h: 1.72, belly: .4 }, tune: { noseSize: .3, hairLong: .5 } }); // sizes and shapes, by degree
+c.wind([7, 0, 0]);                       // wind in the hair, metres per second; null for still air
 
 c.step(dt);           // every frame, dt in seconds
 ```
@@ -44,6 +45,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `stage.js` | Scenes for several characters (`Stage`), written as plain data |
 | `handles.js` | Points on the character that you can drag to change the controls |
 | `kimodo.js` | Reads motion from Kimodo |
+| `run.js` | A real person's run (one stride cycle from a Kimodo clip), fitted to leg length, speed and slope |
 | `body.js`, `head.js` | The body and head shapes, face shapes (`FACES`), noses (`NOSES`), and which bones each point follows |
 | `face.js` | Eye, eyebrow, mouth and wrinkle styles, how they are drawn, and the emotions |
 | `dials.js` | Every control on the face (`FACE_DIALS`), and how emotions, manual changes, gaze and speech add up on the same muscles |
@@ -52,9 +54,14 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `color.js` | Continuous colours for skin, hair and anything else |
 | `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
+| `anime-hair.js`, `blades.js` | Anime hairstyles laid in thick locks from the crown, and the code that shapes a lock |
+| `sway.js` | Swinging hair: ties hanging hair to chains of bones and works out how they move |
+| `eyes.js`, `lips.js` | Sculpted anime eyes and mouths: sockets, eyeballs, lids and lashes, then lips, the inside of the mouth, teeth and a tongue |
+| `head-mesh.js`, `face-grid.js`, `still-face.js` | The anime head as a grid of squares with openings for the eyes and mouth, the grid of skin that the muscles pull, and the same face for GLB files |
+| `figure.js` | The anime body (`shape.anime`), shaped limb by limb |
 | `muscle.js` | Each muscle, fat, muscle lines, and the ready-made builds (`BUILDS`) |
 | `sew.js` | Sewing patterns that the clothes share: shirt bodies, collars, trousers and skirts |
-| `wear.js`, `outer.js` | Tops and bottoms, and the jackets worn over them |
+| `wear.js`, `outer.js`, `frock.js` | Tops and bottoms, the jackets worn over them, and dresses woven as a mesh with pleats and frills |
 | `gear.js`, `hats.js`, `charm.js` | Shoes, soft hats and glasses, then brimmed hats and netted hairpieces, then jewellery, bags, tattoos and hand-held items |
 | `mesh.js` | Turns shape formulas into meshes and cuts hems |
 | `build.js` | Puts a whole character together, bound to its bones |
@@ -72,7 +79,7 @@ Everything except `rig.js`, `studio.js`, `bars.js`, `handles.js` and `stage.js` 
 
 | Layer | Contents | Change it with |
 |---|---|---|
-| `structure` | 53 bones, plus 16 helper bones that turn by themselves (half-angle joints and skirts) | the character's `shape` |
+| `structure` | 53 bones, plus 31 helper bones that turn by themselves (16 for half-angle joints and skirts, 15 for hair) | the character's `shape` |
 | `skin` | Body, head, hands, eyes, eyebrows, mouth, cheeks, wrinkles | `skin eyes eyeC brows mouth lines face nose` |
 | `dressing` | Hair, facial hair, and everything in `SLOTS` | `hair hairC beard outer top bottom shoes hat glasses earring necklace watch bracelet ring bag tattoo prop colors` |
 
@@ -138,8 +145,10 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 ## Body, hands and walking
 
 - **`body`** adds degrees to whatever pose is playing: head, torso, arms, wrists, each finger, crouching and weight shift. Controls with two sides take `.L` and `.R`. Hands go from −1 (open) to 1 (fist). When the hips move, the knees bend so that the feet stay in place.
-- **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length.
+- **`walk(speed)`** works out steps, arm swing and rhythm from the speed. A negative speed walks backwards. The multipliers in `GAIT_DIALS` change each part. The feet don't slide, because the rhythm always comes from the step length. Arms swing opposite to the legs: when the left foot steps forward, the left arm goes back. The hips turn with the leading leg and the shoulders turn against them. The checker measures this at every speed.
 - **Who moves the character:** normally your game moves `c.root`. With `travel: true` the character walks by itself, and `turn` steers it in degrees per second.
+- At running speed the body switches to a real person's run, taken from a Kimodo clip. The toe that carries the weight stays pinned to the ground, and there is a short moment in the air between steps.
+- **Slopes:** `walk(2.7, { slope: -.5 })`. Positive goes uphill and negative goes downhill (.5 = half a metre for every metre). The feet follow the slope. The game keeps `c.root` at the height of the ground under the body, and calls `walk` again when the slope changes.
 - `c.speeds` gives the natural walking and running speeds of that character.
 
 ## Parts that move together
@@ -152,6 +161,16 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 - **Walking to a place:** `c.go([x, z], { speed, face })` turns, speeds up, slows down, stops and then faces the right way. It returns `{ done, busy, stop }`.
 - **Saving:** `c.save()` returns every setting as JSON, and `c.load()` puts it back.
 
+## Swinging hair
+
+Hair that hangs (long, bob, wavy, locs, ponytail, twin tails and more) follows a moment later when the character walks, runs, turns or stops short, then settles back into its shape. When the head bows, the hair falls towards the ground. It works on every character and in every picture style. Calling `c.step(dt)` is all it needs. This needs a version of the package newer than 0.6.0.
+
+- **Strength:** `c.link({ hair: .5 })`. 0 keeps the hair still.
+- **Wind:** `c.wind([7, 0, 0])`, in metres per second along the world's axes. About 3 hardly shows, 7 is clear and 12 is strong. `c.wind(null)` is still air.
+- Hair stays out of the neck, back and clothes. In a very fast turn it can dip into a shoulder or a thick jacket for a moment. Moving a character far in one frame doesn't whip the hair.
+- Nothing is random. The same scene plays the same way every time, and looks nearly the same at any frame rate.
+- **A new style:** put `sway: { y: .11 }` in the `HAIR` table. That is the height on the head where the hair starts to hang, from 0 at the chin to .275 at the top. Tied tails use `sway: { tails: [...] }`, as in `ponytail`.
+
 ## In games and in stories
 
 ![Two characters in one scene: one walks up and asks a question, the other answers angrily, then they make up](../../../../docs/images/characters-acting.webp)
@@ -159,7 +178,7 @@ c.shape({ flab: .6, faceFat: .1, jawline: .9 });  // chubby body, slim face
 A game can call `walk`, `go`, `lookAt`, `say` and `feel` at any moment. A story is a list of cues:
 
 ```js
-import { Stage } from '3d-engine/characters/stage.js';
+import { Stage } from '@kritnambutt/3d-engine-kit/characters/stage.js';
 
 const s = new Stage({ mint, leo });               // characters from createCharacter
 s.play([
@@ -199,12 +218,83 @@ An emotion's `marks` picks drawn lines and floating shapes from `MARKS` in `mark
 
 `c.control('lookLeft', 1)` drives single movements: blinks, four gaze directions, and the mouth shapes `aa ih ou ee oh`. They use the VRM names, ready for lip sync.
 
+## Anime characters
+
+Three are ready to use: `praew` (a bob), `tawan` (the young hero) and `mook` (twin tails). They look best in the `anime` picture style and work in all of them. The other characters keep the faces they had. This needs a version of the package newer than 0.6.0.
+
+![Tawan, Praew and Mook, Mook's face up close, six of Praew's expressions, her head as a bare mesh from an angle and from the side, and her hair swinging as she turns round](../../../../docs/images/characters-anime.webp)
+
+The same person in the same colours. The top row uses the parts the library had before, the bottom row the anime set:
+
+![Front, three-quarter and side view, before and after the anime parts](../../../../docs/images/characters-anime-parts.webp)
+
+To build your own, use these parts. They are all in the library and work with every outfit, hat and pair of glasses. They fit each other best as a full set.
+
+| Part | Styles |
+|---|---|
+| Face, `face` | `anime`: flat front, slim chin. `animeCool`: sharper and longer, for young men |
+| Eyes, `eyes` | `anime` and `animeCool`, both with real sockets and eyeballs |
+| Eyebrows, mouth, nose | `brows: 'anime'`, `mouth: 'anime'`, `nose: 'tiny'`. The mouth really opens on the `anime` and `animeCool` heads, and is a drawn line on others. Eyebrows take the hair colour, and a darker tone of it when the hair is light. Set `browC` for another colour |
+| Hair, `hair` | `layer` (bob), `flow` (long), `twin` (twin tails), `tousle` (short and messy). The hair is laid in thick locks from the crown, and the `anime` style puts light on each lock |
+| Body, `shape` | `{ anime: 1 }`: a narrow waist, slim limbs, real knees and calves. The muscle and fat sliders work on it too |
+| Clothes | `top: 'frill'` (a dress with full sleeves), `top: 'pinafore'` (a pleated pinafore dress), both with `bottom: null`, and `shoes: 'doll'` |
+
+```js
+import { PEOPLE } from '@kritnambutt/3d-engine-kit/characters/people.js';
+
+createCharacter({
+  ...PEOPLE.mint, shape: { ...PEOPLE.mint.shape, anime: 1 },
+  face: 'anime', eyes: 'anime', brows: 'anime', mouth: 'anime', nose: 'tiny', hair: 'layer',
+});
+```
+
+- **A face that is always lit:** in the `anime` style, no nose or hair shadow crosses anyone's face, and the shade on skin, hair and cloth has its own colour for each. Change it with `face` and `shade` in `look/ink.js`.
+- **A new hairstyle:** add it to `anime-hair.js` with the tools that `comb(H)` returns. `sweep(angle at the crown, angle at the side, angle at the tip, height of the tip, width)` is one big lock, `strand` is a thin one that stands apart, and `BANGS()` is the shared fringe. `blades.js` works out the thickness, the grooves between locks and the pointed tips.
+
+### Sculpted eyes, nose and mouth
+
+Nothing on an anime face is a picture. Every part is a mesh that moves on each frame.
+
+- **Eyes:** the face sinks into a socket, with an eyeball inside, about 3.5 mm behind the skin. The lids are skin that slides over the ball, so blinking, squinting, opening wide and looking around all move the model.
+- **Nose:** it has a bridge and a tip that stand out from the face, so the side view has a real outline.
+- **Mouth:** closed, the upper edge meets the lower one. Open, they really part, and there is a mouth, teeth and a tongue behind them.
+
+Emotions, blinking, speech and `c.dial` move all of it for you. Love, shock, dizzy, deadpan, burst and yuck use special eyes (hearts, popping eyes, spirals, dashes and tightly shut eyes) in place of the eyeballs.
+
+Adjust them with `tune` (`eyeSize`, `eyeTall`, `eyeTilt`, `irisSize`, `lash`, `mouthSize`, `noseOut`), or add a style to `EYES` in `face.js`. Set `socket: 1`, then give its place (`cu`, `cv`), half its width and height (`hw`, `hh`), the size of the iris (`iris`), the thickness of the lashes (`lash`), the length of the outer corner (`wing`) and how far that corner tilts up (`up`). Heads are measured from the chin at 0 to the top of the skull at .275.
+
+### Matching a reference picture
+
+`pnpm run match` is a ruler for sculpting. It locks a camera to a picture, renders the character from that camera, and has OpenCV say where the model is too big or too small, as a percentage of the head's height. It only measures. You, or an agent, change the formulas one part at a time. It is in the repo and not in the npm package. It needs Playwright and `pip install opencv-python-headless numpy`.
+
+```sh
+pnpm run match job.json results/round1
+```
+
+```json
+{ "who": "praew", "set": { "hair": "layer" },
+  "views": [
+    { "name": "front", "ref": "front.png", "marks": { "eyeOutL": [318, 262], "eyeOutR": [172, 262], "nose": [246, 318], "mouth": [246, 352], "chin": [246, 402] } },
+    { "name": "side", "ref": "side.png", "marks": { "eyeOutL": [352, 260], "nose": [402, 316], "mouth": [390, 350], "chin": [370, 398], "earL": [236, 280] } },
+    { "name": "check", "ref": "quarter.png", "marks": { "…": [0, 0] }, "hold": true }
+  ],
+  "seeds": { "back": [["front", 10, 10]], "hair": [["front", 240, 90]], "skin": [["front", 246, 380]], "white": [["front", 190, 258]] } }
+```
+
+- **`marks`:** at least four points per picture, in pixels. Use `eyeOut`, `eyeIn` and `ear` (with `L` for the character's left or `R`), `nose`, `mouth` and `chin`. The first round finds the camera and writes it into the job file. Later rounds keep it, so their scores can be compared.
+- **`seeds`:** sample points for the colour of each part, `[picture, x, y]`. They separate the background, hair, skin and whites of the eyes. Give several for each part, in the light and in the shade.
+- **`hold: true`:** a test picture. It is measured but must not guide any change. If it gets worse, the model is being fitted to the other pictures too closely.
+- **The result:** `sheet.png` with every view in one picture, `score.json` with the numbers, and `rounds.json` with the history.
+- **Depth as colours:** add `"net": "file.onnx"`, a network that reads depth from one picture, such as Depth Anything V2 Small, and `pip install onnxruntime`. You then get the depth of both sides, red for near and blue for far, and `worst.png` with the largest differences enlarged. These values are estimates, so trust the outline more.
+
+Never move the camera or cut away a part that doesn't fit to raise the score. Use only pictures you have the right to use, and keep them out of the repo.
+
 ## Poses
 
 | Field | Meaning |
 |---|---|
 | `r` | Joint angles in degrees, `[x, y, z]`, from the T-pose |
-| `hands` | Left and right hand shape: `relax open flat fist point thumb peace grip`. With something in `prop`, the right hand grips by itself |
+| `hands` | Left and right hand shape: `relax open flat fist point thumb peace grip pinch`. With something in `prop`, the right hand grips by itself |
 | `reach` | Where a wrist goes, relative to another bone and measured in upper-arm lengths, so palms meet on every body |
 | `at(t)`, `dur` | A pose that moves in a loop |
 | `legs`, `hip` | Sitting or leaning: where the feet go and how high the hips are, in leg lengths |
@@ -223,6 +313,7 @@ Feet are put on the ground for you. For sitting poses, `c.seat` is the seat heig
 - Kimodo needs an NVIDIA graphics card. Its docs give about 17 GB of memory, or under 3 GB with `TEXT_ENCODER_DEVICE=cpu`.
 - Only the SOMA models work (77 or 30 joints). The SMPL-X model has a research-only licence, so leave it out.
 - Kimodo only moves the bones. The skin weights and facial expressions come from this library.
+- `clips/run.js` is one running step cut from `leap.json` and mirrored into a seamless loop. For another run or walk, make a new clip and use `node tools/kimodo-loop.mjs clip.json startFrame endFrame out.js`.
 - The clips in `clips/` are converted from the examples in the Kimodo repo (Apache-2.0). Each file names its source in `from`. Any clip you add must be free to share too.
 
 ## Add a style to the library
@@ -235,14 +326,16 @@ Add it to the table of its kind, such as `HAIR`, then run `pnpm run thumbs:chara
 
 ## Save as GLB
 
-Use the save button in the library, or `pnpm run export:characters`. The file holds the skeleton, skin weights, expressions as shape keys, and every pose as an animation, and opens in Blender as it is. The helper bones are already recorded in every animation. If you animate by hand in Blender, turn each bone ending in `Half` by half of its joint's angle.
+Use the save button in the library, or `pnpm run export:characters`. The file holds the skeleton, skin weights, expressions as shape keys, and every pose as an animation, and opens in Blender as it is. The helper bones and the swinging hair are already recorded in every animation, and looping ones join up without a jump. If you animate by hand in Blender, turn each bone ending in `Half` by half of its joint's angle, and move the hair with the bones whose names start with `Hair` (5 chains of 3). Anime eyes and mouths in the file are the same model as on screen, and shape keys close the lids and open the mouth. Colours are the real ones, not the `anime` style.
 
 ## Check
 
-`pnpm run check:characters` takes two to three minutes on a 4-core computer. To test only some characters, name them: `node tools/check-characters.mjs mint leo`. It tests that bone weights are complete, surfaces have no holes, feet touch the ground, hands reach their target without sinking into the body, knees don't bend backwards, and inner layers stay under outer ones in every pose and clip, also with a jacket over different tops. It checks that trouser legs are separate below the crotch, that shirt hems don't hang between spread legs, and that bags don't sink into arms or legs. It also builds every style of every part and tests every emotion on each. Run it after adding a pose or an outfit.
+`pnpm run check:characters` takes about five minutes on a 4-core computer. To test only some characters, name them: `node tools/check-characters.mjs mint leo`. It tests that bone weights are complete, surfaces have no holes, feet touch the ground, hands reach their target without sinking into the body, knees don't bend backwards, and inner layers stay under outer ones in every pose and clip, also with a jacket over different tops. It checks that trouser legs are separate below the crotch, that shirt hems don't hang between spread legs, and that bags don't sink into arms or legs. It also builds every style of every part and tests every emotion on each. Run it after adding a pose or an outfit.
+
+It runs `pnpm run check:anime` first, which takes about 25 seconds and also works on its own. That one tests that anime heads have no holes, that the eyeballs sit in their sockets and never come through the lids, that the lids close fully, that the mouth opens and closes in every expression, that the tip of the nose stands out past the lips, that the face in a GLB matches the one on screen, that every hanging style swings and returns without stretching or sinking into the body, and that hats cover the hair.
 
 ## Not there yet
 
-- Hair and cloth that swing with momentum. For now the legs push the skirt, and nothing else does.
-- Toes, a separately moving tongue, and the inside of the mouth.
+- Cloth that swings with momentum. For now the legs push the skirt, and nothing else does.
+- Toes, and the inside of the mouth for mouths other than `anime`.
 - Drivers in the cars and riders on the motorcycles.

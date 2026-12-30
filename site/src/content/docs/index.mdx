@@ -1,50 +1,60 @@
 ---
 title: 3D Engine
-description: Ready-made cars, trees, buildings, surfaces and lighting for Three.js maps and games.
+description: Real-size cars, people, trees, buildings, trains and furniture for Three.js maps, games and films.
+template: splash
 sidebar:
   label: Introduction
+editUrl: false
+prev: false
+next: false
+head:
+  - tag: title
+    content: 3D Engine, real-size 3D parts for Three.js
+hero:
+  title: Real-size 3D parts for Three.js
+  tagline: Cars, people, trees, buildings, trains and furniture, all in metres. Put them in a map, a game or a film. The street below is drawn to scale.
+  actions:
+    - text: Open the 3D library
+      link: /library/
+    - text: Install
+      link: /start/install/
+      variant: secondary
 ---
-import { Image } from 'astro:assets';
-import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+import Catalogue from '../../components/Catalogue.astro';
+import Layers from '../../components/Layers.astro';
+import Looks from '../../components/Looks.astro';
+import Install from '../../components/Install.astro';
 import engine from '../../../../package.json';
-import street from '../../assets/street.webp';
-
-Build a street, a map or a game scene from parts that are already made. 3D Engine is a set of cars, trees, buildings, props, surfaces and lighting for [Three.js](https://threejs.org/), all sized in real metres.
-
-<Image src={street} alt="A pickup, a van and an off-roader without its body panels, parked in front of Thai shophouses with a mango tree" loading="eager" />
-
-Everything in this picture comes from the library. The car on the right has its body hidden, so you can see the frame, seats and engine underneath.
-
-<CardGrid>
-  <LinkCard title="Look around the library" description="Turn every part, hide its layers, open the car doors." href="/library/" />
-  <LinkCard title="Take a test drive" description="Pick any of the 203 cars and drive it in your browser." href="/drive/" />
-  <LinkCard title="Install it" description="One command, no need to clone the repo." href="/start/install/" />
-  <LinkCard title="Build your first scene" description="A tree, a building and a car in about 40 lines." href="/start/first-scene/" />
-  <LinkCard title="Use it outside JavaScript" description="Save parts as GLB for Blender, Unity, Unreal or Godot." href="/commands/#save-parts-as-glb" />
-</CardGrid>
 
 ## What is inside
 
-| Part | What you get |
-|---|---|
-| Vehicles | 203 car models and 6 motorcycle shapes, with working doors, steering and suspension |
-| Trees | 20 trees and shrubs common in Thailand, and 6 for dense forest |
-| Buildings | 8 styles that fit any outline and number of floors |
-| Props | Street furniture, lamps, signs, indoor items and structural parts |
-| Surfaces | Asphalt, concrete, wood, grass, tiles and more. No UV work needed |
-| Trade-show parts | Booths, stages and LED walls |
-| Light and sky | Sun, shadows, sky, show lighting and floor reflections |
+There are also trade-show booths and LED walls, sun, sky and show lighting, and a 2.3 km course where you can [drive any car in your browser](/drive/).
+
+<Catalogue />
+
+## One scene, five styles
+
+The models, lights and camera are the same in every picture. Only the style name changes. Move the divider to compare with the normal picture, or see [how to use styles and adjust cars, people and buildings](/styles/).
+
+<Looks />
 
 ## Made in layers
 
-Every part is built like a body, from the inside out:
+Every part is built from the inside out. Hide a layer or swap it, and the others stay as they are.
 
-- **structure** is the bones: columns and beams, a trunk, a car's frame
-- **skin** is the surface: walls and windows, leaves, body panels
-- **dressing** is what you add on top: railings, signs, water tanks
+<Layers />
 
-You can hide or replace a layer without touching the others.
+## Start with one command
 
-## Where it is used
+<Install />
 
-[3D-map](https://3d-map.yoplayground.com/) is built with this library. These pages describe version {engine.version}.
+```js
+import { tree } from '@kritnambutt/3d-engine-kit/assets/trees.js';
+import { rail } from '@kritnambutt/3d-engine-kit/assets/rail.js';
+
+scene.add(tree('flame-tree'), rail('loco-switcher', { steam: 1 }));
+```
+
+[Your first scene](/start/first-scene/) puts a tree, a building and a car on screen in about 40 lines. For Blender, Unity, Unreal or Godot, [save parts as GLB](/commands/#save-parts-as-glb).
+
+These pages describe version {engine.version}. [3D-map](https://3d-map.yoplayground.com/) is built with this library.

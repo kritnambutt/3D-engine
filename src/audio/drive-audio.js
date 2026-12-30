@@ -1,6 +1,6 @@
 import { audioProfile, driveMix } from './drive-mix.js';
 import { enginePulses, referenceRpm } from './engine-pulses.js';
-import motor from './samples/motor.wav';
+import motor from './samples/motor.js';
 
 const smooth = (param, value, time, seconds = .075) => param.setTargetAtTime(value, time, seconds);
 

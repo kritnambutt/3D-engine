@@ -1,7 +1,9 @@
 node_modules/
 .DS_Store
 .transfer/
-.claude/
+# personal Claude Code settings stay out, the shared skills go in
+.claude/*
+!.claude/skills/
 
 # rebuild with: pnpm run build
 dist/

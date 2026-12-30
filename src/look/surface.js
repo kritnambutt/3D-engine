@@ -29,7 +29,7 @@ const cache = {};
 // ผิวจากไฟล์ภาพ: เติมด้วย images({ชื่อ: [สี, นูน+ความด้าน]}) ก่อนสร้างฉาก  ชื่อที่ไม่มีไฟล์ใช้ลายสำรอง
 const IMG = {}, SPARE = { turf: 'grass', lawn: 'grass', dirt: 'concrete', sand: 'plaster', paving: 'concrete', blocks: 'concrete', terrazzo: 'plaster', wood: 'plaster', panel: 'concrete', rooftile: 'plaster', pooltile: 'plaster', poolline: 'plaster' };
 export const images = m => Object.assign(IMG, m), hasImage = n => !!IMG[n];
-function photo(url) { const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANI; t.flipY = false; const i = new Image(); const p = new Promise(r => { i.onload = () => { t.image = i; t.needsUpdate = true; r(); }; i.onerror = r; }); i.src = url; waits.push(p); return t; }
+function photo(url) { const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANI; t.flipY = false; const i = new Image(); const p = new Promise(r => { i.onload = () => { t.image = i; t.needsUpdate = true; r(); }; i.onerror = r; }); i.src = url.src ?? url; waits.push(p); return t; } // Next.js ส่งภาพมาเป็นวัตถุที่มี src
 export const imageOf = n => { const s = surf(n), a = s.col.image; if (a instanceof Image) return [a]; const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(a.data), N, N), 0, 0); return [c]; };
 const waits = []; export const ready = () => Promise.all(waits);
 function surf(name) { if (cache[name]) return cache[name]; if (IMG[name]) return cache[name] = { col: photo(IMG[name][0]), nr: photo(IMG[name][1]) }; if (!RECIPES[name]) return cache[name] = surf(SPARE[name] || 'plaster'); const { h, a, r, bump } = RECIPES[name](), d = new Uint8Array(N * N * 4), col = new Uint8Array(N * N * 4), c = v => Math.max(0, Math.min(255, v * 255 + .5)); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = h[y * N + ((x - 1) & MASK)] - h[y * N + ((x + 1) & MASK)], dy = h[((y - 1) & MASK) * N + x] - h[((y + 1) & MASK) * N + x], q = Math.hypot(dx * bump, dy * bump, 1); d[i * 4] = c(dx * bump / q * .5 + .5); d[i * 4 + 1] = c(dy * bump / q * .5 + .5); d[i * 4 + 2] = c(r[i]); d[i * 4 + 3] = 255; col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = c(a[i]); col[i * 4 + 3] = 255; } return cache[name] = { col: tex(col), nr: tex(d) }; }
@@ -68,6 +68,11 @@ void ambient( vec3 p, vec3 n, vec3 rdir, out vec3 E, out float spec ) {
   E = mix( uSkySide, uSkyUp, .5 + .5 * n.y ) * vn + b * 2. * ( vm + .12 ) / ( vn + vm + .24 ) + uLamp * lamp * ( .84 + .16 * n.y ) + vec3( .09, .095, .10 ) * uBounce * mix( 1., .5, show ) * step( uShowK.w, 0. ) + se * show + city;
   if ( uCabin.g > 0. ) E += uCabin.rgb * ( 1. - smoothstep( uCabin.w * .7, uCabin.w, distance( vWP, cameraPosition ) ) ) * ( .7 + .3 * n.y );
   spec = mix( clamp( vr + dot( b, vec3( .12 ) ) + lamp * .12, 0., 1. ), 1., show ); }`;
+// ใช้ได้กับ three ตั้งแต่ 0.180: ส่วนที่รุ่นใหม่เปลี่ยน เติมให้เฉพาะรุ่นนั้น
+// 0.188 รวมแสงรอบฉากไว้ใน irradiance ตัวแปรเดิมหายไป จึงประกาศไว้ให้แทน
+const IBL = THREE.ShaderChunk.lights_fragment_begin.includes('vec3 iblIrradiance') ? '' : '\nvec3 iblIrradiance;';
+// 0.181 สะท้อนฟ้าแรงขึ้นมากตรงที่นอร์มัลหันหนีผู้ชม แผ่นใบไม้มีนอร์มัลชี้ออกจากกลางพุ่ม ครึ่งต้นจึงเป็นฝ้าฟ้า ลดให้เท่าเดิม
+const HAZE = THREE.ShaderChunk.lights_physical_pars_fragment.includes('dfgLUT') ? 'radiance *= .12 + .88 * smoothstep( 0., .8, dot( geometryNormal, geometryViewDir ) );\n' : '';
 const ALBEDO = `#include <map_fragment>
 wN = normalize( vWN ) * ( gl_FrontFacing ? 1. : -1. );
 #ifdef SURF
@@ -112,10 +117,11 @@ export function real(mat, name, o = {}) {
   const own = name ? { uSurf: { value: surf(name).col }, uNR: { value: surf(name).nr }, uRough: { value: o.rough ?? .5 }, uS: { value: new THREE.Vector4(tile, bump, vary, 0) }, uD: { value: new THREE.Vector4(macro, streak, foot, stain) }, uJ: { value: new THREE.Vector4(...(joint || [1, 1, 0, 0])) }, uJC: { value: new THREE.Color(jointColor) } } : {};
   if (name) LIGHT.uNoise.value ||= cloudNoise();
   mat.onBeforeCompile = s => { Object.assign(s.uniforms, LIGHT, own);
-    let pars = PARS, alb = ALBEDO; if (rot) { s.uniforms.uRot = { value: new THREE.Vector2(Math.cos(rot), Math.sin(rot)) }; pars = pars.replace('vec3 wN;', 'uniform vec2 uRot; vec3 wN;'); alb = alb.replace('#ifdef ROT', '#if 1'); }
+    let pars = PARS + IBL, alb = ALBEDO; if (rot) { s.uniforms.uRot = { value: new THREE.Vector2(Math.cos(rot), Math.sin(rot)) }; pars = pars.replace('vec3 wN;', 'uniform vec2 uRot; vec3 wN;'); alb = alb.replace('#ifdef ROT', '#if 1'); }
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT[0]).replace('#include <project_vertex>', VERT[1]);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', pars).replace('#include <map_fragment>', alb)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n#ifdef SURF\nroughnessFactor = clamp( roughnessFactor + ( sN.b - .5 ) * uRough, .04, 1. );\n#endif')
+      .replace('#include <lights_fragment_end>', (mat.alphaTest && mat.side === THREE.DoubleSide ? HAZE : '') + '#include <lights_fragment_end>')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (name ? 'normal = normalize( mat3( viewMatrix ) * wN );' : '') + (o.normalCode || ''))
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 { vec3 nW = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), vW = normalize( cameraPosition - vWP ); vec3 amb; float sp; ambient( vWP, normalize( vWN ) * ( gl_FrontFacing ? 1. : -1. ) * .6 + nW * .4, reflect( - vW, nW ), amb, sp ); iblIrradiance = vec3( 0. ); irradiance = amb; radiance *= sp;\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= sp;\n#endif\n}`);

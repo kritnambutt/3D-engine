@@ -3,8 +3,14 @@ title: Install
 description: Add 3D Engine to a project with one command.
 ---
 import Install from '../../../components/Install.astro';
+import engine from '../../../../../package.json';
 
-You need [Node.js](https://nodejs.org/) 20 or later and [pnpm](https://pnpm.io/installation).
+export const three = engine.peerDependencies.three.match(/\d+\.\d+/)[0];
+
+## What you need
+
+- [Node.js](https://nodejs.org/) 20 or later
+- [Three.js](https://threejs.org/) {three} or later, which the command below installs for you
 
 ## Add it to a project
 
@@ -12,27 +18,44 @@ Run this in your project's folder:
 
 <Install />
 
-This downloads the library from GitHub at a fixed version, together with Three.js.
+You get the newest 3D Engine and Three.js from [npm](https://www.npmjs.com/package/@kritnambutt/3d-engine-kit). There is no version number to fill in.
 
-`--allow-build=esbuild` lets pnpm set up esbuild, the tool that packs your project into one file. Without it, pnpm stops with `Ignored build scripts: esbuild`.
+If your project already has an older Three.js, npm stops and tells you which version is needed, and pnpm shows a warning. Run `npm install three@latest`, then run the command above again.
 
-## Change the version
+## Use it with your tools
 
-Run the same command with another version number after `v`. The [tags on GitHub](https://github.com/kritnambutt/3D-engine/tags) show what is available.
+| You use | Extra setup |
+|---|---|
+| Vite or Next.js | None |
+| webpack | Add a rule for the surface pictures: `{ test: /\.webp$/, type: 'asset' }` |
+| No framework | [Your first scene](/start/first-scene/) packs everything into one HTML file |
 
-To see which version you have:
+The library has no TypeScript types yet. In a TypeScript project, save this line as `3d-engine.d.ts` next to your code, so the imports are accepted:
+
+```ts
+declare module '@kritnambutt/3d-engine-kit/*';
+```
+
+## Update
 
 ```sh
-pnpm list 3d-engine
+# the version you have
+npm list @kritnambutt/3d-engine-kit
+
+# move to the newest one
+npm install @kritnambutt/3d-engine-kit@latest
 ```
 
 ## Change the library and your project together
 
-Clone both next to each other, then link them. Your project then uses the folder directly, so changes show up at its next build.
+This is for working on the library itself. Clone [the repo](https://github.com/kritnambutt/3D-engine) next to your project, run `pnpm install` in it, then link the two. Your project then uses the folder directly, so changes show up at its next build.
 
 ```sh
-pnpm link ../3D-engine     # in your project
-pnpm unlink 3d-engine      # go back to the installed version
+# in your project
+pnpm link ../3D-engine
+
+# go back to the installed version
+pnpm unlink @kritnambutt/3d-engine-kit
 ```
 
 Unlink before you commit, or the project will not install on another computer.

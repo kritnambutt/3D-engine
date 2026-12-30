@@ -3,13 +3,17 @@ title: Vehicles
 description: Build a car, move its parts, drive it and save it.
 ---
 
-A car is built from the inside out: the frame, engine and seats first, then the body panels on top. When something moves, the frame leads and the body follows.
+A car is built from the inside out: the frame, engine and seats first, then the body panels on top. When something moves, the frame leads and the body follows. [Car parts](/car-parts/) takes a car apart with a slider and lists every piece.
+
+![Sixteen of the 203 cars, with their ids and lengths](../../../../docs/images/parts-cars.webp)
+
+Sixteen of the 203 cars, each with the id you call it by.
 
 ## Motorcycles
 
 Open `dist/index.html#motorcycles` to inspect 15 bikes. In the viewer, use the parts menu to isolate one mesh, toggle the structure, skin and dressing layers, or separate and reassemble the parts. Saving a GLB includes every part in the selected paint scheme and a four-second `Explode` clip.
 
-Import `BIKES` and `bikeParts` from `3d-engine/vehicles/bikes.js`. Each record has engine output in kW and Nm, gearing, mass basis, fuel capacity, seat height, wheelbase, tyres and links to specifications and a visual reference. Reference photos can show different colours or trims. The KX450 has a separate rear-wheel dyno result in `rearWheelTest`. Unpublished engine outputs are null.
+Import `BIKES` and `bikeParts` from `@kritnambutt/3d-engine-kit/vehicles/bikes.js`. Each record has engine output in kW and Nm, gearing, mass basis, fuel capacity, seat height, wheelbase, tyres and links to specifications and a visual reference. Reference photos can show different colours or trims. The KX450 has a separate rear-wheel dyno result in `rearWheelTest`. Unpublished engine outputs are null.
 
 `bikeParts('zx10r', 0)` returns named bags in vehicle coordinates with axle pivots. Use level 1 for distance. Coordinates are metres, with +Y up, +Z forward and +X left. Tyre radii follow nominal sizing, with a 130 mm width approximation for MT90. Body surfaces and hardware in `style` are estimates. The bikes are display models.
 
@@ -22,8 +26,8 @@ Run `pnpm run check:bikes` for geometry and assembly checks. Run `pnpm run expor
 ## Build a car
 
 ```js
-import { MODELS } from '3d-engine/vehicles/models.js';
-import { buildRig } from '3d-engine/vehicles/rig.js';
+import { MODELS } from '@kritnambutt/3d-engine-kit/vehicles/models.js';
+import { buildRig } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
 
 const car = buildRig(MODELS['toyota-hilux'], { c: 0xeef0ef, met: .1 });
 scene.add(car.root);
@@ -59,12 +63,14 @@ car.show({ skin: false }); // take the body off
 
 The layers are `skin`, `cage`, `frame`, `drive`, `wheel` and `cabin`.
 
+To separate single parts, such as a seat, a headlight or the licence plate, use `createExplode`. [Car parts](/car-parts/#use-it-in-code) shows how, and how to put [stickers](/car-parts/#stickers) on any car.
+
 ## Drive it
 
 Try it first on the [test drive](/drive/) page. `createDrive` simulates the engine or motor, gearbox, springs, brakes and tyres of that model. It moves the wheels and body, and you place the car.
 
 ```js
-import { buildRig, createDrive } from '3d-engine/vehicles/rig.js';
+import { buildRig, createDrive } from '@kritnambutt/3d-engine-kit/vehicles/rig.js';
 
 const drive = createDrive(car);
 
@@ -91,7 +97,7 @@ For uneven ground, pass a function `ground = (x, z) => height` as the third valu
 
 - **Start again:** `drive.reset({ x, z, yaw, v })`. The car starts in P unless you give it a speed.
 - **Driver's view:** `rig.C.eye` is where the driver's eyes are in that model, as `[x, y, z]` inside the body. Multiply it by `rig.body.matrixWorld` to place the camera. Use a `near` of about 0.04 and hide the body frame tubes with `rig.show({ cage: false })`.
-- **Brake lamps:** set `BRAKE.value` from `3d-engine/vehicles/look.js` between 0 and 1. One value covers the whole scene. `s.stopping` tells you when they should be lit: when the driver brakes, or when an electric motor slows the car hard.
+- **Brake lamps:** set `BRAKE.value` from `@kritnambutt/3d-engine-kit/vehicles/look.js` between 0 and 1. One value covers the whole scene. `s.stopping` tells you when they should be lit: when the driver brakes, or when an electric motor slows the car hard.
 - **Live gauge:** `createGauge()` from `vehicles/gauge.js` draws the speed, gear, revs and pedals on the car's own screen. Call `fit(rig)` when you change cars and `draw(s, gas, brake)` every frame.
 - **Smoke and dust:** `createSmoke({ sun })` from `vehicles/smoke.js` makes them for all four wheels. Add its `mesh` to the scene, call `fit(rig.settings)` when you change cars and `step(s, dt, ground)` every frame. A wheel smokes when it slides or brakes hard, and throws up dust on grass. `burn(wheel, speed)` tells you how much, from 0 to 1.
 - **Cameras:** `createCam(camera, options)` from `vehicles/camera.js` films the moving car from 12 positions, listed in `VIEWS`. Call `fit(rig)` when you change cars, `pick('under')` to choose a view, and `step(s, dt)` every frame. `hold`, `turn`, `zoom` and `home` are for the mouse or a finger. The options tell it where the ground and the rails are. `rush` widens the lens with speed, in degrees at 250 km/h, and is off unless you set it. `views` changes a view for your project only, such as `{ chase: { d: q => q.L + 1.6 } }` for a closer chase camera, or adds a new one, such as `{ near: { ...VIEWS.chase, rush: 8 } }`. A view of the kind `mount` is fixed to the car, with `at: (q, C) => [x, y, z]`. Add `cabin: true` if the camera sits inside the car, so that `inside` is true. A view of the kind `seat` starts at the driver's eye: `at` is an offset from it, or a function `(q, C) => [x, y, z]` that returns a point on the car, `down` tilts the view in radians, and `fov` and `tall` are the lens for wide and upright screens. `brow(rig)` returns `[y, z]` of the roof edge above the windscreen, which helps you place the view so the windscreen is tall enough. Call `track({ posts, length })` when you change tracks.
@@ -120,7 +126,7 @@ For uneven ground, pass a function `ground = (x, z) => height` as the third valu
 - **Limits:** cars can't roll over, a car on its own can only hit the rails from `ground.wall` (for car against car, see below), brakes don't fade and tyres don't wear.
 
 ```js
-import { createAssist } from '3d-engine/track/assist.js';
+import { createAssist } from '@kritnambutt/3d-engine-kit/track/assist.js';
 
 const drive = createDrive(car, { game: true });
 const assist = createAssist(course, car.settings);
@@ -136,8 +142,8 @@ To use the physics without Three.js, call `createSim(platform(MODELS[id]))` from
 ### Many cars at once
 
 ```js
-import { buildLight } from '3d-engine/vehicles/light.js';
-import { collide } from '3d-engine/vehicles/impact.js';
+import { buildLight } from '@kritnambutt/3d-engine-kit/vehicles/light.js';
+import { collide } from '@kritnambutt/3d-engine-kit/vehicles/impact.js';
 
 const rival = buildLight(MODELS['honda-civic'], paint, { near: 22 });
 scene.add(rival.root);
@@ -149,7 +155,7 @@ rival.look(distanceToCamera);
 ```
 
 - **`buildLight`** draws a car in three calls instead of about 60. Its wheels turn and steer, and its brake lamps are its own: `rival.brake(1)`. It takes the same `pose` values as `buildRig`, but its doors don't open. Closer than `near` metres it uses the full shape, further away a simple one.
-- **`createWorks(code)`** from the same file shapes the cars in workers, so the page doesn't freeze. `code` is the source of `vehicles/worker.js`; the engine's bundler gives it to you as `import code from 'worker:3d-engine/vehicles/worker.js'`.
+- **`createWorks(code)`** from the same file shapes the cars in workers, so the page doesn't freeze. `code` is the source of `vehicles/worker.js`; the engine's bundler gives it to you as `import code from 'worker:@kritnambutt/3d-engine-kit/vehicles/worker.js'`.
 - **`wear(livery)`** puts numbers and stickers on either kind of car, see below.
 - **`collide`** treats each car as a box. Cars that touch are pushed apart and swap momentum by weight, so a light car is thrown further than a heavy one.
 
@@ -158,7 +164,7 @@ rival.look(distanceToCamera);
 `createLivery` paints on any model. Car bodies have no texture coordinates, so the artwork is projected onto the paint from five sides: left, right, top, front and rear. Glass, lamps and plastic stay clean, and text reads the right way round on both sides.
 
 ```js
-import { createLivery } from '3d-engine/vehicles/livery.js';
+import { createLivery } from '@kritnambutt/3d-engine-kit/vehicles/wrap.js';
 
 const full = await works.mesh('honda-civic', 0); // or carMesh(id, 0, { split: true })
 const livery = createLivery(full, MODELS['honda-civic'], { size: 1024 });
@@ -180,7 +186,7 @@ rival.wear(livery.done()); // wear(null) takes it off, livery.dispose() frees it
 Any model can wear a kit for paved tracks: it sits lower, and gets a front splitter, canards, side skirts, wheel arch flares, a diffuser and a rear wing. The parts are measured from the shape of each car, so there is nothing to model by hand.
 
 ```js
-import { fitAero } from '3d-engine/vehicles/aero.js';
+import { fitAero } from '@kritnambutt/3d-engine-kit/vehicles/aero.js';
 
 const rig = buildRig(m, { c: 0xf2f2ef, met: .05, kit: 0xd3141c }, { aero: true }); // buildLight takes aero too
 const sim = createSim(fitAero(rig.settings));
@@ -218,6 +224,32 @@ Change a row in `COURSE` and the road, rails, bend signs, trees and small map fo
 Engine, gearbox, tyre and weight figures are in `vehicles/specs.js`. Nineteen models have published figures with their sources: GR Yaris, Hilux, City, Jimny, Mazda2, Alphard, 911, 718 Cayman GT4, C-Class, RS6, G-Class, AMG GT, 917, Model 3, i5, IONIQ 5 N Line, Taycan, Cooper SE and Lumin. The rest are worked out from the car's type and size.
 
 `platform(m).from` tells you which is which: `'s'` for published, `'e'` for an estimate. Steering wheel turns are in the `LOCK` table with a source for 77 models. Twenty-one of those come from a close variant, a rounded figure or sources that disagree, so they count as estimates. The other models use a typical value for their type. Springs, dampers and tyre grip are estimates for every car.
+
+## Cars from the 1920s to 1940s
+
+![The five period cars, with their ids and lengths](../../../../docs/images/parts-classics.webp)
+
+`classics.js` has five generic shapes of the period. They are not real models and their sizes are estimates.
+
+| Id | Shape |
+| --- | --- |
+| `car-sedan-1932` | Box sedan in two colours, wire wheels, upright radiator |
+| `car-tourer-1928` | Open tourer with a fabric roof |
+| `car-saloon-1938` | Large sedan with flowing fenders and a tall chrome grille |
+| `car-coupe-1940` | Fastback coupe with headlights set into the fenders |
+| `fire-engine-1935` | Fire engine with an open cab, ladders and hoses |
+
+```js
+import { classic } from '@kritnambutt/3d-engine-kit/vehicles/classics.js';
+const car = classic('car-saloon-1938', { color: 1, on: 1 });     // color = index or [main, second]. on = headlights, 0 to 1. lod: 1 = light version for distant cars
+car.userData.pose({ dist: 3.2, steer: .3, doors: { FL: 1 } });   // metres travelled (the wheels turn to match), steering in radians, doors 0 to 1
+const [left, right] = car.userData.lamps;                        // where to place real lights. tails, seats and eye work the same way
+```
+
+- They are separate from the 203 models because the structure differs: a ladder frame, leaf springs, solid axles, and fenders and running boards as separate parts. `createDrive` cannot drive them yet. Use `pose` to stage and move them.
+- The cabin is one closed surface with the doors and windows cut out of it, so no wheel or road shows from inside.
+- `pnpm run check:classics` checks the closed cabin, the door openings, the size and the lamp positions in about half a minute.
+- A near car has about 240,000 to 310,000 triangles. In a scene with many cars, use `lod: 1` for the distant ones.
 
 ## Many cars at once
 

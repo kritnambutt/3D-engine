@@ -1,0 +1,131 @@
+---
+// The front page opens with a street drawn to scale: 0 on the ruler is the left edge of the text.
+// The picture spans x -12 to 45 m and y -2.4 to 15.6 m (tools/site/shots.js). Light theme is day, dark theme is night.
+import { Image } from 'astro:assets';
+import { LinkButton } from '@astrojs/starlight/components';
+import day from '../assets/home/hero.webp';
+import night from '../assets/home/night.webp';
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero ?? {};
+const th = Astro.currentLocale === 'th';
+const at = (path: string) => (th ? '/th' : '') + path;
+// x in metres, name, size, page
+const parts = [
+  [-8.6, th ? 'ตู้สินค้า' : 'Boxcar', th ? 'ยาว 13.8 ม.' : '13.8 m long', '/railway/'],
+  [5.2, th ? 'หัวรถจักรไอน้ำ' : 'Steam locomotive', th ? 'ยาว 19.3 ม.' : '19.3 m long', '/railway/'],
+  [17.3, th ? 'ถังไฟ' : 'Fire barrel', th ? 'สูง 0.9 ม.' : '0.9 m tall', '/railway/'],
+  [23, th ? 'รถกระบะ' : 'Pickup', th ? 'ยาว 5.3 ม.' : '5.3 m long', '/vehicles/'],
+  [27.6, th ? 'เสาไฟ' : 'Lamp post', th ? 'สูง 9 ม.' : '9 m tall', '/props/'],
+  [32.4, th ? 'รถเข็น' : 'Food stall', th ? 'สูง 2.6 ม.' : '2.6 m tall', '/props/'],
+  [38.3, th ? 'ห้องแถว' : 'Shophouses', th ? 'กี่ชั้นก็ได้' : 'any number of floors', '/buildings/'],
+] as const;
+const marks = Array.from({ length: 12 }, (_, i) => i * 5 - 10);
+const alt = th
+  ? 'รถไฟไอน้ำ คนผิงไฟ รถกระบะ ต้นหางนกยูง เสาไฟ รถเข็นขายอาหาร และห้องแถว ยืนเรียงกันตามขนาดจริง'
+  : 'A steam train, two people at a fire barrel, a pickup, a flame tree, a lamp post, a food stall and shophouses side by side at true scale';
+---
+<div class="street not-content">
+  <div class="words">
+    <h1 id="_top" data-page-title>{title.replace('ขนาดจริง', 'ขนาด\u2060จริง')}</h1>
+    {tagline && <p set:html={tagline} />}
+    <div class="go">
+      {actions.map(a => <LinkButton href={a.link} variant={a.variant} icon={undefined}>{a.text}</LinkButton>)}
+    </div>
+  </div>
+  <div class="strip" tabindex="0" role="group" aria-label={alt}>
+    <div class="scene">
+      <Image src={day} alt={alt} class="day" loading="eager" fetchpriority="high" widths={[1368, 2052, 4104]} sizes="(min-width: 50rem) 2052px, 1254px" />
+      <Image src={night} alt="" class="night" loading="eager" widths={[1368, 2052, 4104]} sizes="(min-width: 50rem) 2052px, 1254px" />
+      {parts.map(([x, name, size, href]) => <a href={at(href)} style={`--x:${x}`}><b>{name}</b><span>{size}</span></a>)}
+      <div class="ruler" aria-hidden="true">{marks.map(m => <i style={`--x:${m}`}>{m}{m === 45 || m === 0 ? (th ? ' ม.' : ' m') : ''}</i>)}</div>
+    </div>
+  </div>
+</div>
+<script>
+  // Narrow screens scroll the street sideways. Start where the train meets the pickup.
+  const strip = document.querySelector<HTMLElement>('.strip');
+  if (strip && matchMedia('(max-width: 50rem)').matches) strip.scrollLeft = strip.scrollWidth * (20.5 / 57);
+</script>
+<style>
+  .street {
+    --m: max(36px, (100vw - 72rem) / 24);
+    --sky: #b9d3e0;
+    --ground: #d9d7d1;
+    --ink: #12242d;
+    position: relative;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    background: linear-gradient(var(--sky) 60%, var(--ground) 60%);
+    color: var(--ink);
+    overflow: hidden;
+  }
+  :global([data-theme='dark']) .street { --sky: #16303f; --ground: #3b4b55; --ink: #eef5f8; }
+  .words {
+    position: absolute;
+    z-index: 1;
+    top: clamp(1.5rem, 1.6 * var(--m), 5rem);
+    left: var(--edge);
+    max-width: 29rem;
+  }
+  .street { --edge: max(1.5rem, (100vw - 72rem) / 2); }
+  h1 {
+    margin: 0;
+    font: 700 clamp(2.25rem, 1.6rem + 2vw, 3.25rem)/1.12 var(--display);
+    letter-spacing: -0.015em;
+    color: inherit;
+    text-wrap: balance;
+  }
+  :global(:lang(th)) .words { top: clamp(1.25rem, var(--m), 4rem); max-width: 36rem; }
+  :global(:lang(th)) h1 { font-size: clamp(2rem, 1.4rem + 1.8vw, 2.875rem); line-height: 1.32; letter-spacing: 0; }
+  .words p { margin: 0.9rem 0 1.4rem; font-size: 1.0625rem; line-height: 1.6; max-width: 26rem; }
+  .go { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .strip { overflow: hidden; }
+  .scene {
+    position: relative;
+    width: calc(57 * var(--m));
+    margin-left: calc(var(--edge) - 12 * var(--m));
+    padding-bottom: 2rem;
+    background: var(--ground);
+  }
+  .scene :global(img) { display: block; width: 100%; max-width: none; height: auto; aspect-ratio: 57 / 18; border-radius: 0; }
+  :global([data-theme='dark']) .scene :global(.day),
+  :global([data-theme='light']) .scene :global(.night) { display: none; }
+  .scene a {
+    position: absolute;
+    left: calc((var(--x) + 12) * var(--m));
+    bottom: 2.6rem;
+    translate: -50% 0;
+    display: grid;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    color: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .scene a b { font-family: var(--display); font-weight: 600; font-size: 0.9375rem; }
+  .scene a:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
+  .ruler {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2rem;
+    background:
+      repeating-linear-gradient(90deg, currentColor 0 1.5px, transparent 1.5px calc(5 * var(--m))) calc(2 * var(--m)) 0 / 100% 0.8rem no-repeat,
+      repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px var(--m)) 0 0 / 100% 0.4rem no-repeat;
+    border-top: 1.5px solid;
+  }
+  .ruler i { position: absolute; left: calc((var(--x) + 12) * var(--m) + 0.35rem); top: 0.45rem; font: 600 0.8125rem/1.2 var(--display); }
+  @media (max-width: 50rem) {
+    .street { --m: 24px; background: var(--sky); }
+    .words { position: static; max-width: none; padding: 1.75rem 1rem 0; }
+    .words p { max-width: 34rem; }
+    .strip { overflow-x: auto; scrollbar-width: none; }
+    .scene { margin-left: 0; }
+    .scene :global(img) { height: calc(15 * var(--m)); aspect-ratio: auto; object-fit: cover; object-position: 0 100%; }
+    .scene a { font-size: 0.75rem; padding-inline: 0; }
+    .scene a b { font-size: 0.8125rem; }
+  }
+</style>

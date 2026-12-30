@@ -1,0 +1,50 @@
+---
+// "What is inside": every picture is rendered from the parts themselves (tools/site/shots.js)
+import { Image } from 'astro:assets';
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/home/tile-*.webp', { eager: true });
+const pic = (k: string) => files[`../assets/home/tile-${k}.webp`].default;
+const th = Astro.currentLocale === 'th';
+const items: [string, string, string, string, string][] = [
+  ['vehicles', 'Vehicles', '203 cars with doors that open, 6 motorcycles and 5 cars from the 1920s to 1940s', 'รถ', 'รถ 203 รุ่นเปิดประตูได้ มอเตอร์ไซค์ 6 ทรง และรถยุค 1920 ถึง 1940 อีก 5 ทรง'],
+  ['characters', 'Characters', 'People you dress, pose, move and give feelings', 'ตัวละคร', 'เปลี่ยนชุด จัดท่า ขยับ และใส่อารมณ์ได้'],
+  ['trees', 'Trees', '20 trees and shrubs common in Thailand', 'ต้นไม้', 'ต้นไม้และไม้พุ่มที่พบบ่อยในไทย 20 แบบ'],
+  ['buildings', 'Buildings', '8 styles for any outline and number of floors', 'ตึก', '8 แบบ ใช้กับผังรูปใดและกี่ชั้นก็ได้'],
+  ['railway', 'Railway and camp', 'Track along any path, a boxcar, a steam locomotive, and fires that burn', 'รถไฟและค่ายพัก', 'รางตามแนวที่กำหนด ตู้สินค้า หัวรถจักรไอน้ำ และไฟที่ลุกจริง'],
+  ['rooms', 'Period rooms', 'Furniture, radios and dolls from the 1920s to 1950s', 'ห้องยุคเก่า', 'เฟอร์นิเจอร์ วิทยุ และตุ๊กตายุค 1920 ถึง 1950'],
+  ['props', 'Props', '59 things for streets, offices and building sites', 'ของริมทางและในอาคาร', 'ของสำหรับถนน สำนักงาน และงานก่อสร้าง 59 ชิ้น'],
+  ['nature', 'Nature', '22 rocks, leaves and grasses, or a whole meadow', 'หิน ใบไม้ หญ้า', '22 แบบ หรือปูทั้งทุ่งในครั้งเดียว'],
+  ['surfaces', 'Surfaces', '23 materials sized in metres, no UV work', 'ผิววัสดุ', '23 แบบ ลายเป็นเมตร ไม่ต้องทำ UV'],
+  ['styles', 'Picture styles', 'Case file, ink horror, manga or anime, for the whole scene or one kind of part', 'สไตล์ภาพ', 'แฟ้มคดี หมึกสยอง มังงะ หรืออนิเมะ ใช้ทั้งฉากหรือเฉพาะรถ คน ตึก'],
+];
+const wide = ['vehicles', 'railway'];
+---
+<ul class="shelf not-content">
+  {items.map(([id, en, enSub, thName, thSub]) => (
+    <li class:list={{ wide: wide.includes(id) }}>
+      <a href={`${th ? '/th' : ''}/${id}/`}>
+        <span class="pic">
+          <Image src={pic(id)} alt="" widths={wide.includes(id) ? [640, 1100, 1700] : [420, 820]} sizes={wide.includes(id) ? '(min-width: 50rem) 36rem, 94vw' : '(min-width: 50rem) 18rem, 47vw'} />
+        </span>
+        <b>{th ? thName : en}</b>
+        <span class="sub">{th ? thSub : enSub}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+<style>
+  .shelf { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-flow: dense; gap: 2.75rem 0; margin: 2rem 0 0; padding: 0; list-style: none; }
+  .shelf li { margin: 0; }
+  .wide { grid-column: span 2; }
+  a { display: block; color: var(--sl-color-gray-2); text-decoration: none; }
+  .pic { display: flex; align-items: flex-end; height: 13rem; padding-right: 1.25rem; border-bottom: 3px solid var(--sl-color-gray-5); }
+  .pic :global(img) { width: 100%; height: 100%; object-fit: contain; object-position: 0 100%; border-radius: 0; margin-bottom: 0.4rem; }
+  b { display: block; margin: 0.8rem 0 0.15rem; font: 600 1.1875rem/1.4 var(--display); color: var(--sl-color-white); }
+  .sub { display: block; max-width: 30ch; padding-right: 1.25rem; font-size: 0.9375rem; line-height: 1.55; }
+  .wide .sub { max-width: 52ch; }
+  a:hover b { color: var(--sl-color-text-accent); }
+  a:hover .pic { border-color: var(--sl-color-text-accent); }
+  @media (max-width: 60rem) {
+    .shelf { grid-template-columns: repeat(2, 1fr); gap: 2rem 0; }
+    .pic { height: clamp(8rem, 34vw, 13rem); }
+  }
+</style>

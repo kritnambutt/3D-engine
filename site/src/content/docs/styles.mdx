@@ -1,0 +1,47 @@
+---
+title: Picture styles
+description: See one scene in every style, then adjust cars, people, buildings and plants separately.
+---
+
+import Looks from '../../components/Looks.astro';
+
+`look/styles.js` changes how every model in a scene looks with one name. The models themselves stay as they are. Every picture below has the same models, lights and camera.
+
+<Looks />
+
+| Name | Look | Good for |
+|---|---|---|
+| `real` | The engine's normal picture, with real surfaces and light | Maps, games, product pictures |
+| `case` | Case file: hand-drawn lines in brown, with a brushed border | True-crime videos, period stories |
+| `dread` | Muted ink: blue-green shadows, fog and light beams | Horror and thrillers |
+| `manga` | Black ink on paper, shaded with hatching | Comics, still pictures |
+| `anime` | Two or three flat tones, thin outlines, faces that are always lit | Light stories, daytime scenes |
+
+## Use and adjust a style
+
+Cars, people, buildings, plants and everything else can each have their own settings.
+
+```js
+import { createStyle } from '@kritnambutt/3d-engine-kit/look/styles.js';
+
+const style = createStyle(renderer, 'case');                // real case dread manga anime
+style.tune('car', { line: 1.6, color: 2, tone: 0 });        // cars only: thick lines, vivid, no brown
+style.tune(['building', 'plant'], { color: 0, tone: .9 });  // buildings and plants almost all brown
+style.render(scene, camera, seconds);                       // every frame, instead of renderer.render
+```
+
+| Setting | Range | Effect |
+|---|---|---|
+| `line` | 0–2 | Outline width, as a multiplier; 1 follows the style |
+| `hatch` | 0–2 | Strength of the hatching, as a multiplier |
+| `color` | 0–2 | How vivid the colours are, as a multiplier (`manga` has no colour to adjust) |
+| `tone` | 0–1 | Tint towards brown: 0 keeps the real colours, 1 is brown only. Change the tint with `style.set({ toneC: 0x86684a })` |
+
+- **Kinds:** `car` (motorcycles included), `person`, `building`, `plant` and `thing`. The engine's builders already mark their kind. For your own models, set `group.userData.kind = 'car'`. Without it, a model counts as `thing`.
+- **For film scenes:** add fog, blur or depth of field with `style.use('case', { fog: .03, dof: [4, 6] })` or `style.set({...})`. [Drawn styles, fog and lens](/ink/) lists every setting. Call `style.cut()` at every scene change.
+- **Keeping your settings:** `style.tunes` holds everything you adjusted. Save it as JSON and pass it back with `createStyle(renderer, 'case', { tunes })`. `style.reset('car')` goes back to the defaults.
+- The library page has a style button for trying all of this on any item. It remembers your settings for each kind in the browser, and leaves out fog and the brushed border so you can see the whole item.
+- This is a drawing made on screen, so a saved GLB keeps its real colours. Separate settings per kind draw the scene one more time per frame.
+- After adding a style or a builder, run `pnpm run check:styles`. Then add the name to `site/src/components/Looks.astro` and `tools/site-shots.mjs`, and render the comparison pictures with `pnpm run site:images`.
+
+![One scene with cars, people and buildings adjusted separately](../../../../docs/images/styles.webp)
