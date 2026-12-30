@@ -1,5 +1,5 @@
 // ตรวจแพ็กเกจก่อนขึ้น npm: แพ็กแบบเดียวกับ npm แล้วติดตั้งในโปรเจกต์เปล่า กับ three รุ่นเก่าสุดที่รองรับและรุ่นล่าสุด
-// ทำตามหน้า "ฉากแรก" ของเว็บเอกสารทุกขั้น แล้วเปิดในเบราว์เซอร์   node tools/check-package.mjs [เวอร์ชัน three...]   ต้องมี Playwright
+// ทำตามหน้า "ฉากแรก" ของเว็บเอกสารทุกขั้น และฉากตัวอย่างใน skill ของตัวละคร แล้วเปิดในเบราว์เซอร์   node tools/check-package.mjs [เวอร์ชัน three...]   ต้องมี Playwright
 import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,6 +22,8 @@ const doc = fs.readFileSync('site/src/content/docs/start/first-scene.md', 'utf8'
 const [setup, main, html, build, run] = [...doc.matchAll(/^```\w+\n([\s\S]*?)^```$/gm)].map(m => m[1]);
 const install = `npm install ${name} three`;
 assert(setup.includes(install), `first-scene.md must say "${install}"`);
+// skill ที่ agent อ่าน: ต้องติดไปกับแพ็กเกจ และฉากตัวอย่างในนั้นต้องวาดได้จริง
+const SKILL = '.agents/skills/making-3d-characters/SKILL.md', people = fs.readFileSync(SKILL, 'utf8').replaceAll('\r\n', '\n').match(/^```js\n([\s\S]*?)^```$/m)[1];
 
 const oldest = peerDependencies.three.match(/\d[\d.]*/)[0];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -46,18 +48,33 @@ for (const version of process.argv.length > 2 ? process.argv.slice(2) : [oldest,
   fs.writeFileSync(path.join(app, 'light.mjs'), `import { ShaderChunk as C } from 'three'; import '${name}/look/light.js';
     if (C.fog_fragment || !C.lights_fragment_begin.includes('vDirectionalShadowCoord[ 1 ]')) throw Error('look/light.js did not change the shaders of this three version');`);
   sh('node light.mjs', app);
+  // หน้าที่สว่างเสมอและวงแสงบนผมก็แก้เชเดอร์แบบเดียวกัน: ทุกจุดที่แก้ต้องเจอข้อความที่จะแทน   วัสดุสีแบนไม่มีความหยาบ จึงข้ามจุดนั้นได้
+  fs.writeFileSync(path.join(app, 'anime.mjs'), `import { ShaderLib } from 'three'; import { brightFace, HAIR_RING, HAIR_GLOSS } from '${name}/look/bright.js';
+    const strict = (text, skip) => ({ replace(a, b) { const out = text.replace(a, b); if (out === text && a !== skip) throw Error('the shaders of this three version have no ' + a); return strict(out, skip); } });
+    const run = (lib, patch, skip) => patch({ uniforms: {}, vertexShader: strict(lib.vertexShader, skip), fragmentShader: strict(lib.fragmentShader, skip) });
+    run(ShaderLib.physical, brightFace); run(ShaderLib.basic, HAIR_RING.patch); run(ShaderLib.basic, HAIR_GLOSS.patch);`);
+  sh('node anime.mjs', app);
 
-  const page = await browser.newPage({ viewport: { width: 900, height: 560 } }), errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  page.on('console', m => { if (m.type() === 'error' || /Multiple instances/.test(m.text())) errors.push(m.text().slice(0, 400)); });
-  await page.goto('file://' + path.join(app, 'dist/index.html'));
-  await page.waitForSelector('canvas');
-  await page.waitForTimeout(4000);
-  const shot = await page.screenshot({ path: path.join(tmp, `${version}.png`) }), three = await page.evaluate('__THREE__');
-  assert.deepEqual(errors, [], `three r${three}`);
-  assert(shot.length > 60e3, `three r${three}: the picture is almost blank, see ${tmp}/${version}.png`);
-  await page.close();
-  console.log(`three r${three}: installs, all ${files.length} files load, the first scene draws`);
+  assert(fs.existsSync(path.join(app, 'node_modules', name, SKILL)), `the package has no ${SKILL}`);
+  fs.writeFileSync(path.join(src, 'people.js'), people);
+  fs.writeFileSync(path.join(app, 'people.mjs'), `import { bundle, page } from '${name}/bundle'; page(await bundle('src/people.js'), 'src/index.html', 'dist/people.html');`);
+  sh('node people.mjs', app);
+
+  let three;
+  for (const [file, what] of [['index', 'the first scene'], ['people', 'the character in the skill']]) {
+    const page = await browser.newPage({ viewport: { width: 900, height: 560 } }), errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+    page.on('console', m => { if (m.type() === 'error' || /Multiple instances/.test(m.text())) errors.push(m.text().slice(0, 400)); });
+    await page.goto('file://' + path.join(app, 'dist', file + '.html'));
+    await page.waitForSelector('canvas');
+    await page.waitForTimeout(4000);
+    const at = path.join(tmp, `${version}-${file}.png`), shot = await page.screenshot({ path: at });
+    three = await page.evaluate('__THREE__');
+    assert.deepEqual(errors, [], `three r${three}: ${what}`);
+    assert(shot.length > 60e3, `three r${three}: the picture of ${what} is almost blank, see ${at}`);
+    await page.close();
+  }
+  console.log(`three r${three}: installs, all ${files.length} files load, the first scene and the character in the skill draw`);
 }
 await browser.close();
-fs.rmSync(tmp, { recursive: true });
+if (process.env.KEEP) console.log('kept in', tmp); else fs.rmSync(tmp, { recursive: true });

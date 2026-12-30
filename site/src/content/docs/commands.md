@@ -14,14 +14,16 @@ pnpm install
 | Command | What it does |
 |---|---|
 | `pnpm run build` | Builds the 3D library, `dist/index.html`, the test drive, `dist/test-drive.html`, and the car parts page, `dist/car-parts.html`. Each is one file you can open directly |
-| `pnpm run check` | Tests the picture styles, the railway and camp, then the door openings, cabin, driver's view and driving of every car, how cars come apart, then the test course and the characters. Takes 1 to 5 minutes, depending on your computer |
+| `pnpm run check` | Tests the picture styles, the railway and camp, then the door openings, cabin, driver's view and driving of every car, how cars come apart, then the test course and the characters. Takes about 12 minutes on a computer with 4 cores |
 | `pnpm run check:drive` | Tests only the driving, in 30 to 60 seconds: 0–100, braking, cornering and drifting, next to published figures. Then the gears, the steering and driving on after a drift or hard braking |
 | `pnpm run check:course` | Tests only the course, in under a minute: the computer drives two laps in every car without leaving the road or touching a rail. With *Steering help* on, a driver who never lifts off the gas must stay in the lane, and a careless one on the road. With it off, the car must get exactly what the driver presses. Auto Pilot must keep to its lane. Then it drifts every car into a rail to check that it can drive on |
 | `pnpm run check:styles` | Tests only the picture styles: separate settings per kind of part, saving and restoring them |
 | `pnpm run check:rail` | Tests only the train and camp, in about five seconds: sizes, a clear boxcar doorway, rods that never stretch, wheels that stay on the rail through curves, and repeatable fire |
 | `pnpm run check:parts` | Tests only how cars come apart, in under a minute: the pieces of ten different cars must add up to the same car, every piece needs a name, all of them must return to their place, and stickers must lie on the surface. For every model, run `node tools/check-parts.mjs all`, which takes several minutes |
-| `pnpm run check:characters` | Tests only the characters, in about 15 seconds: skin, feet, hands and clothes in every pose and motion clip |
-| `pnpm run check:package` | Packs the library the way npm does, installs it in empty projects with the oldest and the newest supported Three.js, follows the [first scene](/start/first-scene/) page and opens the result in a browser. Takes about 30 seconds and needs [Playwright](https://playwright.dev/) |
+| `pnpm run check:characters` | Tests only the characters, in about five minutes: skin, feet, hands and clothes in every pose and motion clip. To test only some, name them: `node tools/check-characters.mjs praew tawan` |
+| `pnpm run check:anime` | Tests only the [anime parts](/characters/#anime-characters), in about 25 seconds: head shapes, eyeballs that stay in their sockets, lids that close, mouths that open, the nose, hair locks, hats over them, and hair that swings and comes to rest, also in GLB files |
+| `pnpm run check:package` | Packs the library the way npm does, installs it in empty projects with the oldest and the newest supported Three.js, follows the [first scene](/start/first-scene/) page and the example in the agent skill, and opens both in a browser. Takes about a minute and needs [Playwright](https://playwright.dev/) |
+| `pnpm run match <job.json> <folder>` | Measures a character against a [reference picture](/characters/#matching-a-reference-picture) with OpenCV |
 | `pnpm run check:bikes` | Checks both detail levels, tyre contact, assembly and fleet rendering for all 15 bikes. |
 | `pnpm run export:bikes` | Saves the 15 GLBs with named parts, an Explode animation and `specs.json` to `export/motorcycles/`. Pass IDs to export a subset. |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
