@@ -15,9 +15,10 @@ import { toGLB } from './assets/export.js';
 import { MODELS, TYPE_TH, DRV_TH } from './vehicles/models.js';
 import { carMesh } from './vehicles/core.js';
 import { solid } from './vehicles/rig.js';
-import { pack, GLASS, glassMaterial, geometry } from './vehicles/look.js';
+import { pack, glassMaterial, putPaint, geometry } from './vehicles/look.js';
 import { createLive, COLORS, carPaint, LAYERS as CAR } from './vehicles/live.js';
-import { BIKES, bikeBags } from './vehicles/bikes.js';
+import { BIKES } from './vehicles/bikes.js';
+import { assembleBike, explodeBike } from './vehicles/bike-assembly.js';
 import { carGLB, bikeGLB } from './vehicles/glb.js';
 import { PEOPLE, BLANK } from './characters/people.js';
 import { createCharacter, boneView, LAYERS as BODY } from './characters/rig.js';
@@ -30,10 +31,15 @@ images(PHOTOS); const $ = s => document.querySelector(s), LAYERS = { structure: 
 const swatch = s => { const g = new THREE.Group(); g.name = s.id; const m = skin(s.id), a = new THREE.Mesh(new THREE.BoxGeometry(6, .3, 6), m), b = new THREE.Mesh(new THREE.BoxGeometry(6, 3, .3), m), c = new THREE.Mesh(new THREE.SphereGeometry(.9, 48, 32), m); a.position.y = .15; b.position.set(0, 1.8, -2.85); c.position.set(.3, 1.2, .4); for (const x of [a, b, c]) { x.castShadow = x.receiveShadow = true; g.add(x); } return g; };
 const centered = (id, o) => { const p = sample[id], w = p[2][0] / 2, d = p[2][1] / 2; return building(id, p.map(q => [q[0] - w, q[1] - d]), o); };
 // รถ: หน้ารวมใช้รูปทรงเบา เปิดดูทีละคันใช้รถที่ประกอบจากโครงข้างในทั้งคัน
-const paintOf = i => { const [c, met] = COLORS[i % COLORS.length]; return { c, met }; }, m2 = v => v.toFixed(2);
+const m2 = v => v.toFixed(2);
 const mini = (m, q) => { const g = new THREE.Group(), r = carMesh(m.id, 1); g.add(solid(r.solid, q)); if (r.glass?.T.length) { const x = solid(r.glass, q, glassMaterial()); x.castShadow = false; x.renderOrder = 3; g.add(x); } return g; };
 const cars = Object.values(MODELS).map(m => ({ id: m.id, name: m.name, cat: m.brand, q: carPaint(m), sub: `${TYPE_TH[m.type]} ${DRV_TH[m.drv] || ''} ยาว ${m2(m.L)} กว้าง ${m2(m.W)} สูง ${m2(m.H)} ฐานล้อ ${m2(m.WB)} ม. (${m.b === 'e' ? 'ขนาดประมาณ' : 'ขนาดจากข้อมูลที่เผยแพร่'}) รูปทรงปั้นให้ใกล้เคียง ไม่ใช่แบบจากโรงงาน`, mini() { return mini(m, this.q); }, make() { const f = { group: new THREE.Group(), names: null, hide() {}, paint() {} }, c = { m, q: { id: m.id, ...this.q }, g: new THREE.Object3D() }; f.group.userData.live = createLive(f, c); return f.group; } }));
-const bikes = Object.entries(BIKES).map(([id, t], i) => ({ id: 'bike-' + id, bike: id, name: t.name, q: paintOf(i + 3), sub: 'ทรงทั่วไป ขนาดประมาณ ไม่ใช่รุ่นจริง', make() { const { bones, skin } = bikeBags(id, 0), g = new THREE.Group(); for (const [n, b] of [['โครง', bones], ['ผิว', skin]]) { const x = solid(pack(b, { skip: GLASS }), this.q); x.name = n; g.add(x); } return g; } }));
+const bikes = Object.values(BIKES).map(t => ({
+  id:'bike-'+t.id, bike:t.id, name:t.name, q:{...t.paint},
+  sub:[t.edition, t.engine.layout+' '+t.engine.cc+' cc', t.engine.powerKW ? t.engine.powerKW+' kW · '+t.engine.torqueNm+' Nm' : 'ทดสอบที่ล้อหลัง '+t.rearWheelTest.powerHP+' hp',
+    'ฐานล้อ '+t.wheelbaseMm+' มม. เบาะ '+t.seatMm+' มม.', 'หน้า '+t.tyres[0]+' หลัง '+t.tyres[1]].filter(Boolean).join(' · '),
+  make() { return assembleBike(t.id,(bag,name)=>solid(pack(bag),this.q,name==='Screen'?glassMaterial():undefined)); },
+}));
 // ตัวละคร: โครงกระดูกเดียวกันทุกตัว ปั้นใน worker หน้าจอจึงไม่ค้าง  คนหนึ่งสำหรับรูปย่อ อีกคนสำหรับตัวที่เปิดอยู่
 useWorker(personWorker); const makers = {}, maker = k => makers[k] ||= new Maker(), person = (who, k, lod) => { const c = createCharacter(who, { lod, make: maker(k).make }); c.root.userData.person = c; return c.root; };
 const CLIPS = [stroll, pointing, sneak, dance, leap, pickup].map(openClip), people = Object.entries(PEOPLE).map(([id, s]) => ({ id: 'person-' + id, person: id, name: s.name, sub: s.role || 'เปลี่ยนได้ทุกชิ้น', mini: () => person(id, 'mini', 1), make: () => person(id, 'live', 0) }));
@@ -56,9 +62,9 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(1, 64), skin('concrete', {
 const man = new THREE.Mesh(new THREE.CapsuleGeometry(.2, 1.3, 6, 12), new THREE.MeshStandardMaterial({ color: 0xcf3f29, roughness: .8 })); man.castShadow = true; man.position.y = .85; man.name = 'คนสูง 1.7 ม. สำหรับเทียบขนาด'; scene.add(man);
 let cur = null; const box = new THREE.Box3(), c = new THREE.Vector3(), z = new THREE.Vector3();
 let R = 1; const haze = () => { const d = camera.position.distanceTo(c); scene.fog.near = d + R * 1.5; scene.fog.far = d + R * 7; };
-function put(it, small) { if (cur) { scene.remove(cur); if (cur.userData.live) cur.userData.live.dispose(); else if (cur.userData.person) cur.userData.person.dispose(); else if (cur.userData.own) cur.traverse(o => o.isMesh && o.geometry.dispose()); } cur = small && it.mini ? it.mini() : it.show(); cur.userData.own = !!it.q; scene.add(cur); const who = cur.userData.person; if (who) { const h = who.frame.H.top + .03; box.set(z.set(-h * .3, 0, -h * .16), c.set(h * .3, h, h * .16)); } else box.setFromObject(cur); box.getCenter(c); box.getSize(z); const r = Math.max(.6, z.length() / 2); floor.scale.setScalar(r * 9); floor.position.y = -.005; R = r; man.visible = r > 1.2 && !it.surface; man.position.x = box.max.x + r * .16; man.position.z = box.max.z - r * .1; if (it.q) man.position.set(box.max.x + .55, .85, box.min.z + .5);
+function put(it, small) { if (cur) { scene.remove(cur); if (cur.userData.live) cur.userData.live.dispose(); else if (cur.userData.person) cur.userData.person.dispose(); else if (cur.userData.own) cur.traverse(o => { if(o.isMesh){ o.geometry.dispose(); if(o.isInstancedMesh)o.dispose(); } }); } cur = small && it.mini ? it.mini() : it.show(); cur.userData.own = !!it.q; scene.add(cur); const who = cur.userData.person; if (who) { const h = who.frame.H.top + .03; box.set(z.set(-h * .3, 0, -h * .16), c.set(h * .3, h, h * .16)); } else box.setFromObject(cur); box.getCenter(c); box.getSize(z); const r = Math.max(.6, z.length() / 2); floor.scale.setScalar(r * 9); floor.position.y = -.005; R = r; man.visible = r > 1.2 && !it.surface && !it.bike; man.position.x = box.max.x + r * .16; man.position.z = box.max.z - r * .1; if (it.q) man.position.set(box.max.x + .55, .85, box.min.z + .5);
   for (const [l, h] of [[sun.far, r * 2.4], [sun.near, r * 1.25]]) { Object.assign(l.shadow.camera, { left: -h, right: h, top: h, bottom: -h, near: 1, far: 1200 }); l.shadow.camera.updateProjectionMatrix(); l.shadow.normalBias = r * .003; l.target.position.copy(c); l.position.copy(dir).multiplyScalar(500).add(c); l.target.updateMatrixWorld(); l.updateMatrixWorld(); l.shadow.needsUpdate = true; }
-  const view = (who ? new THREE.Vector3(.3, .1, 1) : new THREE.Vector3(.62, it.top || (it.surface ? .55 : .34), 1)).normalize(), k = Math.tan(camera.fov / 2 * Math.PI / 180), wide = Math.hypot(z.x, z.z), d = Math.max((z.y + wide * .28) / 2 / k, wide * .5 / k / camera.aspect) * (open ? 1.32 : 1.12) + wide * .3; camera.position.copy(c).addScaledVector(view, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); camera.lookAt(c); return r; }
+  const view = (it.bike ? new THREE.Vector3(-1,.26,.76) : who ? new THREE.Vector3(.3, .1, 1) : new THREE.Vector3(.62, it.top || (it.surface ? .55 : .34), 1)).normalize(), k = Math.tan(camera.fov / 2 * Math.PI / 180), wide = Math.hypot(z.x, z.z), d = Math.max((z.y + wide * .28) / 2 / k, wide * .5 / k / camera.aspect) * (open ? 1.32 : 1.12) + wide * .3; camera.position.copy(c).addScaledVector(view, d); camera.near = d / 100; camera.far = d * 30; camera.updateProjectionMatrix(); camera.lookAt(c); return r; }
 // ภาพย่อ: วาดทีละชิ้นเมื่อเลื่อนมาถึง
 const jobs = []; let busy = false, open = false; async function pump() { if (busy) return; busy = true; await ready(); while (jobs.length && !open) { const { it, img } = jobs.shift(); if (!it.thumb) { renderer.setPixelRatio(1); renderer.setSize(420, 350, false); camera.aspect = 1.2; put(it, true); await ready(); const who = cur.userData.person; if (who) { await who.ready; who.step(0); } if (open) { jobs.unshift({ it, img }); break; } man.visible = false; (haze(), renderer.render(scene, camera)); it.thumb = canvas.toDataURL('image/jpeg', .85); } img.src = it.thumb; await new Promise(r => setTimeout(r)); } busy = false; }
 const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { io.unobserve(e.target); jobs.push({ it: e.target.item, img: e.target }); } pump(); }, { rootMargin: '300px' });
@@ -82,7 +88,45 @@ function show(it) { open = true; const who = !!(it.person || it.part); $('#view'
   const T = $('#tools'); T.replaceChildren(); const btn = (t, f, on) => { const b = document.createElement('button'); b.textContent = t; if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = () => f(b); T.append(b); return b; }; const ls = cur.userData.person ? [] : cur.children.filter(x => LAYERS[x.name] && x.children.length + (x.isMesh ? 1 : 0)); if (ls.length > 1) { for (const x of ls) btn(LAYERS[x.name], b => { x.visible = !x.visible; b.setAttribute('aria-pressed', x.visible); sun.far.shadow.needsUpdate = sun.near.shadow.needsUpdate = true; }, true); const s = document.createElement('div'); s.className = 'sep'; T.append(s); }
   const V = cur.userData.live, seg = () => { const s = document.createElement('div'); s.className = 'sep'; T.append(s); }, redo = () => sun.far.shadow.needsUpdate = sun.near.shadow.needsUpdate = true, chip = (k, f, i) => { const b = btn('', f); b.style.cssText = `width:44px;padding:0;background:#${k.toString(16).padStart(6, '0')};background-clip:content-box;border:8px solid transparent;border-radius:14px`; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); };
   if (V) { btn('เปิดประตู', b => b.setAttribute('aria-pressed', V.toggle('doors')), false); btn('ยกผิวขึ้น', b => b.setAttribute('aria-pressed', V.toggle('lift')), false); btn('ลองช่วงล่าง', () => V.test()); if (!window.claude?.use) btn('ลองขับ', () => { location.href = 'test-drive.html#' + it.id; }); seg(); for (const [l, n] of Object.entries(CAR)) btn(n, b => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); V.layer(l, v); redo(); }, true); seg(); COLORS.forEach(([k], i) => chip(k, () => { V.paint(i); [it.q.c, it.q.met] = COLORS[i]; it.thumb = null; }, i)); }
-  if (it.bike) { for (const x of cur.children) btn(x.name, b => { x.visible = !x.visible; b.setAttribute('aria-pressed', x.visible); redo(); }, true); seg(); COLORS.forEach(([k, met], i) => chip(k, () => { it.q = { c: k, met }; it.thumb = null; const on = cur.children.map(x => x.visible); put(it); cur.children.forEach((x, j) => { x.visible = on[j]; }); }, i)); }
+  if (it.bike) {
+    const m=BIKES[it.bike], select=document.createElement('select');
+    select.setAttribute('aria-label','เลือกชิ้นส่วน');
+    const layerButtons=Array.from(T.querySelectorAll('button'));
+    select.add(new Option('ทุกชิ้น',''));
+    for(const layer of cur.children) for(const x of layer.children)select.add(new Option(x.name,x.name));
+    let separated=false;
+    function isolate(){
+      ls.forEach((layer,i)=>{
+        if(select.value && layer.getObjectByName(select.value)){
+          layer.visible=true; layerButtons[i].setAttribute('aria-pressed',true);
+        }
+        layerButtons[i].disabled=!!select.value;
+      });
+      cur.traverse(x=>{if(x.isMesh)x.visible=!select.value||x.name===select.value;});
+      redo();
+    }
+    btn('แยกชิ้น', b=>{
+      separated=!separated;
+      explodeBike(cur,separated?1:0);
+      camera.position.sub(orbit.target).multiplyScalar(separated?1.61:1/1.61).add(orbit.target);
+      b.textContent=separated?'ประกอบกลับ':'แยกชิ้น';
+      b.setAttribute('aria-pressed',separated); redo();
+    },false);
+    T.append(select); select.onchange=isolate;
+    const paint=q=>{
+      Object.assign(it.q,q); it.thumb=null;
+      cur.traverse(x=>{if(x.isMesh) {
+        const {iA,iB}=x.geometry.attributes;
+        putPaint(iA.array,iB.array,0,it.q); iA.needsUpdate=iB.needsUpdate=true;
+      }});
+    };
+    btn('สีประจำรุ่น',()=>paint(m.paint)); seg();
+    COLORS.forEach(([c,met],i)=>chip(c,()=>paint({c,met}),i));
+    for(const [title,href] of [['สเปก',m.source],['ภาพอ้างอิง',m.reference],...(m.views?[['ภาพหลายมุม',m.views]]:[]),...(m.rearWheelTest?[['ผลไดโน',m.rearWheelTest.source]]:[])]){
+      const a=document.createElement('a'); a.textContent=' · '+title+' ↗'; a.href=href;
+      a.target='_blank'; a.rel='noopener'; a.style.color='inherit'; $('#info i').append(a);
+    }
+  }
   const P = cur.userData.person; if (P) { const wait = $('#wait'), edited = () => { draft = P.spec; }; wait.hidden = false; P.onbusy = v => { wait.hidden = !v; if (!v) redo(); }; P.onerror = () => { $('#info i').textContent = 'ปั้นตัวละครไม่สำเร็จ ลองเลือกใหม่อีกครั้ง'; }; if (it.part) $('#info b').textContent = BLANK.name; hands?.dispose(); hands = grips($('#hold'), camera, P, { after: () => st.sync(), hint: t => { $('#info i').textContent = t; } }); let grab = true, zone = null; const grabs = () => hands.show(grab ? zone : null); $('#info i').textContent = it.part ? mine.sub : it.sub; let sole = null, last = null;
     const only = btn('ดูเฉพาะชิ้นนี้', () => { sole = sole ? null : last; P.solo(sole && [sole]); only.setAttribute('aria-pressed', !!sole); redo(); }, false); only.hidden = true; const hold = btn('จับที่ตัวละคร', b => { grab = !grab; b.setAttribute('aria-pressed', grab); grabs(); }, true); hold.hidden = true;
     const st = studio($('#maker'), P, { clips: CLIPS, start: it.person === 'mine' || it.part ? BLANK : null, focus: z => focus(P, z), changed: edited, note: t => { $('#info i').textContent = t; }, tabbed: (m, k, head) => { zone = m === 'act' ? head ? 'face' : 'body' : null; grabs(); hold.hidden = m !== 'act'; }, picked: k => { const slot = { hairC: 'hair' }[k] || k; last = P.spec[slot] && !['skin', 'shape', 'face', 'nose', 'eyes', 'eyeC', 'brows', 'mouth', 'lines', 'mood', 'manga', 'pose'].includes(slot) ? slot : null; only.hidden = !last; if (sole) { sole = last; P.solo(sole && [sole]); only.setAttribute('aria-pressed', !!sole); } redo(); } });
@@ -91,4 +135,4 @@ function show(it) { open = true; const who = !!(it.person || it.part); $('#view'
   if (it.tint) it.tint.forEach((k, i) => { const b = btn('', () => { cur.children[0].material.color.set(k); }); b.style.cssText = `width:44px;padding:0;background:#${k.toString(16).padStart(6, '0')};background-clip:content-box;border:8px solid transparent;border-radius:14px`; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); });
   const d = btn('บันทึก GLB', async b => { b.textContent = 'กำลังเตรียมไฟล์…'; try { const glb = new Uint8Array(await (V ? carGLB(V.rig, it.q) : P ? maker('live').glb(P.spec, { id: it.person || 'character', clips: CLIPS }) : it.bike ? bikeGLB(it.bike, it.q) : toGLB(cur))); const name = it.part ? mine.id : it.id; await dls.save(window.claude?.use ? { filename: name + '.zip', data: new Blob([zipSync({ [name + '.glb']: glb }, { level: 0 })]) } : { filename: name + '.glb', data: new Blob([glb], { type: 'model/gltf-binary' }) }); b.textContent = 'บันทึก GLB'; } catch (e) { b.textContent = e?.code === 'declined' ? 'บันทึก GLB' : 'บันทึกไม่สำเร็จ ลองอีกครั้ง'; } }); d.id = 'dl'; d.hidden = !dls; cancelAnimationFrame(raf); let last = performance.now(); const loop = () => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1e3); last = now; if (V) { V.step(dt); redo(); } if (P) { P.step(dt); glide(1 - Math.exp(-dt * 7)); redo(); } orbit.update(); (haze(), renderer.render(scene, camera)); if (P) hands.sync(); raf = requestAnimationFrame(loop); }; loop(); }
 $('#x').onclick = () => { open = false; cancelAnimationFrame(raf); $('#view').hidden = true; document.body.style.overflow = ''; const go = $('.start em'); if (go && draft) go.textContent = 'ทำต่อ'; pump(); }; addEventListener('keydown', e => e.key === 'Escape' && open && $('#x').click());
-list(0); window.__assets = { CATS, show, list, toGLB: async id => { const it = CATS.flatMap(c => c.items).find(x => x.id === id), b = new Uint8Array(await (it.person ? characterGLB(PEOPLE[it.person] || BLANK, { id: it.person, clips: CLIPS }) : toGLB(it.show()))); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); } };
+list(location.hash==='#motorcycles'?1:0); window.__assets = { CATS, show, list, toGLB: async id => { const it = CATS.flatMap(c => c.items).find(x => x.id === id), b = new Uint8Array(await (it.bike ? bikeGLB(it.bike,it.q) : it.person ? characterGLB(PEOPLE[it.person] || BLANK, { id: it.person, clips: CLIPS }) : toGLB(it.show()))); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); } };

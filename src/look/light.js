@@ -6,6 +6,7 @@ import { un85 } from './b85.js';
 const C = THREE.ShaderChunk; // แดดดวงเดียวแต่มีเงาสองระยะ: ดวงที่สองใช้เฉพาะแผนที่เงา
 if (!C.lights_fragment_begin.includes('sunShadow')) {
   C.tonemapping_fragment = C.fog_fragment + '\n' + C.tonemapping_fragment; C.fog_fragment = ''; // หมอกต้องผสมก่อนปรับโทน สีจึงต่อกับขอบฟ้าพอดี
+  C.opaque_fragment = 'outgoingLight = min( max( vec3( 0. ), outgoingLight ), vec3( 300. ) ); if ( any( isnan( outgoingLight ) ) ) outgoingLight = vec3( 0. );\n' + C.opaque_fragment; // จุดสว่างเกินช่วงตัวเลขลามเป็นรอยดำตอนย่อภาพ (แสงฟุ้ง ภาพสะท้อน)
   C.lights_fragment_begin = C.lights_fragment_begin.replace(/#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_DIR_LIGHTS; i \+\+ \)[\s\S]*?#pragma unroll_loop_end/, `directionalLight = directionalLights[ 0 ]; getDirectionalLightInfo( directionalLight, directLight );
 	#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1
 	if ( receiveShadow ) { vec3 sunShadow = vDirectionalShadowCoord[ 1 ].xyz; float d = max( abs( sunShadow.x - .5 ), abs( sunShadow.y - .5 ) ), k = smoothstep( .40, .49, d ), a = 1., b = 1.;

@@ -31,6 +31,10 @@ scene.add(woods);
 woods.update(x, z, yaw); // yaw is the direction of view; null means all around
 ```
 
+`woods.list` holds the same list you gave, for tools that need to know where every tree stands, such as an exporter to another engine.
+
+For a forest you can't see through, plant `oak`, `beech`, `hornbeam`, `spruce`, `spruce-young` and `thicket` about 4 metres apart. Their crowns are solid inside and reach almost to the ground, and beyond 300 metres `grove` draws them with a third, even lighter shape. Give trees behind the first two rows `back: true`, and they always use the lighter shape. The lightest shape casts no shadow, and the sharp shadows around the car only use trees closer than 100 metres.
+
 ## Buildings
 
 Give a building its outline in metres. Any shape works.
@@ -118,6 +122,19 @@ scene.add(meadow({
 - Without `color`, `meadow` picks colours at random. Use `color: 0` for a lawn, or the tiles show as a patchwork.
 - Grass sways in the same wind as flags and trees.
 - 1,500 tall clumps plus 1,500 lawn tiles is several million triangles. That suits close shots. For wide views, lower `n` or cover only what the camera sees.
+
+For a wide lawn or kilometres of roadside, use a grass carpet instead. Blades are dense near the camera and thin out until only the ground surface is left:
+
+```js
+import { carpet } from '3d-engine/assets/turf.js';
+
+const turf = carpet(lawn.geometry, {
+  density: 9,                                     // tufts per square metre
+  size: (x, z, y) => onPath(x, z) ? 0 : 1,        // 0 none, 1 mown, 3 long
+});
+scene.add(turf.root);
+turf.update(camera.position.x, camera.position.z); // when the camera moves
+```
 
 ![A meadow with rocks and fallen leaves](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-nature.webp)
 

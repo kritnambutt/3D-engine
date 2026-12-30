@@ -87,9 +87,13 @@ export async function createDriveGraph(ctx, output) {
   return { setCar, update };
 }
 
-export function createDriveAudio() {
-  let ctx, graph, master, profile, pending, enabled = true, active = false, failed = false;
-  const gate = () => { if (master) smooth(master.gain, enabled && active ? .82 : 0, ctx.currentTime, .035); };
+// Shared player: opens the sound card on a user gesture, fades in and out, and
+// runs `build(ctx, output)` once. `set(fn)` calls fn(graph) now or when ready.
+export function createPlayer(build, { level = .82, output } = {}) {
+  let ctx, graph, master, setup, pending, enabled = true, active = false, failed = false, part = 1;
+  const gate = () => { if (master) smooth(master.gain, enabled && active ? level * part : 0, ctx.currentTime, .035); };
+  // Step back while someone speaks: 0 = as loud as usual, 1 = silent.
+  function duck(k) { part = 1 - Math.max(0, Math.min(1, k)); gate(); }
   function enable(v) { enabled = v; gate(); }
   function pause() { active = false; gate(); }
   async function wake() {
@@ -101,11 +105,11 @@ export function createDriveAudio() {
         const Audio = globalThis.AudioContext || globalThis.webkitAudioContext;
         if (!Audio) { failed = true; return false; }
         ctx = new Audio();
-        master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
-        pending = createDriveGraph(ctx, master).then(g => {
+        master = ctx.createGain(); master.gain.value = 0; master.connect(output ? output(ctx) : ctx.destination);
+        pending = Promise.resolve(build(ctx, master)).then(g => {
           if (failed) return;
           graph = g;
-          if (profile) graph.setCar(profile);
+          setup?.(graph);
         });
       }
       // Invoke resume in the gesture's synchronous call path (Safari/iOS).
@@ -116,14 +120,21 @@ export function createDriveAudio() {
       return false;
     }
   }
+  function set(fn) { setup = fn; if (graph) fn(graph); }
+  function dispose() { failed = true; pause(); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); graph = null; }
+  return { wake, pause, enable, duck, set, dispose, get live() { return graph && !failed && ctx.state === 'running' ? graph : null; }, get ready() { return !!graph && !failed; }, get running() { return ctx?.state === 'running' && active && enabled && !failed; } };
+}
+
+export function createDriveAudio() {
+  const player = createPlayer(createDriveGraph);
+  let profile;
   function setCar(model, pf) {
     profile = audioProfile(model, pf);
-    graph?.setCar(profile);
+    player.set(g => g.setCar(profile));
   }
   function update(state, throttle, inside, distance) {
-    if (!profile || !graph || failed || ctx.state !== 'running') return;
-    graph.update(driveMix(profile, state, throttle, inside, distance));
+    if (profile) player.live?.update(driveMix(profile, state, throttle, inside, distance));
   }
-  function dispose() { failed = true; pause(); if (ctx && ctx.state !== 'closed') ctx.close().catch(() => {}); graph = null; }
-  return { wake, pause, enable, setCar, update, dispose, get ready() { return !!graph && !failed; }, get running() { return ctx?.state === 'running' && active && enabled && !failed; } };
+  const { wake, pause, enable, duck, dispose } = player;
+  return { wake, pause, enable, duck, setCar, update, dispose, get ready() { return player.ready; }, get running() { return player.running; } };
 }

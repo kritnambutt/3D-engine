@@ -15,7 +15,8 @@
 ## ไฟล์
 | ไฟล์ | มีอะไร | หยิบใช้ |
 |---|---|---|
-| `src/assets/trees.js` | ต้นไม้ 20 แบบ (`TREES`) | `tree('mango')`, ปลูกหลายต้น `forest([{id, x, y, z, s, a}])`, ผู้ชมเคลื่อนที่เร็ว `grove([...])` แล้วเรียก `update(x, z, ทิศที่มอง)` ต้นไกลใช้แบบเบาเอง |
+| `src/assets/trees.js` | ต้นไม้ 32 แบบ (`TREES`) รวมไม้ป่าทึบ 6 แบบ และเบิร์ชหน้าหนาวไม่มีใบ (`birch-bare`) | `tree('mango')`, ปลูกหลายต้น `forest([{id, x, y, z, s, a}])`, ผู้ชมเคลื่อนที่เร็ว `grove([...])` แล้วเรียก `update(x, z, ทิศที่มอง)` ต้นไกลใช้แบบเบาเอง ต้นเบาไม่ทอดเงา และเงาคมรอบรถใช้เฉพาะต้นที่ใกล้กว่า 100 เมตร  รายการต้นไม้ที่ส่งเข้ามาอ่านกลับได้ที่ `.list` |
+| `src/assets/turf.js` | พรมหญ้าใบจริง | `carpet(geometry, { density: 9 })` ปักหญ้าลงบนเมชที่มีอยู่ เรียก `update(x, z)` เมื่อกล้องขยับ |
 | `src/assets/buildings.js` | ตึก 8 แบบ (`STYLES`) | `building('shophouse', [[0,0],[16,0],[16,12],[0,12]], {floors: 4, seed: 3})` ผังเป็นเมตร รูปร่างใดก็ได้, หลายหลัง `town([...])` |
 | `src/assets/props.js` | รถ ไฟ ป้าย ของริมทาง โครงสร้าง ของในอาคาร (`PROPS`) | `prop('bench')`, หลายชิ้น `scatter([{id, x, y, z, a, s, c}])` วางบนเนินใส่ `up: [x, y, z]` ทิศตั้งฉากกับพื้น ชิ้นนั้นจะเอียงตาม |
 | `src/assets/home.js` | ของในห้องยุค 1920–50 เก้าชิ้น (`HOME`) | `home('bed-iron', {color: 1})`, เปิดโคมไฟ `home('lamp-table', {on: 1})` |
@@ -25,9 +26,11 @@
 | `src/assets/skins.js` | ผิววัสดุ (`SKINS`) | `skin('plaza', {color: 0x888888})` ลายปูเป็นเมตร ไม่ต้องทำ UV |
 | `src/assets/booth.js`, `src/assets/ledwall.js` | บูธงานแสดง: พื้น เวที จอ โครงไฟ และภาพบนจอ | `showroom(b, {n, r, look, cars}, z)` |
 | `src/assets/wind.js` | ลม: ธง ป้ายผ้า ใบไม้ | ใส่ `Clay.cloth()` ตอนปั้น หรือ `cloth(s)`/`sway(s)` ในวัสดุ |
-| `src/vehicles/` | รถ 203 รุ่น มอเตอร์ไซค์ 6 ทรง | ดู `docs/vehicles.md` |
+| `src/vehicles/` | รถ 203 รุ่น มอเตอร์ไซค์ 15 รุ่น | ดู `docs/vehicles.md` |
 | `src/characters/` | ตัวละครมีโครงกระดูก เปลี่ยนชุด หน้าตา และอารมณ์ได้ | ดู `docs/characters.md` |
 | `src/track/` | สนามลองขับ: แนวถนน ฉากข้างทาง คนขับคอมพิวเตอร์ | ดู `docs/vehicles.md` หัวข้อ "สนามลองขับ" |
+| `src/track/street.js` `tunnel.js` `mountain.js` | เมืองจริง อุโมงค์ และถนนภูเขา พร้อมฝนกลางคืน | ดู `docs/scenes.md` |
+| `src/track/dirt.js` `dirtroad.js` `rally.js` `wander.js` | ทางดินที่ยุบเป็นร่องล้อ ป่าแรลลี่ และถนนที่คิดเส้นเอง | ดู `docs/scenes.md` |
 | `src/assets/shape.js` | เครื่องมือปั้นที่ไฟล์ในบ้าน วิทยุ ตุ๊กตา และธรรมชาติใช้ร่วมกัน | `Bag` เก็บชิ้นตามชั้น แล้ว `assemble(...)` |
 | `src/struct.js`, `src/kit.js` | ก่ออาคารหลายชั้นพร้อมพื้นที่เดิน | `place(...)`, `kit({...})` |
 | `src/look/` | แดด เงา ท้องฟ้า ลายผิว ไฟงานแสดง เงาสะท้อนบนพื้น | `real(...)`, `images(PHOTOS)` |
@@ -59,6 +62,13 @@ scene.add(meadow({ x: [-9, 9], z: [-14, 2], n: 900, mix: { 'grass-tall': 5, 'gra
 - `y(x, z)` คืนความสูงพื้น `skip(x, z)` คืน `true` ตรงที่ไม่ให้มีหญ้า ไม่ใส่ `color` จะสุ่มสีให้ สนามหญ้าควรใส่ `color: 0` ไม่อย่างนั้นสีจะเป็นตาราง
 - หญ้าโอนตามลมกลางเดียวกับธงและต้นไม้
 - หญ้าสูง 1,500 กอกับสนามหญ้า 1,500 แผ่นเป็นหลายล้านสามเหลี่ยม ใช้กับฉากใกล้ ฉากกว้างให้ลด `n` หรือปูเฉพาะส่วนที่กล้องเห็น
+
+ฉากกว้างหรือสนามยาวเป็นกิโลเมตรใช้พรมหญ้าแทน ใบหญ้าขึ้นแน่นใกล้กล้องแล้วบางลงจนเหลือแค่ผิวพื้น
+```js
+import { carpet } from '3d-engine/assets/turf.js';
+const turf = carpet(lawn.geometry, { density: 9, size: (x, z, y) => onPath(x, z) ? 0 : 1 }); // 1 = ตัดสั้น 3 = หญ้ายาว
+scene.add(turf.root); turf.update(camera.position.x, camera.position.z);                       // เมื่อกล้องขยับ
+```
 
 ![ทุ่งหญ้า หิน และใบไม้ร่วง](https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/assets-nature.webp)
 

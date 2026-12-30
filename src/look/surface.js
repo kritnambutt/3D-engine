@@ -20,6 +20,7 @@ const RECIPES = {
   grass() { const h = new Float32Array(N * N), a = new Float32Array(N * N), r = new Float32Array(N * N).fill(.5), L = fbm(5, 5, 53), R = rng(59); for (let k = 0; k < 42000; k++) { let x = R() * N, y = R() * N; const an = R() * 6.283, l = 5 + R() * 11, v = .28 + R() * .5, dx = Math.cos(an), dy = Math.sin(an); for (let t = 0; t < l; t++) { const i = ((y | 0) & MASK) * N + ((x | 0) & MASK), z = t / l; h[i] = z * .8 + v * .2; a[i] = .2 + v * .42 * (.45 + z * .75); x += dx; y += dy; } } for (let i = 0; i < a.length; i++) { if (!a[i]) a[i] = .16; a[i] += (L[i] - .5) * .34; } return { h, a, r, bump: 1.6 }; },
   plaster() { const L = fbm(3, 6, 61), F = fbm(90, 3, 67, .7), h = new Float32Array(N * N), a = new Float32Array(N * N), r = new Float32Array(N * N); for (let i = 0; i < h.length; i++) { h[i] = F[i] * .7 + L[i] * .3; a[i] = .5 + (L[i] - .5) * .24 + (F[i] - .5) * .06; r[i] = .5 + (L[i] - .5) * .4; } return { h, a, r, bump: 1.3 }; },
   sheet() { const L = fbm(3, 6, 71), F = fbm(20, 4, 73), h = new Float32Array(N * N), a = new Float32Array(N * N), r = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, p = (x % 64) / 64, rib = p < .16 ? Math.sin(p / .16 * Math.PI) : 0; h[i] = rib * 2.2 + F[i] * .1; a[i] = .5 + (L[i] - .5) * .34 + (F[i] - .5) * .1 - (p > .16 && p < .21 ? .13 : 0); r[i] = .5 + (L[i] - .5) * .7; } return { h, a, r, bump: 3 }; },
+  snow() { const L = fbm(4, 6, 131), F = fbm(40, 4, 137, .6), h = new Float32Array(N * N), a = new Float32Array(N * N), r = new Float32Array(N * N); for (let i = 0; i < h.length; i++) { h[i] = L[i] * 1.5 + F[i] * .32; a[i] = .5 + (L[i] - .5) * .2 + (F[i] - .5) * .14; r[i] = .5 + (F[i] - .5) * .6; } return { h, a, r, bump: 3 }; },
   bark() { const L = fbm(6, 5, 111), h = new Float32Array(N * N), a = new Float32Array(N * N), r = new Float32Array(N * N).fill(.6), V = fbm(24, 4, 113); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, q = V[((y >> 3) & MASK) * N + x] * .7 + L[i] * .3; h[i] = Math.abs(q - .5) * 3; a[i] = .22 + Math.abs(q - .5) * 1.8 + (L[i] - .5) * .3; } return { h, a, r, bump: 3 }; },
   palmbark() { const L = fbm(6, 5, 121), h = new Float32Array(N * N), a = new Float32Array(N * N), r = new Float32Array(N * N).fill(.6); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, q = ((y + L[i] * 26) % 64) / 64; h[i] = q; a[i] = .34 + q * .26 + (L[i] - .5) * .4 - (q < .08 ? .16 : 0); } return { h, a, r, bump: 3 }; },
 };
@@ -37,7 +38,7 @@ export const cloudNoise = () => cache._n || (cache._n = (() => { const L = [fbm(
 
 // ---------- แสงที่คำนวณไว้ล่วงหน้า (ดู tools/bake.mjs) ----------
 const v3 = (...a) => new THREE.Vector3(...a);
-export const LIGHT = { uVolA: { value: null }, uVolB: { value: null }, uVolMin: { value: v3(0, 0, 0) }, uVolSize: { value: v3(1, 1, 1) }, uVolOn: { value: 0 }, uSkyUp: { value: new THREE.Color(.78, .94, 1.2) }, uSkySide: { value: new THREE.Color(.95, 1.05, 1.15) }, uBounce: { value: 1 }, uLamp: { value: new THREE.Color(1, .93, .82) }, uGround: { value: new THREE.Color(.42, .38, .32) }, uNoise: { value: null }, uTime: { value: 0 }, uShow: { value: null }, uShowM: { value: new THREE.Matrix4() }, uShowK: { value: new THREE.Vector4(0, 1, 1, 0) } };
+export const LIGHT = { uVolA: { value: null }, uVolB: { value: null }, uVolMin: { value: v3(0, 0, 0) }, uVolSize: { value: v3(1, 1, 1) }, uVolOn: { value: 0 }, uSkyUp: { value: new THREE.Color(.78, .94, 1.2) }, uSkySide: { value: new THREE.Color(.95, 1.05, 1.15) }, uBounce: { value: 1 }, uLamp: { value: new THREE.Color(1, .93, .82) }, uGround: { value: new THREE.Color(.42, .38, .32) }, uNoise: { value: null }, uTime: { value: 0 }, uShow: { value: null }, uShowM: { value: new THREE.Matrix4() }, uShowK: { value: new THREE.Vector4(0, 1, 1, 0) }, uCityFar: { value: new THREE.Color(0, 0, 0) }, uShowY: { value: 0 }, uCabin: { value: new THREE.Vector4(0, 0, 0, 2) } /* แสงฟ้าที่สะท้อนไปมาในห้องโดยสาร เปิดเฉพาะตอนกล้องอยู่ในรถ: rgb = เพิ่มเท่าไร w = รัศมีรอบกล้อง (เมตร) */, uBeam: { value: v3(0, 1, 1) } /* ไฟหน้ารถ (headlamp.js): [ผิวขรุขระรับแสงเฉียดได้เพิ่มแค่ไหน, ตัวถังรถรับแค่ไหน, ป้ายกับคนรับแค่ไหน] */, uSnow: { value: 0 } /* หิมะเกาะบนของแค่ไหน 0..1 (ดู snow.js) */, uMark: { value: 0 } /* 1 = กำลังวาดภาพการ์ตูน (comic.js) ช่องความทึบเก็บชนิดของผิวแทน */ };
 
 const VERT = ['#include <common>\nvarying vec3 vWP; varying vec3 vWN;', `#include <project_vertex>
 { vec4 wp_ = vec4( transformed, 1.0 ); vec3 wn_ = objectNormal;
@@ -47,7 +48,7 @@ wp_ = instanceMatrix * wp_; wn_ = mat3( instanceMatrix ) * wn_;
 vWP = ( modelMatrix * wp_ ).xyz; vWN = mat3( modelMatrix ) * wn_; }`];
 const PARS = `#include <common>
 varying vec3 vWP; varying vec3 vWN;
-uniform highp sampler3D uVolA, uVolB; uniform vec3 uVolMin, uVolSize, uSkyUp, uSkySide, uLamp, uGround; uniform float uVolOn, uBounce; uniform sampler2D uShow; uniform mat4 uShowM; uniform vec4 uShowK;
+uniform highp sampler3D uVolA, uVolB; uniform vec3 uVolMin, uVolSize, uSkyUp, uSkySide, uLamp, uGround; uniform float uVolOn, uBounce; uniform sampler2D uShow; uniform mat4 uShowM; uniform vec4 uShowK; uniform vec3 uCityFar, uBeam; uniform vec4 uCabin; uniform float uShowY;
 #ifdef SURF
 uniform sampler2D uSurf, uNR, uNoise; uniform vec4 uS, uD; uniform vec4 uJ; uniform vec3 uJC; uniform float uRough;
 #endif
@@ -61,7 +62,11 @@ void ambient( vec3 p, vec3 n, vec3 rdir, out vec3 E, out float spec ) {
   float show = 0.; vec3 se = vec3( 0. ); if ( uShowK.x > 0. ) { vec3 h = ( uShowM * vec4( p, 1. ) ).xyz; vec2 ed = min( h.xy, 1. - h.xy ); if ( min( ed.x, ed.y ) > 0. && h.z > -.4 && h.z < 26. ) {
     show = uShowK.x; vec4 L = texture2D( uShow, h.xy + ( mat3( uShowM ) * vec3( n.x, 0., n.z ) ).xy * 1.1 ); float ao = mix( L.a, 1., smoothstep( .1, .75, h.z ) ), up = n.y;
     se = L.rgb * L.rgb * uShowK.z * ( up > 0. ? .42 + .58 * up : .42 + .26 * up ) * ( 1. - .86 * smoothstep( 4.5, 11., h.z ) ) * ao; lamp *= mix( 1., uShowK.y * ao, show ); vn *= mix( 1., .5, show ); b *= mix( 1., .4, show ); } }
-  E = mix( uSkySide, uSkyUp, .5 + .5 * n.y ) * vn + b * 2. * ( vm + .12 ) / ( vn + vm + .24 ) + uLamp * lamp * ( .84 + .16 * n.y ) + vec3( .09, .095, .10 ) * uBounce * mix( 1., .5, show ) + se * show;
+  // ไฟเมืองกลางคืน (ดู look/nightmap.js): แผนที่แสงแบบเส้นตรง ช่องที่สี่ = ความสูงพื้น  จางลงเมื่อสูงจากพื้น
+  vec3 city = vec3( 0. ); if ( uShowK.w > 0. ) { vec2 h = ( uShowM * vec4( p + vec3( n.x, 0., n.z ) * 1.6, 1. ) ).xy, ed = min( h, 1. - h ); float inn = smoothstep( 0., .05, min( ed.x, ed.y ) ); vec4 L = texture2D( uShow, h ); float up = max( p.y - mix( uShowY, L.a, inn ) - 3., 0. );
+    city = mix( uCityFar, L.rgb, inn ) * uShowK.z * ( n.y > 0. ? .5 + .5 * n.y : .5 + .38 * n.y ) * ( .06 + .94 * exp( - up / uShowK.w ) ); }
+  E = mix( uSkySide, uSkyUp, .5 + .5 * n.y ) * vn + b * 2. * ( vm + .12 ) / ( vn + vm + .24 ) + uLamp * lamp * ( .84 + .16 * n.y ) + vec3( .09, .095, .10 ) * uBounce * mix( 1., .5, show ) * step( uShowK.w, 0. ) + se * show + city;
+  if ( uCabin.g > 0. ) E += uCabin.rgb * ( 1. - smoothstep( uCabin.w * .7, uCabin.w, distance( vWP, cameraPosition ) ) ) * ( .7 + .3 * n.y );
   spec = mix( clamp( vr + dot( b, vec3( .12 ) ) + lamp * .12, 0., 1. ), 1., show ); }`;
 const ALBEDO = `#include <map_fragment>
 wN = normalize( vWN ) * ( gl_FrontFacing ? 1. : -1. );
@@ -91,12 +96,18 @@ wN = normalize( vWN ) * ( gl_FrontFacing ? 1. : -1. );
   wN = normalize( wN + T * nx.x + B * nx.y ); }
 #endif`;
 
+// ไฟหน้ารถส่องพื้นแทบขนานกับพื้น: พื้นจริงขรุขระจึงยังสว่างไปไกล สูตรผิวเรียบทำให้มืดเร็วเกิน จึงเอียงผิวเข้าหาไฟ   รถคันอื่น ป้าย และคนรับแสงตรงๆ หรี่ลงไม่ให้ขาวโพลน
+const SPOT = (() => { const t = THREE.ShaderChunk.lights_fragment_begin, i = t.indexOf('SpotLight spotLight;'), a = 'RE_Direct( directLight, geometryPosition, geometryNormal,', j = t.indexOf(a, i); return i < 0 || j < 0 ? null : k => t.slice(0, j) + (k === 'dirt' ? 'RE_Direct( directLight, geometryPosition, normalize( geometryNormal + directLight.direction * uBeam.x ),' : `directLight.color *= uBeam.${k}; ${a}`) + t.slice(j + a.length); })();
+// หิมะเกาะ (o.snow): top = ด้านบนของของแข็ง   needle = กิ่งสน ขาวเมื่อมองจากด้านบน ท้องกิ่งยังเขียว   twig = น้ำแข็งเกาะกิ่งเปลือย   bark = ลำต้นด้านที่ลมพัดหิมะใส่
+const CAP = { top: 'uSnow * smoothstep( .3, .72, normalize( vWN ).y * ( gl_FrontFacing ? 1. : - 1. ) + sin( vWP.x * 9. + vWP.z * 7. ) * .05 )', bark: 'uSnow * .85 * smoothstep( .25, .8, dot( normalize( vWN ).xz, vec2( .8, .6 ) ) + sin( vWP.y * 2.3 + vWP.x * 5. ) * .28 )', twig: 'uSnow * ( .55 + .25 * sin( vWP.y * 1.9 + vWP.x ) )',
+  needle: `uSnow * ( vMapUv.x == .5 ? .12 : smoothstep( .16, .5, sampledDiffuseColor.g + ( sin( vWP.x * 2.1 + vWP.y * 1.7 ) + sin( vWP.z * 2.7 - vWP.y * 2.3 ) ) * .05 ) * mix( .3, .97, smoothstep( - .3, .35, dot( normalize( cross( dFdx( vWP ), dFdy( vWP ) ) ) * sign( cross( dFdx( vWP ), dFdy( vWP ) ).y + 1e-9 ), normalize( cameraPosition - vWP ) ) ) ) )` };
 // tile = เมตรต่อหนึ่งรอบลาย, bump = ความนูน, vary = ความต่างสีของลาย, macro = สีไม่เท่ากันเป็นบริเวณ
+// mark = ชนิดของผิวสำหรับภาพการ์ตูน (comic.js) .5 ใบไม้และหญ้า .75 ตัวเอก
 // streak = คราบน้ำไหลบนผนัง, foot = คราบโคนผนัง, stain = คราบบนพื้น, joint = [กว้าง, ยาว, ร่อง, ต่างแผ่น], jointColor
 export function real(mat, name, o = {}) {
   if (name && o.fallback && !IMG[name]) o = { ...o, ...o.fallback };
   const { tile = 3, bump = .5, vary = .5, macro = .25, streak = 0, foot = 0, stain = 0, joint = null, jointColor = 0x55534f, rot = 0, patchy = false } = o;
-  mat.userData.surface = name || 'plain'; mat.userData.tile = tile; if (!hasDOM) return mat;
+  mat.userData.surface = name || 'plain'; mat.userData.tile = tile; mat.userData.vary = vary; if (!hasDOM) return mat;
   mat.defines = { ...mat.defines, ...(name ? { SURF: 1 } : {}), ...(joint ? { JOINT: 1 } : {}), ...(patchy ? { PATCHY: 1 } : {}), ...(o.greenOnly ? { GREEN: 1 } : {}) };
   const own = name ? { uSurf: { value: surf(name).col }, uNR: { value: surf(name).nr }, uRough: { value: o.rough ?? .5 }, uS: { value: new THREE.Vector4(tile, bump, vary, 0) }, uD: { value: new THREE.Vector4(macro, streak, foot, stain) }, uJ: { value: new THREE.Vector4(...(joint || [1, 1, 0, 0])) }, uJC: { value: new THREE.Color(jointColor) } } : {};
   if (name) LIGHT.uNoise.value ||= cloudNoise();
@@ -108,7 +119,9 @@ export function real(mat, name, o = {}) {
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (name ? 'normal = normalize( mat3( viewMatrix ) * wN );' : '') + (o.normalCode || ''))
       .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 { vec3 nW = normalize( ( vec4( normal, 0. ) * viewMatrix ).xyz ), vW = normalize( cameraPosition - vWP ); vec3 amb; float sp; ambient( vWP, normalize( vWN ) * ( gl_FrontFacing ? 1. : -1. ) * .6 + nW * .4, reflect( - vW, nW ), amb, sp ); iblIrradiance = vec3( 0. ); irradiance = amb; radiance *= sp;\n#ifdef USE_CLEARCOAT\nclearcoatRadiance *= sp;\n#endif\n}`);
-    o.patch?.(s);
+    if (o.mark) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMark;').replace('#include <opaque_fragment>', `#include <opaque_fragment>\ngl_FragColor.a = mix( gl_FragColor.a, ${o.mark.toFixed(2)}, uMark );`);
+    if (o.snow) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSnow;').replace('#include <color_fragment>', `#include <color_fragment>\nif ( uSnow > 0. ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .80, .845, .905 ), clamp( ${CAP[o.snow]}, 0., 1. ) );`);
+    o.patch?.(s); if (SPOT) s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', SPOT(name || o.mark === .5 ? 'dirt' : o.coat ? 'y' : 'z'));
   };
-  mat.customProgramCacheKey = () => 'real' + (name ? 1 : 0) + (rot ? 1 : 0) + (o.key || ''); return mat;
+  mat.customProgramCacheKey = () => 'real' + (name ? 1 : 0) + (rot ? 1 : 0) + (o.mark || '') + (o.snow || '') + (o.key || ''); return mat;
 }
