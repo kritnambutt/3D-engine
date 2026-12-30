@@ -9,6 +9,22 @@ A car is built from the inside out: the frame, engine and seats first, then the 
 
 Sixteen of the 203 cars, each with the id you call it by.
 
+## Motorcycles
+
+![Five superbike assemblies with their part counts](../../../../docs/images/superbikes-lot-1.jpg)
+
+Open `dist/index.html#motorcycles` to inspect 15 bikes. In the viewer, use the parts menu to isolate one mesh, toggle the structure, skin and dressing layers, or separate and reassemble the parts. Saving a GLB includes every part in the selected paint scheme and a four-second `Explode` clip.
+
+Import `BIKES` and `bikeParts` from `@kritnambutt/3d-engine-kit/vehicles/bikes.js`. Each record has engine output in kW and Nm, gearing, mass basis, fuel capacity, seat height, wheelbase, tyres and links to specifications and a visual reference. Reference photos can show different colours or trims. The KX450 has a separate rear-wheel dyno result in `rearWheelTest`. Unpublished engine outputs are null.
+
+`bikeParts('zx10r', 0)` returns named bags in vehicle coordinates with axle pivots. Use level 1 for distance. Coordinates are metres, with +Y up, +Z forward and +X left. Tyre radii follow nominal sizing, with a 130 mm width approximation for MT90. Body surfaces and hardware in `style` are estimates. The bikes are display models.
+
+The M 1000 RR, Fireblade, Panigale V4, YZF-R1 and Ninja H2R have their own sections and graphics in `motorcycles/race.bike.json`. The viewer links to additional photo angles via `views`. The `race-body.js` and ZX-10R builders use the same grid in `panel.js`, at 384 units per metre with half-widths in millimetres.
+
+The ZX-10R uses a dedicated body in `motorcycles/zx-body.js`. Inspect `HeatShield` and `Silencer` separately. The two side graphics, tank, tail and lower graphics sit in the dressing layer. Custom lettering appears at close range. Both rims are 17 inches. Nominal tyre diameters are 599.8 mm at the front and 640.8 mm at the rear.
+
+Run `pnpm run check:bikes` for geometry and assembly checks. Run `pnpm run export:bikes` to write all GLBs and `specs.json` under `export/motorcycles/`. Each root node includes the specification in `extras.vehicle`.
+
 ## Build a car
 
 ```js

@@ -22,6 +22,8 @@ pnpm install
 | `pnpm run check:parts` | ตรวจเฉพาะการแยกชิ้นส่วนรถ ไม่เกินหนึ่งนาที: ชิ้นของรถสิบทรงรวมกันต้องได้รถคันเดิม ทุกชิ้นมีชื่อและกลับเข้าที่ครบ และสติกเกอร์แนบผิว ตรวจทุกรุ่นด้วย `node tools/check-parts.mjs all` ใช้เวลาหลายนาที |
 | `pnpm run check:characters` | ตรวจเฉพาะตัวละคร ราว 15 วินาที: ผิว เท้า มือ และเสื้อผ้าในทุกท่าและทุกคลิป |
 | `pnpm run check:package` | แพ็กคลังแบบเดียวกับ npm ติดตั้งในโปรเจกต์เปล่ากับ Three.js รุ่นเก่าสุดที่รองรับและรุ่นล่าสุด ทำตามหน้า[ฉากแรก](/th/start/first-scene/) แล้วเปิดในเบราว์เซอร์ ราว 30 วินาที ต้องมี [Playwright](https://playwright.dev/) |
+| `pnpm run check:bikes` | ตรวจรูปทรง ล้อ และการประกอบมอเตอร์ไซค์ 15 รุ่น |
+| `pnpm run export:bikes` | บันทึก GLB และสเปกลง `export/motorcycles/` |
 | `pnpm run export:cars` | บันทึกรถตัวอย่างลง `export/vehicles/` |
 | `pnpm run export:characters` | บันทึกตัวละครลง `export/characters/` พร้อมโครงกระดูก สีหน้า และท่าทาง |
 | `pnpm run export:assets` | บันทึกชิ้นอื่นทั้งหมดลง `export/assets/` ต้องรัน `pnpm run build` ก่อน |

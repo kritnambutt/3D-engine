@@ -1,0 +1,1130 @@
+{
+  "zx10r": {
+    "id": "zx10r",
+    "brand": "Kawasaki",
+    "model": "Ninja ZX-10R",
+    "edition": "UK 2025",
+    "category": "sport",
+    "source": "https://www.kawasaki.co.uk/en/Motorcycles/Supersport_Sport/ninja_zx-10r-2025.html/ZX1002LSFAN/ZX1002LSFAPE/LimeGreenEbonyPearlBlizzardWhite",
+    "reference": "https://www.bikewale.com/kawasaki-bikes/ninja-zx-10r/",
+    "engine": {
+      "layout": "I4",
+      "cc": 998,
+      "powerKW": 149.3,
+      "powerRPM": 13200,
+      "torqueNm": 114.9,
+      "torqueRPM": 11400,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 17,
+    "massKg": 207,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1450,
+    "seatMm": 835,
+    "tyres": [
+      "120/70 ZR17",
+      "190/55 ZR17"
+    ],
+    "paint": {
+      "c": 3721753,
+      "c2": 1382169,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 25,
+      "discs": [
+        330,
+        220
+      ],
+      "spokes": 5,
+      "pipe": "can",
+      "nose": 0.91,
+      "chin": 0.82,
+      "screen": 1.185,
+      "tank": 1.02,
+      "tail": 0.89,
+      "tip": 1.042,
+      "halfWidth": 0.227,
+      "tankWidth": 0.17,
+      "vent": 0.26
+    },
+    "name": "Kawasaki Ninja ZX-10R",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "190/55 ZR17",
+      "rim": 17,
+      "width": 0.19,
+      "radius": 0.32039999999999996
+    },
+    "WB": 1.45,
+    "seat": 0.835,
+    "rf": 0.2999,
+    "rr": 0.32039999999999996,
+    "wf": 0.12,
+    "wr": 0.19,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "m1000rr": {
+    "id": "m1000rr",
+    "brand": "BMW",
+    "model": "M 1000 RR",
+    "edition": "UK 2023",
+    "category": "sport",
+    "source": "https://www.bmw-motorrad.co.uk/en/models/sport/m1000rr-2023/technicaldata.html",
+    "reference": "https://www.bikewale.com/bmw-bikes/m-1000-rr/",
+    "views": "https://www.totalmotorcycle.com/motorcycles/2023/2023-bmw-m1000rr",
+    "engine": {
+      "layout": "I4",
+      "cc": 999,
+      "powerKW": 156,
+      "powerRPM": 14500,
+      "torqueNm": 113,
+      "torqueRPM": 11000,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 16.5,
+    "massKg": 193,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1457,
+    "seatMm": 832,
+    "tyres": [
+      "120/70 ZR17",
+      "200/55 ZR17"
+    ],
+    "paint": {
+      "c": 1514274,
+      "c2": 1202111,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 23.8,
+      "discs": [
+        320,
+        220
+      ],
+      "spokes": 7,
+      "pipe": "titanium",
+      "nose": 0.872,
+      "chin": 0.805,
+      "screen": 1.224,
+      "tank": 1.01,
+      "tail": 0.837,
+      "tip": 1.026,
+      "halfWidth": 0.222,
+      "tankWidth": 0.152,
+      "vent": 0.24
+    },
+    "name": "BMW M 1000 RR",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "200/55 ZR17",
+      "rim": 17,
+      "width": 0.2,
+      "radius": 0.32589999999999997
+    },
+    "WB": 1.457,
+    "seat": 0.832,
+    "rf": 0.2999,
+    "rr": 0.32589999999999997,
+    "wf": 0.12,
+    "wr": 0.2,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "fireblade": {
+    "id": "fireblade",
+    "brand": "Honda",
+    "model": "CBR1000RR-R Fireblade",
+    "edition": "EU 2024",
+    "category": "sport",
+    "source": "https://hondanews.eu/eu/en/motorcycles/media/pressreleases/456838/24ym-honda-cbr1000rr-r-fireblade",
+    "reference": "https://www.bikewale.com/honda-bikes/cbr1000rr-r-fireblade-2024/images/",
+    "views": "https://www.totalmotorcycle.com/motorcycles/2024/2024-honda-cbr1000rr-r-fireblade",
+    "engine": {
+      "layout": "I4",
+      "cc": 1000,
+      "powerKW": 160,
+      "powerRPM": 14000,
+      "torqueNm": 113,
+      "torqueRPM": 12000,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 16.5,
+    "massKg": 200,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1450,
+    "seatMm": 830,
+    "tyres": [
+      "120/70 ZR17",
+      "200/55 ZR17"
+    ],
+    "paint": {
+      "c": 15010073,
+      "c2": 1060260,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 24.1,
+      "discs": [
+        330,
+        220
+      ],
+      "spokes": 5,
+      "pipe": "can",
+      "nose": 0.891,
+      "chin": 0.802,
+      "screen": 1.14,
+      "tank": 1.005,
+      "tail": 0.882,
+      "tip": 1.054,
+      "halfWidth": 0.222,
+      "tankWidth": 0.155,
+      "vent": 0.22
+    },
+    "name": "Honda CBR1000RR-R Fireblade",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "200/55 ZR17",
+      "rim": 17,
+      "width": 0.2,
+      "radius": 0.32589999999999997
+    },
+    "WB": 1.45,
+    "seat": 0.83,
+    "rf": 0.2999,
+    "rr": 0.32589999999999997,
+    "wf": 0.12,
+    "wr": 0.2,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "panigale": {
+    "id": "panigale",
+    "brand": "Ducati",
+    "model": "Panigale V4",
+    "edition": "EU 2025",
+    "category": "sport",
+    "source": "https://media.ducati.com/dam/MY25_Panigale_V4_EU_UC662332.pdf#page=1",
+    "reference": "https://www.bikewale.com/ducati-bikes/panigale-v4/",
+    "views": "https://www.totalmotorcycle.com/motorcycles/2025/2025-ducati-panigale-v4",
+    "engine": {
+      "layout": "V4",
+      "cc": 1103,
+      "powerKW": 158.9,
+      "powerRPM": 13500,
+      "torqueNm": 120.9,
+      "torqueRPM": 11250,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 17,
+    "massKg": 191,
+    "massBasis": "wet without fuel",
+    "wheelbaseMm": 1485,
+    "seatMm": 850,
+    "tyres": [
+      "120/70 ZR17",
+      "200/60 ZR17"
+    ],
+    "paint": {
+      "c": 14616339,
+      "c2": 6293258,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 24,
+      "discs": [
+        330,
+        245
+      ],
+      "spokes": 5,
+      "pipe": "belly",
+      "nose": 0.949,
+      "chin": 0.81,
+      "screen": 1.19,
+      "tank": 1.055,
+      "tail": 0.842,
+      "tip": 1.102,
+      "halfWidth": 0.232,
+      "tankWidth": 0.167,
+      "vent": 0.205
+    },
+    "name": "Ducati Panigale V4",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "200/60 ZR17",
+      "rim": 17,
+      "width": 0.2,
+      "radius": 0.3359
+    },
+    "WB": 1.485,
+    "seat": 0.85,
+    "rf": 0.2999,
+    "rr": 0.3359,
+    "wf": 0.12,
+    "wr": 0.2,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "r1": {
+    "id": "r1",
+    "brand": "Yamaha",
+    "model": "YZF-R1",
+    "edition": "EU 2017",
+    "category": "sport",
+    "source": "https://cdn2.yamaha-motor.eu/prod/product-assets/2017/YZF1000R1/Factsheets/2017-YZF1000R1_en.pdf#page=2",
+    "reference": "https://www.bikewale.com/yamaha-bikes/r1/",
+    "views": "https://www.totalmotorcycle.com/motorcycles/2017/2017-Yamaha-YZF-R1",
+    "engine": {
+      "layout": "I4 crossplane",
+      "cc": 998,
+      "powerKW": 147.1,
+      "powerRPM": 13500,
+      "torqueNm": 112.4,
+      "torqueRPM": 11500,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 17,
+    "massKg": 200,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1405,
+    "seatMm": 855,
+    "tyres": [
+      "120/70 ZR17",
+      "190/55 ZR17"
+    ],
+    "paint": {
+      "c": 1850299,
+      "c2": 1450568,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 24,
+      "discs": [
+        320,
+        220
+      ],
+      "spokes": 5,
+      "pipe": "short",
+      "nose": 0.823,
+      "chin": 0.791,
+      "screen": 1.15,
+      "tank": 1.012,
+      "tail": 0.906,
+      "tip": 1.043,
+      "halfWidth": 0.214,
+      "tankWidth": 0.15,
+      "vent": 0.18
+    },
+    "name": "Yamaha YZF-R1",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "190/55 ZR17",
+      "rim": 17,
+      "width": 0.19,
+      "radius": 0.32039999999999996
+    },
+    "WB": 1.405,
+    "seat": 0.855,
+    "rf": 0.2999,
+    "rr": 0.32039999999999996,
+    "wf": 0.12,
+    "wr": 0.19,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "h2r": {
+    "id": "h2r",
+    "brand": "Kawasaki",
+    "model": "Ninja H2R",
+    "edition": "EU 2025",
+    "category": "sport",
+    "source": "https://www.kawasaki.eu/content/dam/europe/master/pdf-files/brochures/Kawasaki_Brochure_FullLine_2025_Digital_version_Double_pages.pdf#page=11",
+    "reference": "https://www.bikewale.com/kawasaki-bikes/ninja-h2r/",
+    "views": "https://www.totalmotorcycle.com/motorcycles/2025/2025-kawasaki-ninja-h2r-abs",
+    "engine": {
+      "layout": "I4 supercharged",
+      "cc": 998,
+      "powerKW": 228,
+      "powerRPM": 14000,
+      "torqueNm": 165,
+      "torqueRPM": 12500,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 17,
+    "massKg": 216,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1450,
+    "seatMm": 830,
+    "tyres": [
+      "120/600 R17",
+      "190/650 R17"
+    ],
+    "paint": {
+      "c": 9542563,
+      "c2": 2602546,
+      "met": 0.8
+    },
+    "style": {
+      "rake": 25.1,
+      "discs": [
+        330,
+        250
+      ],
+      "spokes": 5,
+      "pipe": "short",
+      "nose": 0.85,
+      "chin": 0.807,
+      "screen": 1.16,
+      "tank": 1.019,
+      "tail": 0.814,
+      "tip": 1.023,
+      "halfWidth": 0.231,
+      "tankWidth": 0.157,
+      "vent": 0.28
+    },
+    "name": "Kawasaki Ninja H2R",
+    "front": {
+      "code": "120/600 R17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.3
+    },
+    "rear": {
+      "code": "190/650 R17",
+      "rim": 17,
+      "width": 0.19,
+      "radius": 0.325
+    },
+    "WB": 1.45,
+    "seat": 0.83,
+    "rf": 0.3,
+    "rr": 0.325,
+    "wf": 0.12,
+    "wr": 0.19,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "rsv4": {
+    "id": "rsv4",
+    "brand": "Aprilia",
+    "model": "RSV4 1100 Factory",
+    "edition": "EU 2024 SE-09 SBK",
+    "category": "sport",
+    "source": "https://wlassets.aprilia.com/wlassets/aprilia/master/tech_spec/2024/Aprilia_RSV4_factory_SE-09_SBK_EN/original/Aprilia_RSV4_factory_SE-09_SBK_EN.pdf?1720431448757=#page=1",
+    "reference": "https://www.bikewale.com/aprilia-bikes/rsv4-1100-factory/",
+    "engine": {
+      "layout": "V4",
+      "cc": 1099,
+      "powerKW": 159.5,
+      "powerRPM": 13000,
+      "torqueNm": 125,
+      "torqueRPM": 10500,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 17.9,
+    "massKg": 202,
+    "massBasis": "kerb, 90% fuel",
+    "wheelbaseMm": 1435.8,
+    "seatMm": 845,
+    "tyres": [
+      "120/70 ZR17",
+      "200/55 ZR17"
+    ],
+    "paint": {
+      "c": 4276316,
+      "c2": 15410981,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 24.6,
+      "discs": [
+        330,
+        220
+      ],
+      "spokes": 5,
+      "pipe": "long",
+      "nose": 0.859,
+      "chin": 0.766,
+      "screen": 1.095,
+      "tank": 0.996,
+      "tail": 0.804,
+      "tip": 1.015,
+      "halfWidth": 0.222,
+      "tankWidth": 0.156,
+      "vent": 0.188
+    },
+    "name": "Aprilia RSV4 1100 Factory",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "200/55 ZR17",
+      "rim": 17,
+      "width": 0.2,
+      "radius": 0.32589999999999997
+    },
+    "WB": 1.4358,
+    "seat": 0.845,
+    "rf": 0.2999,
+    "rr": 0.32589999999999997,
+    "wf": 0.12,
+    "wr": 0.2,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "f3": {
+    "id": "f3",
+    "brand": "MV Agusta",
+    "model": "F3 800",
+    "edition": "EU 2019",
+    "category": "sport",
+    "source": "https://www.mvagustaclub.ch/uploads/1/4/4/7/144726245/mm_c3587_1_f3_675-800_rc_17-19_sml.pdf#page=159",
+    "reference": "https://www.bikewale.com/mvagusta-bikes/f3-800-2018-2019/",
+    "outputSource": "https://www.moto-data.net/mv-agusta/f3-800-2019",
+    "engine": {
+      "layout": "I3",
+      "cc": 798,
+      "powerKW": 108.8,
+      "powerRPM": 13000,
+      "torqueNm": 88,
+      "torqueRPM": 10600,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 16.5,
+    "massKg": 173,
+    "massBasis": "dry",
+    "wheelbaseMm": 1380,
+    "seatMm": 805,
+    "tyres": [
+      "120/70 ZR17",
+      "180/55 ZR17"
+    ],
+    "paint": {
+      "c": 12193056,
+      "c2": 12502218,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 23.5,
+      "discs": [
+        320,
+        220
+      ],
+      "spokes": 6,
+      "pipe": "triple",
+      "nose": 0.839,
+      "chin": 0.775,
+      "screen": 1.096,
+      "tank": 0.987,
+      "tail": 0.788,
+      "tip": 1.068,
+      "halfWidth": 0.21,
+      "tankWidth": 0.148,
+      "vent": 0.175
+    },
+    "name": "MV Agusta F3 800",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "180/55 ZR17",
+      "rim": 17,
+      "width": 0.18,
+      "radius": 0.31489999999999996
+    },
+    "WB": 1.38,
+    "seat": 0.805,
+    "rf": 0.2999,
+    "rr": 0.31489999999999996,
+    "wf": 0.12,
+    "wr": 0.18,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "hayabusa": {
+    "id": "hayabusa",
+    "brand": "Suzuki",
+    "model": "Hayabusa",
+    "edition": "UK",
+    "category": "sport",
+    "source": "https://bikes.suzuki.co.uk/bikes/sport/hayabusa/specs/",
+    "reference": "https://www.bikewale.com/suzuki-bikes/hayabusa/",
+    "engine": {
+      "layout": "I4",
+      "cc": 1340,
+      "powerKW": 140,
+      "powerRPM": 9700,
+      "torqueNm": 150,
+      "torqueRPM": 7000,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 20,
+    "massKg": 262,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1480,
+    "seatMm": 800,
+    "tyres": [
+      "120/70 ZR17",
+      "190/50 ZR17"
+    ],
+    "paint": {
+      "c": 1250845,
+      "c2": 9245981,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 23,
+      "discs": [
+        320,
+        260
+      ],
+      "spokes": 7,
+      "pipe": "dual",
+      "nose": 0.979,
+      "chin": 0.765,
+      "screen": 1.165,
+      "tank": 0.977,
+      "tail": 0.945,
+      "tip": 0.974,
+      "halfWidth": 0.253,
+      "tankWidth": 0.189,
+      "vent": 0.315
+    },
+    "name": "Suzuki Hayabusa",
+    "front": {
+      "code": "120/70 ZR17",
+      "rim": 17,
+      "width": 0.12,
+      "radius": 0.2999
+    },
+    "rear": {
+      "code": "190/50 ZR17",
+      "rim": 17,
+      "width": 0.19,
+      "radius": 0.31089999999999995
+    },
+    "WB": 1.48,
+    "seat": 0.8,
+    "rf": 0.2999,
+    "rr": 0.31089999999999995,
+    "wf": 0.12,
+    "wr": 0.19,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "kx450": {
+    "id": "kx450",
+    "brand": "Kawasaki",
+    "model": "KX450",
+    "edition": "UK 2026",
+    "category": "motocross",
+    "source": "https://www.kawasaki.co.uk/en/Motorcycles/Motocross-Enduro/KX450_2026.dispdir.html/KX450MTFNN.html",
+    "reference": "https://www.bikewale.com/kawasaki-bikes/kx450/",
+    "rearWheelTest": {
+      "powerHP": 53.1,
+      "torqueLbFt": 33.1,
+      "source": "https://www.dirtrider.com/tests/kawasaki-kx450-dyno-test-2026/"
+    },
+    "engine": {
+      "layout": "single",
+      "cc": 449,
+      "powerKW": null,
+      "powerRPM": null,
+      "torqueNm": null,
+      "torqueRPM": null,
+      "cooling": "liquid"
+    },
+    "gears": 5,
+    "drive": "chain",
+    "tankL": 6.2,
+    "massKg": 113,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1480,
+    "seatMm": 960,
+    "tyres": [
+      "80/100-21",
+      "120/80-19"
+    ],
+    "paint": {
+      "c": 5821453,
+      "c2": 1448219,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 26.6,
+      "discs": [
+        270,
+        240
+      ],
+      "spokes": 36,
+      "pipe": "mx"
+    },
+    "name": "Kawasaki KX450",
+    "front": {
+      "code": "80/100-21",
+      "rim": 21,
+      "width": 0.08,
+      "radius": 0.3467
+    },
+    "rear": {
+      "code": "120/80-19",
+      "rim": 19,
+      "width": 0.12,
+      "radius": 0.3373
+    },
+    "WB": 1.48,
+    "seat": 0.96,
+    "rf": 0.3467,
+    "rr": 0.3373,
+    "wf": 0.08,
+    "wr": 0.12,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "scout": {
+    "id": "scout",
+    "brand": "Indian",
+    "model": "Scout Bobber",
+    "edition": "US 2025",
+    "category": "classic",
+    "source": "https://www.indianmotorcycle.com/en-us/2025/scout-motorcycles/scout-bobber/specs/",
+    "reference": "https://www.bikewale.com/indian-bikes/scout-bobber/",
+    "engine": {
+      "layout": "V2",
+      "cc": 1250,
+      "powerKW": 78.3,
+      "powerRPM": 7250,
+      "torqueNm": 111.2,
+      "torqueRPM": 6300,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "belt",
+    "tankL": 13,
+    "massKg": 246,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1562,
+    "seatMm": 665,
+    "tyres": [
+      "130/90 B16",
+      "150/80 B16"
+    ],
+    "paint": {
+      "c": 1579552,
+      "c2": 3421751,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 29.4,
+      "discs": [
+        298,
+        298
+      ],
+      "spokes": 8,
+      "pipe": "low"
+    },
+    "name": "Indian Scout Bobber",
+    "front": {
+      "code": "130/90 B16",
+      "rim": 16,
+      "width": 0.13,
+      "radius": 0.3202
+    },
+    "rear": {
+      "code": "150/80 B16",
+      "rim": 16,
+      "width": 0.15,
+      "radius": 0.3232
+    },
+    "WB": 1.562,
+    "seat": 0.665,
+    "rf": 0.3202,
+    "rr": 0.3232,
+    "wf": 0.13,
+    "wr": 0.15,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "bobber": {
+    "id": "bobber",
+    "brand": "Triumph",
+    "model": "Bonneville Bobber",
+    "edition": "UK 2026",
+    "category": "classic",
+    "source": "https://www.triumphmotorcycles.co.uk/motorcycles/classic/bonneville-bobber/specification",
+    "reference": "https://www.bikewale.com/triumph-bikes/bonneville-bobber/",
+    "engine": {
+      "layout": "parallel twin",
+      "cc": 1200,
+      "powerKW": 57.5,
+      "powerRPM": 6100,
+      "torqueNm": 106,
+      "torqueRPM": 4000,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 12,
+    "massKg": 251,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1500,
+    "seatMm": 690,
+    "tyres": [
+      "MT90 B16",
+      "150/80 R16"
+    ],
+    "paint": {
+      "c": 4280661,
+      "c2": 1185048,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 25.4,
+      "discs": [
+        310,
+        255
+      ],
+      "spokes": 32,
+      "pipe": "twin"
+    },
+    "name": "Triumph Bonneville Bobber",
+    "front": {
+      "code": "MT90 B16",
+      "rim": 16,
+      "width": 0.13,
+      "radius": 0.3202
+    },
+    "rear": {
+      "code": "150/80 R16",
+      "rim": 16,
+      "width": 0.15,
+      "radius": 0.3232
+    },
+    "WB": 1.5,
+    "seat": 0.69,
+    "rf": 0.3202,
+    "rr": 0.3232,
+    "wf": 0.13,
+    "wr": 0.15,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "gt650": {
+    "id": "gt650",
+    "brand": "Royal Enfield",
+    "model": "Continental GT 650",
+    "edition": "India Alloy",
+    "category": "classic",
+    "source": "https://www.royalenfield.com/content/dam/open-pdf/royal-enfield-continental-gt-650-technical-specifications-india.pdf#page=12",
+    "reference": "https://www.bikewale.com/royalenfield-bikes/continental-gt-650/",
+    "seatSource": "https://www.royalenfield.com/in/en/motorcycles/continental-gt/",
+    "engine": {
+      "layout": "parallel twin",
+      "cc": 648,
+      "powerKW": 34.9,
+      "powerRPM": 7250,
+      "torqueNm": 52.3,
+      "torqueRPM": 5150,
+      "cooling": "air/oil"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 12.5,
+    "massKg": 214,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1398,
+    "seatMm": 804,
+    "tyres": [
+      "100/90-18",
+      "130/70 R18"
+    ],
+    "paint": {
+      "c": 13176343,
+      "c2": 2105380,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 24,
+      "discs": [
+        320,
+        240
+      ],
+      "spokes": 7,
+      "pipe": "megaphone"
+    },
+    "name": "Royal Enfield Continental GT 650",
+    "front": {
+      "code": "100/90-18",
+      "rim": 18,
+      "width": 0.1,
+      "radius": 0.3186
+    },
+    "rear": {
+      "code": "130/70 R18",
+      "rim": 18,
+      "width": 0.13,
+      "radius": 0.3196
+    },
+    "WB": 1.398,
+    "seat": 0.804,
+    "rf": 0.3186,
+    "rr": 0.3196,
+    "wf": 0.1,
+    "wr": 0.13,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "scrambler": {
+    "id": "scrambler",
+    "brand": "Triumph",
+    "model": "Scrambler 1200 X",
+    "edition": "UK 2024",
+    "category": "classic",
+    "source": "https://www.triumphmotorcycles.co.uk/motorcycles/classic/scrambler/scrambler-1200-x",
+    "reference": "https://www.bikewale.com/triumph-bikes/scrambler-1200/",
+    "engine": {
+      "layout": "parallel twin",
+      "cc": 1200,
+      "powerKW": 66.2,
+      "powerRPM": 7000,
+      "torqueNm": 110,
+      "torqueRPM": 4250,
+      "cooling": "liquid"
+    },
+    "gears": 6,
+    "drive": "chain",
+    "tankL": 15,
+    "massKg": 228,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1525,
+    "seatMm": 820,
+    "tyres": [
+      "90/90-21",
+      "150/70 R17"
+    ],
+    "paint": {
+      "c": 2238760,
+      "c2": 12829883,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 26.2,
+      "discs": [
+        310,
+        255
+      ],
+      "spokes": 36,
+      "pipe": "high"
+    },
+    "name": "Triumph Scrambler 1200 X",
+    "front": {
+      "code": "90/90-21",
+      "rim": 21,
+      "width": 0.09,
+      "radius": 0.3477
+    },
+    "rear": {
+      "code": "150/70 R17",
+      "rim": 17,
+      "width": 0.15,
+      "radius": 0.32089999999999996
+    },
+    "WB": 1.525,
+    "seat": 0.82,
+    "rf": 0.3477,
+    "rr": 0.32089999999999996,
+    "wf": 0.09,
+    "wr": 0.15,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  },
+  "glide": {
+    "id": "glide",
+    "brand": "Harley-Davidson",
+    "model": "Road Glide",
+    "edition": "EU 2025",
+    "category": "classic",
+    "source": "https://www.harley-davidson.com/es/es/motorcycles/2025/road-glide.html",
+    "reference": "https://www.bikewale.com/harleydavidson-bikes/road-glide/",
+    "engine": {
+      "layout": "V2",
+      "cc": 1923,
+      "powerKW": 80,
+      "powerRPM": 5020,
+      "torqueNm": 175,
+      "torqueRPM": 3500,
+      "cooling": "air/liquid"
+    },
+    "gears": 6,
+    "drive": "belt",
+    "tankL": 22.7,
+    "massKg": 380,
+    "massBasis": "kerb",
+    "wheelbaseMm": 1625,
+    "seatMm": 720,
+    "tyres": [
+      "130/60 B19",
+      "180/55 B18"
+    ],
+    "paint": {
+      "c": 3291199,
+      "c2": 1382172,
+      "met": 0.32
+    },
+    "style": {
+      "rake": 26,
+      "discs": [
+        320,
+        300
+      ],
+      "spokes": 9,
+      "pipe": "tour"
+    },
+    "name": "Harley-Davidson Road Glide",
+    "front": {
+      "code": "130/60 B19",
+      "rim": 19,
+      "width": 0.13,
+      "radius": 0.3193
+    },
+    "rear": {
+      "code": "180/55 B18",
+      "rim": 18,
+      "width": 0.18,
+      "radius": 0.3276
+    },
+    "WB": 1.625,
+    "seat": 0.72,
+    "rf": 0.3193,
+    "rr": 0.3276,
+    "wf": 0.13,
+    "wr": 0.18,
+    "from": {
+      "wheelbaseMm": "s",
+      "seatMm": "s",
+      "tyres": "s",
+      "style": "e",
+      "tyreProfile": "e"
+    }
+  }
+}
