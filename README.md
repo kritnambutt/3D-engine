@@ -215,10 +215,11 @@ Every push to `main` is deployed to the Raspberry Pi by GitHub Actions. See [dep
 
 The library is on npm as [@kritnambutt/3d-engine-kit](https://www.npmjs.com/package/@kritnambutt/3d-engine-kit). To release a new version:
 
-1. Raise `version` in `package.json` and merge it into `main`.
-2. Push a tag with the same number, for example `git tag v0.6.1 && git push origin v0.6.1`.
+1. Merge everything the version needs into `main`.
+2. Open [Publish to npm](https://github.com/kritnambutt/3D-engine/actions/workflows/publish.yml), choose **Run workflow** and type the new version, for example `0.7.1`. Without the approval box ticked, it only shows the plan.
+3. Run it again with the box ticked. A published version can never be changed.
 
-GitHub Actions checks the library and publishes it. There is no password or token to keep: npm trusts [publish.yml](.github/workflows/publish.yml) in this repo by its file name, so don't rename it.
+GitHub Actions checks the library, publishes it, then writes the version to `package.json` on `main` and adds the tag. You don't edit either by hand. There is no password or token to keep: npm trusts [publish.yml](.github/workflows/publish.yml) in this repo by its file name, so don't rename it.
 
 ## What belongs here
 

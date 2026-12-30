@@ -1,17 +1,70 @@
 name: Publish to npm
 
-# Pushing a tag such as v0.6.1 publishes that version for everyone to install.
+# Only a manual run can publish: Actions > Publish to npm > Run workflow.
+# The version you type is the version that goes out. Nobody edits package.json by hand first.
 # npm trusts this file by its name, so there is no token to keep. Don't rename it.
 # https://docs.npmjs.com/trusted-publishers
+# Keep runs-on: ubuntu-latest. Never point this at the Pi.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'New version, such as 0.7.1'
+        required: true
+        type: string
+      publish:
+        description: 'I approve publishing this version. Leave unchecked for a plan only.'
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version }}
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+
 jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The version must be new, and higher than the one on npm
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          highest() { printf '%s\n' "$@" | sort -V | tail -1; }
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || fail 'Type the version as X.Y.Z, without a v'
+          name="$(node -p 'require("./package.json").name')"
+          main="$(node -p 'require("./package.json").version')"
+          npm="$(npm view "$name" version)"
+          [ "$VERSION" != "$npm" ] && [ "$(highest "$VERSION" "$npm")" = "$VERSION" ] || fail "$VERSION must be higher than $npm, the latest on npm"
+          [ "$(highest "$VERSION" "$main")" = "$VERSION" ] || fail "$VERSION is lower than $main in package.json"
+          [ -z "$(git tag --list "v$VERSION")" ] || fail "The tag v$VERSION exists already"
+          {
+            echo "## $name $npm → $VERSION"
+            [ '${{ inputs.publish }}' = true ] && echo 'This run publishes it.' || echo 'Plan only. Nothing is published.'
+            if git rev-parse -q --verify "refs/tags/v$npm" > /dev/null; then
+              echo; echo "Changes since v$npm:"; echo
+              git log --first-parent --format='- %h %s' "v$npm..HEAD"
+            fi
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
   check:
+    needs: plan
+    if: inputs.publish
     uses: ./.github/workflows/package-check.yml
 
   publish:
@@ -21,8 +74,6 @@ jobs:
     permissions:
       contents: read
       id-token: write # npm uses this to see that the request comes from this file
-    env:
-      COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,10 +81,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: The tag must be the version in package.json
-        run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
       - run: corepack enable
+      - run: npm version "$VERSION" --no-git-tag-version --allow-same-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
       - name: Publish, unless this version is on npm already
         run: npm view "$(node -p 'const p = require("./package.json"); p.name + "@" + p.version')" version || npm publish
+
+  # If this job alone fails, "Re-run failed jobs" finishes it without publishing again.
+  record:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Record the version on main and tag what was published
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898233+github-actions[bot]@users.noreply.github.com'
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          if ! git diff --quiet -- package.json; then
+            git commit -m "Release $VERSION" -- package.json
+            git push origin main
+          fi
+          git tag -f "v$VERSION" "$GITHUB_SHA"
+          git push origin "refs/tags/v$VERSION"
