@@ -24,6 +24,8 @@ pnpm install
 | `pnpm run check:anime` | Tests only the [anime parts](/characters/#anime-characters), in about 25 seconds: head shapes, eyeballs that stay in their sockets, lids that close, mouths that open, the nose, hair locks, hats over them, and hair that swings and comes to rest, also in GLB files |
 | `pnpm run check:package` | Packs the library the way npm does, installs it in empty projects with the oldest and the newest supported Three.js, follows the [first scene](/start/first-scene/) page and the example in the agent skill, and opens both in a browser. Takes about a minute and needs [Playwright](https://playwright.dev/) |
 | `pnpm run match <job.json> <folder>` | Measures a character against a [reference picture](/characters/#matching-a-reference-picture) with OpenCV |
+| `pnpm run check:bikes` | Checks both detail levels, tyre contact, assembly and fleet rendering for all 15 bikes. |
+| `pnpm run export:bikes` | Saves the 15 GLBs with named parts, an Explode animation and `specs.json` to `export/motorcycles/`. Pass IDs to export a subset. |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with skeleton, expressions and animations |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |

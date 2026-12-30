@@ -24,6 +24,8 @@ pnpm install
 | `pnpm run check:anime` | ตรวจเฉพาะ[แนวอนิเมะ](/th/characters/#แนวอนิเมะ) ราว 25 วินาที: รูปหัว ลูกตาในเบ้า เปลือกตาที่ปิดสนิท ปากที่อ้าได้ จมูก ช่อผม หมวกที่ใส่ทับ และผมที่แกว่งแล้วกลับมานิ่ง รวมถึงในไฟล์ GLB |
 | `pnpm run check:package` | แพ็กคลังแบบเดียวกับ npm ติดตั้งในโปรเจกต์เปล่ากับ Three.js รุ่นเก่าสุดที่รองรับและรุ่นล่าสุด ทำตามหน้า[ฉากแรก](/th/start/first-scene/) และฉากตัวอย่างใน skill ของ agent แล้วเปิดในเบราว์เซอร์ ราวหนึ่งนาที ต้องมี [Playwright](https://playwright.dev/) |
 | `pnpm run match <งาน.json> <โฟลเดอร์>` | วัดตัวละครเทียบกับ[ภาพอ้างอิง](/th/characters/#เหลาให้ตรงกับภาพอ้างอิง)ด้วย OpenCV |
+| `pnpm run check:bikes` | ตรวจรูปทรง ล้อ และการประกอบมอเตอร์ไซค์ 15 รุ่น |
+| `pnpm run export:bikes` | บันทึก GLB และสเปกลง `export/motorcycles/` |
 | `pnpm run export:cars` | บันทึกรถตัวอย่างลง `export/vehicles/` |
 | `pnpm run export:characters` | บันทึกตัวละครลง `export/characters/` พร้อมโครงกระดูก สีหน้า และท่าทาง |
 | `pnpm run export:assets` | บันทึกชิ้นอื่นทั้งหมดลง `export/assets/` ต้องรัน `pnpm run build` ก่อน |

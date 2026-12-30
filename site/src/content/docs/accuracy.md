@@ -18,7 +18,7 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 - **The Porsche 718 Cayman GT4** follows points measured from three studio images of one car. Its outlines are about 4 mm off those images on average, and 2 cm at the worst point. Its cabin follows one image of the interior, with the parts seen there placed to within about 2 cm. Neither has been checked against photos of a real car. The underside, the bays under the lids and the cabin parts outside that image (seat backs, clutch pedal, left air vent, mirror) are estimates.
 - **Lamps, creases and small parts** are simplified.
 - **Cabins** are generic, except the 718 Cayman GT4's, which is measured from one image, the Alphard's, which is matched by eye, and the Tesla-specific seat layout, central display and Cybercab controls.
-- **Motorcycles** are generic shapes, not real models.
+- **Motorcycles** use published wheelbase, tyre and seat dimensions for 15 models. Hardware and bodywork are approximations based on photographs.
 - **Cars from the 1920s to 1940s** are generic shapes of the period, not real models. Their sizes are estimates.
 
 ## Physics

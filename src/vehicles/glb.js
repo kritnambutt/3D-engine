@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { MAT, GLASS, sq, pack } from './pack.js';
 import { geometry } from './look.js';
-import { BIKES, bikeBags } from './bikes.js';
+import { BIKES, bikeId } from './bikes.js';
+import { assembleBike, explodeBike } from './bike-assembly.js';
 const FLAG = k => k === 'paint' ? 127 : k === 'paint2' ? 255 : 0, KEY = {}; for (const [k, m] of Object.entries(MAT)) KEY[[...sq(m[0]), FLAG(k), ...[m[1] * 255, m[2] * 255, Math.min(255, m[3] * 60), m[4] * 255].map(v => v | 0)]] ||= k;
 const mats = q => { const M = {}; return k => M[k] ||= (() => { const [c, r, met, em, cc] = MAT[k], p = k === 'paint', p2 = k === 'paint2', g = GLASS.has(k), m = new THREE.MeshPhysicalMaterial({ name: k, color: p ? q.c ?? 0xf2f2ef : p2 ? q.c2 ?? 0x0a0a0c : c, roughness: r, metalness: p ? q.met ?? .35 : p2 ? q.met2 ?? .3 : met, clearcoat: cc, clearcoatRoughness: .085 }); if (em) { m.emissive.set(c); m.emissiveIntensity = Math.min(1, em); } if (g) { m.transparent = true; m.opacity = k === 'lens' ? .25 : k === 'glassF' ? .3 : k === 'glassP' ? .85 : .55; m.depthWrite = false; } return m; })(); };
 // รูปทรงของเรามีสีติดจุด → แยกเป็นกลุ่มตามวัสดุ
@@ -17,5 +18,29 @@ export async function carGLB(rig, q = {}) { const m = rig.model, shut = Object.f
   const clip = (name, dur, n, f) => { const rec = pair.map(() => ({ p: [], q: [], s: [] })), t = []; for (let i = 0; i <= n; i++) { t.push(dur * i / n); rig.pose({ ...POSE, doors: shut, ...f(i / n) }); pair.forEach(([o], j) => { rec[j].p.push(...o.position.toArray()); rec[j].q.push(...o.quaternion.toArray()); rec[j].s.push(...o.scale.toArray()); }); } const moved = (a, w) => a.some((v, i) => i >= w && Math.abs(v - a[i % w]) > 1e-5), T = []; pair.forEach(([, x], j) => { const r = rec[j]; if (moved(r.p, 3)) T.push(new THREE.VectorKeyframeTrack(x.uuid + '.position', t, r.p)); if (moved(r.q, 4)) T.push(new THREE.QuaternionKeyframeTrack(x.uuid + '.quaternion', t, r.q)); if (moved(r.s, 3)) T.push(new THREE.VectorKeyframeTrack(x.uuid + '.scale', t, r.s)); }); return new THREE.AnimationClip(name, dur, T); };
   const all = v => Object.fromEntries(Object.keys(rig.panels).filter(n => rig.panels[n].h?.o || rig.panels[n].h?.slide).map(n => [n, v])), S = Math.sin, W = Math.PI * 2; const clips = [clip('OpenDoors', 1.4, 14, t => ({ doors: { ...shut, ...all(t * t * (3 - 2 * t)) } })), clip('Steer', 3, 24, t => ({ steer: S(t * W) * .5 })), clip('Suspension', 2, 32, t => ({ up: [0, .5, .25, .75].map(p => S((t * 2 + p) * W) * .05) })), clip('Drive', 1, 8, t => ({ spin: [1, 1, 1, 1].map(() => t * W) }))].filter(c => c.tracks.length);
   rig.pose(keep); const res = await new GLTFExporter().parseAsync(root, { binary: true, animations: clips }); root.traverse(o => o.isMesh && o.geometry.dispose()); return res; }
-// มอเตอร์ไซค์: แยกเป็นโครง (Bones) กับผิว (Skin) ทรงทั่วไป ไม่ใช่รุ่นจริง
-export async function bikeGLB(type, q = {}) { const { bones, skin } = bikeBags(type, 0), mat = mats(q), root = new THREE.Group(); root.name = 'bike-' + type; root.userData = { vehicle: { name: BIKES[type].name, dimensionsFrom: 'estimate' }, axes: 'metres, +Y up, +Z forward', note: 'Generic motorcycle shape, not a real model.' }; for (const [n, b] of [['Bones', bones], ['Skin', skin]]) { const [g, L] = split(geometry(pack(b)), mat), x = new THREE.Mesh(g, L); x.name = n; root.add(x); } return new GLTFExporter().parseAsync(root, { binary: true }); }
+// Export native named meshes, keeping each material and axle pivot editable.
+export async function bikeGLB(type, q = {}) {
+  const mat=mats({ ...BIKES[bikeId(type)].paint, ...q });
+  const root=assembleBike(type, bag=>{
+    const packed=geometry(pack(bag)), [g,L]=split(packed,mat);
+    packed.dispose();
+    if(L.length===1)g.clearGroups();
+    return new THREE.Mesh(g,L.length===1?L[0]:L);
+  });
+  const tracks=[];
+  explodeBike(root,1);
+  for(const group of root.children)for(const x of group.children){
+    const rest=x.userData.rest;
+    if(x.position.distanceToSquared(new THREE.Vector3(...rest))>0)
+      tracks.push(new THREE.VectorKeyframeTrack(x.uuid+'.position',[0,1.5,2.5,4],[...rest,...x.position,...x.position,...rest]));
+  }
+  explodeBike(root,0);
+  const animations=[new THREE.AnimationClip('Explode',4,tracks)];
+  try {
+    return await new GLTFExporter().parseAsync(root,{binary:true,animations});
+  } finally {
+    const materials=new Set();
+    root.traverse(o=>{ if(o.isMesh){ o.geometry.dispose(); for(const m of [].concat(o.material))materials.add(m); } });
+    for(const m of materials)m.dispose();
+  }
+}
