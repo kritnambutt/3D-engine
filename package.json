@@ -1,6 +1,6 @@
 {
   "name": "@kritnambutt/3d-engine-kit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Ready-made cars, people, trees, buildings, trains, furniture, surfaces and lighting for Three.js, all in real metres",
   "keywords": [
     "three",
@@ -52,7 +52,7 @@
   },
   "scripts": {
     "build": "node tools/build.mjs",
-    "check": "node tools/check-bikes.mjs && node tools/check-styles.mjs && node tools/check-rail.mjs && node tools/check-doors.mjs && node tools/check-cabin.mjs && node tools/check-classics.mjs && node tools/check-cybercab.mjs && node tools/check-tesla-interiors.mjs && node tools/check-parts.mjs && node tools/check-drive.mjs && node tools/check-course.mjs && node tools/check-drive-audio.mjs && node tools/check-anime.mjs && node tools/check-characters.mjs && node tools/check-acting.mjs",
+    "check": "node tools/check-bikes.mjs && node tools/check-styles.mjs && node tools/check-rail.mjs && node tools/check-doors.mjs && node tools/check-cabin.mjs && node tools/check-classics.mjs && node tools/check-driver.mjs && node tools/check-cybercab.mjs && node tools/check-tesla-interiors.mjs && node tools/check-parts.mjs && node tools/check-drive.mjs && node tools/check-aero.mjs && node tools/check-course.mjs && node tools/check-jump.mjs && node tools/check-tape.mjs && node tools/check-drive-audio.mjs && node tools/check-anime.mjs && node tools/check-characters.mjs && node tools/check-acting.mjs",
     "site:images": "node tools/site-shots.mjs",
     "check:styles": "node tools/check-styles.mjs",
     "check:rail": "node tools/check-rail.mjs",
@@ -60,8 +60,12 @@
     "check:cabin": "node tools/check-cabin.mjs",
     "check:classics": "node tools/check-classics.mjs",
     "check:parts": "node tools/check-parts.mjs",
+    "check:driver": "node tools/check-driver.mjs",
     "check:drive": "node tools/check-drive.mjs",
+    "check:aero": "node tools/check-aero.mjs",
     "check:course": "node tools/check-course.mjs",
+    "check:jump": "node tools/check-jump.mjs",
+    "check:tape": "node tools/check-tape.mjs",
     "check:characters": "node tools/check-anime.mjs && node tools/check-characters.mjs && node tools/check-acting.mjs",
     "check:anime": "node tools/check-anime.mjs",
     "check:package": "node tools/check-package.mjs",

@@ -1,0 +1,16 @@
+// The replay tape: played back it must put every car within a few centimetres of where it really was, at any moment, in any order, and never slide a car that was picked up and put down elsewhere.
+import { MODELS } from '../src/vehicles/models.js';
+import { platform } from '../src/vehicles/chassis.js';
+import { createSim } from '../src/vehicles/physics.js';
+import { createTape } from '../src/vehicles/tape.js';
+const { hypot, sin, cos, abs, atan2, max } = Math, ground = (x, z) => .4 * sin(x / 9) * cos(z / 11) + .02 * sin(z * 4.6), pf = platform(MODELS['toyota-gr'] || Object.values(MODELS)[0]), sims = [createSim(pf), createSim(pf)], tape = createTape(2), real = []; let bad = 0; const fail = t => { bad++; console.log('FAIL', t); };
+sims[1].reset({ x: 6, z: 0, yaw: .3 }); const FPS = 60, SECS = 70; let jump = 0;
+for (let i = 0; i < SECS * FPS; i++) { const t = i / FPS, cmd = [{ throttle: t % 9 < 7 ? 1 : 0, brake: t % 9 < 7 ? 0 : .8, steer: .5 * sin(t * .7) }, { throttle: .7, steer: .35 }]; if (i === 40 * FPS) { sims[1].reset({ x: 60, z: 9, yaw: 1, v: 6 }); jump = t; } sims.forEach((s, c) => s.step(1 / FPS, cmd[c], ground)); tape.add(t, sims, cmd, [i % 90, -1]); real.push(sims.map(({ state: s }) => ({ x: s.x, y: s.y, z: s.z, yaw: s.yaw, v: s.v, rpm: s.rpm, N: s.wheels.map(q => q.N > 0) }))); }
+const live = { x: sims[0].state.x, yaw: sims[0].state.yaw }, deck = tape.play(sims); let far = 0, turn = 0, tall = 0, vel = 0;
+const at = t => { deck.show(t); const i = Math.round(t * FPS); deck.sims.forEach(({ state: s, body }, c) => { const r = real[i][c]; if (c === 1 && abs(t - jump) < .1) return; far = max(far, hypot(s.x - r.x, s.z - r.z)); tall = max(tall, abs(s.y - r.y)); turn = max(turn, abs(atan2(sin(s.yaw - r.yaw), cos(s.yaw - r.yaw)))); if (i > 2 && i < real.length - 3) vel = max(vel, abs(hypot(body.vx, body.vz) - hypot(s.speed))); }); };
+for (let i = 0; i < SECS * FPS - 2; i++) at(i / FPS); const once = [far, turn, tall]; for (let i = 0; i < 900; i++) at(((i * 7919) % (SECS * FPS - 2)) / FPS);
+if (far > .06) fail(`up to ${far.toFixed(3)} m away from the real place`); if (turn > .02) fail(`heading off by ${turn.toFixed(3)} rad`); if (tall > .03) fail(`height off by ${tall.toFixed(3)} m`); if (once.some((v, i) => v !== [far, turn, tall][i])) fail('jumping about gives another picture than playing through');
+let stray = 0; for (let t = jump - .04; t < jump + .04; t += 1 / 800) { deck.show(t); const s = deck.sims[1].state; stray = max(stray, Math.min(hypot(s.x - 60, s.z - 9), hypot(s.x - real[40 * FPS - 1][1].x, s.z - real[40 * FPS - 1][1].z))); } if (stray > 2.5) fail(`a car put back on the road was seen gliding there, ${stray.toFixed(1)} m from both places`);
+if (sims[0].state.x !== live.x || sims[0].state.yaw !== live.yaw) fail('the replay moved the real car'); const per = tape.bytes / (SECS * 30 * 2); if (per > 120) fail(`${per.toFixed(0)} bytes per car and sample`);
+deck.show(5); if (deck.cmds[0].throttle !== 1 || deck.lanes[1] !== -1) fail('pedals or lanes lost'); tape.clear(); if (tape.samples) fail('clear');
+console.log(bad ? `${bad} problems` : `PASS  within ${(far * 100).toFixed(1)} cm and ${(turn * 57.3).toFixed(2)} degrees, speed within ${vel.toFixed(2)} m/s, ${per.toFixed(0)} bytes per car and sample`); process.exit(bad ? 1 : 0);

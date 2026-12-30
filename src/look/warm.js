@@ -1,0 +1,12 @@
+// เตรียมการ์ดจอให้เสร็จก่อนเปิดม่าน ภาพจึงไม่สะดุดตอนของชิ้นหนึ่งโผล่มาครั้งแรก (เช่น หิมะโดนกระจกหน้าครั้งแรก การ์ดจอต้องแปลงโปรแกรมวาดหยดน้ำกลางทาง)
+//   await build(renderer, scene, camera, target)   แปลงโปรแกรมของทุกวัสดุในฉากพร้อมกัน รวมชิ้นที่ยังซ่อนอยู่   target = ที่ที่จะวาดฉากจริง (โปรแกรมต่างกันตามปลายทาง)
+//   const back = expose(scene); วาดหนึ่งภาพแบบเดียวกับตอนเล่น; back()   เผยของทุกแบบแบบละชิ้น ชิ้นละสามเหลี่ยมเดียว จึงเร็ว   แปลงโปรแกรมของเงา ส่งภาพพื้นผิว และจับคู่โปรแกรมกับปลายทางให้ครบ แล้วคืนทุกอย่างเหมือนเดิม
+// เรียกหลังตั้งไฟ หมอก และเงาแล้ว เพราะจำนวนไฟเปลี่ยน = ทุกโปรแกรมต้องแปลงใหม่
+export async function build(renderer, scene, camera, target = null, most = 8000) { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); const done = renderer.compileAsync(scene, camera); renderer.setRenderTarget(was); await Promise.race([done, new Promise(ok => setTimeout(ok, most))]); }
+const kind = (o, list) => { const g = o.geometry, D = o.customDepthMaterial; return [...list.map(m => m.uuid), D ? D.uuid : '', o.isInstancedMesh ? 'i' + (o.instanceColor ? 'c' : '') : '', o.isSkinnedMesh ? 's' : '', g ? Object.keys(g.attributes).sort().join() + (g.index ? '#' : '') + Object.keys(g.morphAttributes).length : '', o.castShadow ? 'x' : '', o.type].join('|'); };
+export function expose(scene) { const undo = [], seen = new Set(), put = (o, k, v) => { const was = o[k]; if (was === v) return; undo.push(() => { o[k] = was; }); o[k] = v; }, dark = new Set(), pick = [];
+  const walk = (o, on) => { on = on && o.visible; if (o.isLight && !on) dark.add(o); if (o.material) { const list = [].concat(o.material), k = kind(o, list); if (seen.has(k)) put(o.layers, 'mask', 0); else { seen.add(k); pick.push([o, list]); } } for (const c of o.children) walk(c, on); }; walk(scene, true);
+  for (const l of dark) put(l.layers, 'mask', 0); // ไฟที่ปิดอยู่ต้องปิดต่อ จำนวนไฟห้ามเปลี่ยน
+  for (const [o, list] of pick) { for (let p = o; p; p = p.parent) put(p, 'visible', true); put(o, 'frustumCulled', false); if (o.isInstancedMesh) put(o, 'count', 1); const g = o.geometry; if (g) { if (g.isInstancedBufferGeometry) put(g, 'instanceCount', 1); if (list.length < 2 && g.drawRange.count !== 3) { const { start, count } = g.drawRange; undo.push(() => g.setDrawRange(start, count)); g.setDrawRange(0, 3); } } }
+  scene.traverse(o => { if (o.isLight && o.castShadow && !dark.has(o)) o.shadow.needsUpdate = true; });
+  const back = () => { while (undo.length) undo.pop()(); }; back.kinds = pick.length; return back; }

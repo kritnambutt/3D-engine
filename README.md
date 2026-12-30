@@ -17,17 +17,28 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Part | Contents | Where |
 |---|---|---|
 | Surfaces | Asphalt, concrete, wood, grass, tiles, water, and more, tiled in real metres, so no UV work is needed | `src/assets/skins.js`, images in `textures/` |
-| Trees | 20 kinds of trees and shrubs common in Thailand | `src/assets/trees.js` |
+| Trees | 20 kinds of trees and shrubs common in Thailand, and 6 for dense forest | `src/assets/trees.js` |
 | Buildings | 8 styles that fit any outline and number of floors | `src/assets/buildings.js` |
 | Props | Street furniture, lamps, signs, interior items, and structural parts | `src/assets/props.js` |
 | Period rooms | Bed, dresser, table, chair, lamp, rug, curtains, office bench, wall clock, radiator, double door and more from the 1920s to 1950s, 8 radios with working dials, and 6 dolls | `src/assets/home.js`, `src/assets/radios.js`, `src/assets/toys.js` |
 | Railway and camp | Track that follows any path, a wooden boxcar you can walk into, a steam switcher with moving rods, and a 1930s camp with a fire barrel, campfire, torch, lantern, shack and bedrolls. Flames, smoke and steam are animated | `src/assets/rail.js`, `src/assets/camp.js`, `src/look/fire.js` |
 | Nature | 22 rocks, leaves and grasses that sway in the wind, placed one by one or as a whole meadow | `src/assets/nature.js` |
+| Grass carpet | Real grass blades over any ground, light enough for kilometres of roadside | `src/assets/turf.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive, 15 motorcycle models and 5 cars from the 1920s to 1940s, built from the skeleton out. Any of the 203 cars comes apart into named pieces in the order it was put together, and any of them can wear race numbers and stickers | `src/vehicles/`, `src/vehicles/explode.js`, `src/vehicles/stickers.js` |
 | Characters | 17 rigged characters: 14 cartoon ones, from a small child to grandparents, in a range of skin tones, and 3 in an anime style. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. Body muscle and fat are sliders too, for the whole body or for arms, shoulders, chest, abs, back and legs, with eight builds to start from. The neck, face fat and jawline have their own sliders, and by default the face follows the build. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. Characters talk from Thai or English text, walk at any speed, look at each other and act out scenes written as plain data. 29 emotions to start from, 16 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, a standing posture you can tune per person, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). A [Colab notebook](tools/kimodo-poses.ipynb) makes new motions from text. Long hair swings as they move and in the wind. Anime eyes come from one sheet of drawings, a cell for each expression, and you can use a sheet you drew yourself | `src/characters/` |
-| Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position | `src/audio/` |
+| Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position. A second mix for racing adds tyre squeal, brakes, gear shifts, crashes and the cars around you, plus rain, wet roads, puddles, mud, stones and dry leaves | `src/audio/` |
+| Replay | Remembers how every car moved, then shows it again from any camera, at any speed, from any moment | `src/vehicles/tape.js` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
+| Track kit | Lowers any car and gives it a splitter, skirts, a diffuser and a rear wing that suits its body, with real downforce | `src/vehicles/aero.js` |
+| Race circuit | Scenery for a race track of any shape: grandstands with a crowd, pits, tyre walls, gravel traps and bridges | `src/track/circuit.js` |
+| Real city and mountain road | A one-way road from real map points, with a neon city, a tunnel and a mountain road along it | `src/track/street.js`, `tunnel.js`, `mountain.js` |
+| Rally stages | Soft dirt roads that keep every wheel's ruts, on mud, fallen leaves or snow, with jumps, washboards, deep water, forks and drops beside the road. The road can make itself up from a number, for tens of kilometres | `src/track/dirt.js`, `wander.js`, `rally.js`, `src/vehicles/rally.js`, `debris.js` |
+| Rain at night | Wet road with puddles and reflections, rain, city lights and motion blur | `src/look/weather.js`, `wet.js`, `nightmap.js`, `film.js` |
+| Night in the woods | Moon and stars, one real headlight with shadows, beams in the mist, soft focus far away | `src/vehicles/headlamp.js`, `src/look/film.js` |
+| Anime and manga | Cartoon pictures drawn in a single pass, fast enough for a race | `src/look/comic.js` |
+| Race driver | A driver with helmet and gloves whose hands stay on the wheel, a race or rally cockpit and working wipers, for every model | `src/vehicles/driver.js`, `cockpit.js`, `rally-cabin.js`, `wipers.js` |
+| Co-driver | Reads the bends, jumps and deep water of any road, and says when to call each one in time to brake. A second person holds the notebook and turns the pages | `src/track/pacenotes.js`, `src/vehicles/driver.js` |
 | Wind | Movement for flags, banners, and leaves | `src/assets/wind.js` |
 | Drawn styles | Turns any scene into a brown hand-drawn case file, black-and-white ink manga, ink horror in muted colour, or flat-colour anime, without changing models or materials. Line, hatching, colour and brown tone can differ for cars, people, buildings and plants. Adds fog, light beams, depth of field and motion blur | `src/look/styles.js`, `src/look/ink.js`, `src/look/lens.js` |
 | Light and sky | Sun, shadows, sky, baked light, show lighting, floor reflections | `src/look/` |
@@ -78,6 +89,22 @@ Then double-click `dist/index.html`. The page shows every part. You can turn it,
 New cars inherit a sound from their drivetrain, body, rev limit and power-to-weight ratio. Combustion engines use the model's `cyl` when available. To tune the sound alone, add e.g. `audio: { kind: 'sport', cylinders: 6 }` to the model options. Both fields are optional. Choose `car`, `truck` or `sport`. An electric drivetrain always selects the EV motor.
 
 Use `createDriveAudio()` from `@kritnambutt/3d-engine-kit/audio/drive-audio.js` once per player. Call `setCar(model, rig.settings)` when changing cars, `wake()` on a user gesture, then `update(state, throttle, inside, distance)` after placing the camera each frame. Pass the driving state, signed throttle, cabin flag and camera distance in metres. Call `pause()` on blur and `dispose()` on teardown. Run `node tools/check-drive-audio.mjs` to check the fleet.
+
+For racing, use `createRaceAudio()` from `@kritnambutt/3d-engine-kit/audio/race-audio.js`. Every car sounds like it has a race exhaust: more revs, a hard tone on the throttle, and pops when you lift off.
+
+```js
+const sound = createRaceAudio();
+sound.setCar(model, pf);
+sound.setRivals([{ model, pf }]);   // up to 7 or so
+button.onclick = () => sound.wake();
+// every frame, after placing the camera
+sound.update(state, { throttle, brake, inside, distance, ear: { x, z, yaw, vx, vz }, others: [{ state, throttle, x, z, vx, vz }] });
+sound.hit(speed, { near: 1, pan: 0 }); // a crash, speed in metres per second
+```
+
+Call `sound.duck(k)` to make the cars quieter while someone speaks: 0 is as loud as usual, 1 is silent. `createDriveAudio()` has it too.
+
+`ear` is the camera and `others` the cars around you, in the same order as `setRivals`. They get louder, duller and higher or lower in pitch as they pass. All sounds are made from numbers in `race-mix.js`; there are no recordings.
 
 ## Use it in a project
 
@@ -157,6 +184,8 @@ Up to version 0.5 the package was called `3d-engine` and came from GitHub. To mo
 | `pnpm run check:styles` | Checks the picture styles: every setting is in range, each builder marks its kind, and adjusting one kind leaves the others alone |
 | `pnpm run check:parts` | Takes ten different cars apart: the pieces must add up to exactly the same car, every piece needs a name in Thai and English, all of them must return to their place, and stickers must lie on the surface. Takes under a minute. `node tools/check-parts.mjs all` does all 203 cars in several minutes |
 | `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 203 cars with key presses: none may slide unless the handbrake is pulled, or change between D and R while rolling. The steering wheel must reach full lock at any speed, and after a drift or hard braking the car must drive on. Tyres may smoke only in a drift or under hard braking. Takes 30 to 60 seconds |
+| `pnpm run check:aero` | Fits the track kit to every car: no part may sink into the body or hang too low, the front tyres must clear it at full lock, and the splitter must not touch the road under full braking |
+| `pnpm run check:driver` | Puts the driver and wipers in every car: the hands must stay on the wheel, the arms must reach it, the helmet must clear the roof, the display must not hide the road, and the wipers must stay on the glass |
 | `pnpm run check:course` | Has the computer drive two laps of the test course in every car: none may leave the road or touch a rail. With steering help on, a driver who never lifts off the gas must stay in the lane, and with it off the car must get exactly what the driver presses. Auto Pilot must keep to its lane. Then drifts every car into a rail, and it must be able to drive on. Also checks that nothing sticks out over the road and that a car parked on a slope sits on the ground and doesn't roll away. Takes under a minute |
 | `pnpm run check:characters` | Checks every character without a browser, in about five minutes: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit, and tries jackets over different tops and every body build. Runs `check:anime` first. To check only some characters, name them: `node tools/check-characters.mjs praew` |
 | `pnpm run check:anime` | Checks the anime parts in about 25 seconds: the shape of the heads, eyeballs that stay in their sockets, lids that close, mouths that open, the nose, hair locks, hats over them, and hair that swings, comes to rest and never jumps, also in GLB files |
@@ -196,7 +225,7 @@ GitHub Actions checks the library and publishes it. There is no password or toke
 - **Here**: anything a second project could use, such as a tree, a surface, a car, or a lighting effect.
 - **In the project**: anything tied to one place or one game, such as a building's dimensions, a booth layout, or game rules.
 
-The engine never imports from a project. How to add parts is described in `docs/assets.md`, `docs/vehicles.md`, `docs/car-parts.md` and `docs/characters.md` (in Thai).
+The engine never imports from a project. How to add parts is described in `docs/assets.md`, `docs/vehicles.md`, `docs/scenes.md`, `docs/car-parts.md` and `docs/characters.md` (in Thai).
 
 ## Accuracy
 

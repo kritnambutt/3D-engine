@@ -25,3 +25,16 @@ scene.add(meadow({
 - Without `color`, `meadow` picks colours at random. Use `color: 0` for a lawn, or the tiles show as a patchwork.
 - Grass sways in the same wind as flags and trees.
 - 1,500 tall clumps plus 1,500 lawn tiles is several million triangles. That suits close shots. For wide views, lower `n` or cover only what the camera sees.
+
+For a wide lawn or kilometres of roadside, use a grass carpet instead. Blades are dense near the camera and thin out until only the ground surface is left:
+
+```js
+import { carpet } from '@kritnambutt/3d-engine-kit/assets/turf.js';
+
+const turf = carpet(lawn.geometry, {
+  density: 9,                                     // tufts per square metre
+  size: (x, z, y) => onPath(x, z) ? 0 : 1,        // 0 none, 1 mown, 3 long
+});
+scene.add(turf.root);
+turf.update(camera.position.x, camera.position.z); // when the camera moves
+```

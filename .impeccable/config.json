@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "src/gallery.html"
+        ],
+        "createdAt": "2026-12-26T09:44:46.766Z",
+        "reason": "Codex review: gallery uses the shared ink, paper and background tokens from test-drive.html and matches the embedding Viewer.astro iframe background #eceae3."
+      }
+    ]
+  }
+}

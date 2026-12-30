@@ -1,0 +1,16 @@
+// ตรวจช่วงล่างบนทางขรุขระ แบบไม่ใช้เบราว์เซอร์: node tools/check-jump.mjs [ชื่อรุ่น ...]   ไม่ใส่ชื่อ = ทุกรุ่น ราวครึ่งนาที
+// ลูกระนาดเดี่ยว ลูกระนาดชุด และเนินกระโดดสูง 1.2 ม.   ตกเมื่อโช้กยุบเลยตัวกันกระแทก รถถูกดีดสูงกว่าที่ควร กลิ้งหน้าหลัง กระดอนไม่หยุด หรือค่าพัง
+import { MODELS } from '../src/vehicles/models.js';
+import { platform } from '../src/vehicles/chassis.js';
+import { createSim } from '../src/vehicles/physics.js';
+const { max, min, abs, cos, PI } = Math, ids = process.argv.slice(2).filter(a => a[0] !== '-'), all = process.argv.includes('-v');
+const hump = (z, a, h, L) => z > a && z < a + L ? h * (1 - cos((z - a) / L * 2 * PI)) / 2 : 0;
+export const ROADS = { one: [z => hump(z, 30, .08, .9), 33.6], six: [z => { let y = 0; for (let i = 0; i < 6; i++) y += hump(z, 30 + i * 1.2, .05, .5); return y; }, 39.5], crest: [z => hump(z, 30, 1.2, 16), 48.6] };
+// คืนค่า: up = ยุบสุดเกินที่ควร (ซม.)  press = ยุบสุด  rise = ตัวรถสูงสุดเทียบพื้นราบ  air = ทุกล้อลอย (วินาที)  tilt = หัวเงยหรือปักสุด (องศา)  calm = นิ่งหลังพ้นลูกกี่วินาที
+export function ride(pf, road, kmh, throttle = .12) { const [f, end] = ROADS[road], g = (x, z) => f(z), sim = createSim(pf, { game: true }), dt = 1 / 120; sim.reset({ v: kmh / 3.6 }); const r = { press: 0, rise: 0, air: 0, tilt: 0, calm: 0, thud: 0, ok: true }; let past = 0;
+  for (let i = 0; i < 120 * 9; i++) { const s = sim.step(dt, { throttle }, g); if (!Number.isFinite(s.y + s.x + s.pitch)) return { ...r, ok: false }; for (const w of s.wheels) r.press = max(r.press, w.u); r.rise = max(r.rise, s.y); r.tilt = max(r.tilt, abs(s.pitch) * 180 / PI); r.thud = max(r.thud, s.thud || 0); if (s.wheels.every(w => w.N <= 0)) r.air += dt; if (s.z > end) { past += dt; if (abs(s.y) > .012 || abs(s.pitch) > .012) r.calm = past; } } return r; }
+if (process.argv[1]?.endsWith('check-jump.mjs')) { /* เนิน 1.2 ม. ที่ 100 กม./ชม. ก้อนน้ำหนักที่ไหลตามลาดแล้วลอยอิสระขึ้นไปได้ราว 3.1 ม. สูงกว่านั้นแปลว่าสปริงดีดรถ */ const bad = [], rows = [], T = [['one', 25], ['one', 60], ['six', 40], ['crest', 60], ['crest', 100]];
+  for (const id of ids.length ? ids : Object.keys(MODELS)) { const pf = platform(MODELS[id]), S = max(...pf.vehicle.axles.map(a => a.suspensionTravel)) / 2; for (const [road, kmh] of T) { const r = ride(pf, road, kmh), say = `${id} ${road} ${kmh} กม./ชม.`; rows.push({ car: id, road, kmh, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(3) : v])), travel: S });
+    if (!r.ok) bad.push(`${say}: ค่าพัง`); if (r.press > S + .07) bad.push(`${say}: ยุบ ${(r.press * 100).toFixed(1)} ซม. เกิน ${((S + .07) * 100).toFixed(1)}`); if (r.rise > 3.35) bad.push(`${say}: ลอยสูง ${r.rise.toFixed(2)} ม.`); if (r.tilt > 16) bad.push(`${say}: หัวเงยหรือปัก ${r.tilt.toFixed(0)} องศา`); if (r.calm > (road === 'crest' ? 2.6 : 1)) bad.push(`${say}: กระดอนต่ออีก ${r.calm.toFixed(1)} วินาที`); } }
+  if (all || ids.length) console.table(rows); else console.table(T.map(([road, kmh]) => { const q = rows.filter(r => r.road === road && r.kmh === kmh); return { road, kmh, ...Object.fromEntries(['press', 'rise', 'air', 'tilt', 'calm', 'thud'].map(k => [k, max(...q.map(r => r[k]))])) }; }));
+  if (bad.length) { console.error(bad.slice(0, 25).join('\n') + `\nไม่ผ่าน ${bad.length} ข้อ`); process.exit(1); } console.log(`ผ่าน ${rows.length} ครั้ง`); }

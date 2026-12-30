@@ -17,7 +17,8 @@ export function platform(m) { const S = shape(m), { d } = S, ladder = m.ladder ?
   // power.coast = ปล่อยคันเร่งจนช้าแล้วรถทำอะไร: creep ไหลเองช้าๆ แบบเกียร์ออโต้ (รถไฟฟ้าส่วนใหญ่ทำเหมือนกัน)  hold มอเตอร์หน่วงจนหยุดแล้วเบรกค้างให้ (คู่มือ Tesla เรียก Hold)  roll ไหลฟรี (เกียร์ธรรมดา)
   return { vehicle, ...(ev ? { motors: power.motors } : { engine: power.engine, gearbox: power.gearbox }), power: { kw: power.kw, nm: power.nm, box: power.box, coast: ev && m.brand === 'Tesla' ? 'hold' : ev || /^(auto|dct|cvt)$/.test(power.box) ? 'creep' : 'roll' }, suspension: susp || vehicle.axles.map(a => a.suspension), from, claims, drv, ev, ladder, tw, track, S }; }
 
-export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track, tw, vehicle } = pf, { d } = S, Z = zones(S), N = {}, K = [], hx = track / 2, { rw, za, gc, hw } = d, rr = rw - (d.wall ?? .108), race = d.type === 'race', pick = d.type === 'pickup';
+// bare = ห้องโดยสารแบบรถแรลลี่: ถอดคอนโซล จอกลาง และเบาะทุกตัวออก เหลือพื้นกับแผงหน้าปัด (ของที่ใส่แทนอยู่ใน rally-cabin.js)
+export function chassis(m, { bare = false, race: raced = bare } = {}) { const pf = platform(m), { S, ev, ladder, drv, track, tw, vehicle } = pf, { d } = S, Z = zones(S), N = {}, K = [], hx = track / 2, { rw, za, gc, hw } = d, rr = rw - (d.wall ?? .108), race = d.type === 'race', pick = d.type === 'pickup';
   Z.hx = hx; const node = (name, parent, p, fn) => { const bag = new Bag(); fn?.(bag); N[name] = { parent, p, bag }; return N[name]; }, lk = (name, kind, a, b, o) => K.push({ name, kind, a, b, ...o }); const X = [1, 0, 0], ZZ = [0, 0, 1];
   const yf = gc + (ladder ? .2 : .06), zC = S.zC, front = drv !== 'rwd' && drv !== 'evr', rear = drv !== 'fwd' && drv !== 'evf', live = vehicle.axles[1].suspension.includes('live'), beam = vehicle.axles[1].suspension === 'twist-beam', wish = vehicle.axles[0].suspension === 'double-wishbone';
   // ---------- โครงหลัก ----------
@@ -61,9 +62,11 @@ export function chassis(m) { const pf = platform(m), { S, ev, ladder, drv, track
   // เหล็กกันโคลงหน้าและก้านต่อ
   node('AntiRollBar', null, [0, rw - .1, za - .3], b => { const w = hx - .2; b.pipe('frame', [[-w, .02, .2], [-w, .01, .04], [-w + .05, 0, 0], [0, 0, 0], [w - .05, 0, 0], [w, .01, .04], [w, .02, .2]], .012, 8); }); for (const [sd, s] of [['L', 1], ['R', -1]]) lk('DropLink' + sd, 'rod', ['AntiRollBar', [s * (hx - .2), .02, .2]], ['KnuckleF' + sd, [-s * .13, .09, -.05]]);
   // ---------- ห้องโดยสาร ----------
-  node('Cabin', null, [0, 0, 0], b => cabin(b, S, Z, m, A, { hump: ev ? gc + .2 : m.mid ? gc + .24 : ladder || drv === 'rwd' ? max(N.Gearbox.top, rw + .08) : max(gc + .24, rear ? rw + .09 : 0), lon: !ev && !m.mid && (ladder || drv === 'rwd'), tc: N.TransferCase ? [N.TransferCase.p[1] + .13, N.TransferCase.p[2]] : null }));
+  if (raced && A && (bare || !m.cockpit)) { /* คนขับแข่งนั่งชิดพวงมาลัยกว่ารถบ้าน แผงหน้าปัดที่ยื่นมาทับพวงมาลัยต้องถอยไปข้างหน้า   แรลลี่ถอยไกลกว่า มีเข่า สมุด และคันโยกเพิ่ม */ const e = driverEye(S, A.wheel, A.zs, A.fy)[2]; A.zD = max(A.zD, min(e + (bare ? .62 : .56), S.zC - (bare ? .08 : .15), A.zW - .08)); }
+  const hump = ev ? gc + .2 : m.mid ? gc + .24 : ladder || drv === 'rwd' ? max(N.Gearbox.top, rw + .08) : max(gc + .24, rear ? rw + .09 : 0); node('Cabin', null, [0, 0, 0], b => cabin(b, S, Z, m, A, { bare, hump, lon: !ev && !m.mid && (ladder || drv === 'rwd'), tc: N.TransferCase ? [N.TransferCase.p[1] + .13, N.TransferCase.p[2]] : null }));
   tuck(N, S, m.cockpit ? .004 : GAP.Cabin);
-  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za }, eye: driverEye(S, sw, race ? -.32 : A.zs, race ? .02 : A.fy), dash: dash(S, A, m) }; }
+  for (const g of Object.values(N.Cabin?.bag.m || {})) for (let i = 1; i < g.P.length; i += 3) g.P[i] = max(g.P[i], gc + .01); // ขาเบาะรถเตี้ยเคยห้อยพ้นใต้ท้อง
+  return { nodes: N, links: K, corners: C, pf, S, Z, rest: { rw, hx, za }, eye: driverEye(S, sw, race ? -.32 : A.zs, race ? .02 : A.fy), dash: dash(S, A, m), cab: { ...A, hump, bare } }; }
 // โครงต้องอยู่ใต้ผิวเสมอ: S.f คือระยะจากผิว (ลบ = ข้างใน) ชิ้นไหนโผล่พ้นผิวให้กดกลับเข้าไป เครื่องยนต์เลื่อนลงทั้งก้อนก่อน
 const GAP = { Engine: .03, Cabin: .035, BodyCage: .018, Frame: .02 };
 function tuck(N, S, cab) { const n = [0, 0, 0]; for (const [name, gap] of Object.entries({ ...GAP, Cabin: cab })) { const v = N[name]; if (!v) continue; const [ox, oy, oz] = v.p, B = Object.values(v.bag.m); if (name === 'Engine') { let w = 0; for (const { P } of B) for (let i = 0; i < P.length; i += 3) w = max(w, S.f(P[i] + ox, P[i + 1] + oy, P[i + 2] + oz) + gap); v.p[1] -= min(w, .11); }

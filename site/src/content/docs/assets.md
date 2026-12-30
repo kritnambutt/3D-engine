@@ -31,6 +31,8 @@ Vehicles have layers of their own: see [Show and hide layers](/vehicles/#show-an
 | Period rooms, radios, dolls | `assets/home.js`, `assets/radios.js`, `assets/toys.js` | [Period rooms](/rooms/) |
 | Railway and camp | `assets/rail.js`, `assets/camp.js` | [Railway and camp](/railway/) |
 | Rocks, leaves, grass | `assets/nature.js` | [Nature](/nature/) |
+| Grass carpet | `assets/turf.js` | [Nature](/nature/) |
+| City, rally and circuit tracks, weather, driver | `track/`, `look/`, `vehicles/driver.js` | [City, rain, rally and driver](/scenes/) |
 | Surfaces | `assets/skins.js` | [Surfaces](/surfaces/) |
 | Picture styles | `look/styles.js`, `look/ink.js`, `look/lens.js` | [Picture styles](/styles/) |
 

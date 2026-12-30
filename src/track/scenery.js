@@ -3,75 +3,37 @@
 // ตำแหน่งในไฟล์นี้เขียนเป็นพิกัดแผนที่ [ตะวันออก, เหนือ] = [−x, z] อ่านตรงกับแผนที่ย่อบนจอ
 import * as THREE from 'three';
 import { skin, plain, water } from '../assets/skins.js';
-import { Clay, propGeometry, propMaterial, scatter } from '../assets/props.js';
-import { grove, rng, treeGeometry, TREES } from '../assets/trees.js';
+import { rng } from '../assets/trees.js';
 import { town } from '../assets/buildings.js';
 import { Mesher } from '../mesher.js';
-const { min, max, abs, hypot, sin, cos, floor, round, ceil, PI } = Math, mix = (a, b, t) => a + (b - a) * t, ramp = (a, b, v) => max(0, min(1, (v - a) / (b - a))), smooth = (a, b, v) => { const t = ramp(a, b, v); return t * t * (3 - 2 * t); };
-const hash = (i, j) => { const s = sin(i * 127.1 + j * 311.7) * 43758.5453; return s - floor(s); }, noise = (x, z) => { const i = floor(x), j = floor(z), u = smooth(0, 1, x - i), v = smooth(0, 1, z - j); return mix(mix(hash(i, j), hash(i + 1, j), u), mix(hash(i, j + 1), hash(i + 1, j + 1), u), v); };
-const SEA = -1.2, CELL = 7, HILLY = { forest: 1, view: .8, coast: .25, start: .05, garden: .08 }, PORT = [378, -46, 482, 121]; // PORT = ลานท่าเรือ [ตะวันตก, ใต้, ตะวันออก, เหนือ]
+import { createLand, createSite, hash, mix, noise, ramp, smooth } from './site.js';
+const { min, max, abs, hypot, sin, cos, floor, round, PI } = Math;
+const SEA = -1.2, HILLY = { forest: 1, view: .8, coast: .25, start: .05, garden: .08 }, PORT = [378, -46, 482, 121]; // PORT = ลานท่าเรือ [ตะวันตก, ใต้, ตะวันออก, เหนือ]
 
 // ---------- พื้นดิน ----------
-// ชิดถนนสูงเท่าถนน ห่างออกไปค่อยๆ กลายเป็นเนินตามธรรมชาติ
-function createLand(course) {
-  const { X, Z, Y, L, R, count: N, near } = course, every = n => { const a = []; for (let i = 0; i < N; i += n) a.push([X[i], Z[i], Y[i], HILLY[course.point(i * course.step).zone] || 0]); return a; }, few = every(9), many = every(4);
-  const blend = (A, x, z, soft, pow) => { let a = 0, y = 0, h = 0; for (const n of A) { const d = 1 / ((x - n[0]) * (x - n[0]) + (z - n[1]) * (z - n[1]) + soft), k = pow > 2 ? d * d * d * d * d : d * d; a += k; y += k * n[2]; h += k * n[3]; } return [y / a, h / a]; };
-  const shore = z => mix(536 + 9 * sin(z / 37) + 5 * sin(z / 13), PORT[2] - 4, smooth(170, 128, z) * smooth(-96, -52, z)), lake = (m, z) => 1 - hypot((m - 250) / 185, (z - 238) / 70) + (noise(m / 38, z / 38) - .5) * .22;
-  function nature(x, z, e) { const m = -x, [b, h] = blend(few, x, z, 130, 2), rim = max(ramp(-40, -200, m), ramp(575, 720, z) * ramp(560, 440, m), ramp(-150, -260, z) * ramp(480, 380, m)); let y = b + h * smooth(5, 75, e) * (noise(x / 64, z / 64) * 30 + noise(x / 24, z / 24) * 7 - 11) + rim * (14 + 34 * noise(x / 70 + 5, z / 70)) + noise(x / 17, z / 17) * .5 * (1 - rim); y = max(y, -.25); if (z < PORT[3] + 30 && m > PORT[0] - 40) y = mix(y, .5, smooth(PORT[0] - 40, PORT[0] - 8, m) * smooth(PORT[3] + 30, PORT[3], z)); const k = smooth(-.1, .12, lake(m, z)); if (k) y = mix(y, -3.6, k); return mix(y, -8, smooth(-8, 26, m - shore(z))); }
-  const beyond = (x, z) => { const p = near(x, z); return abs(p.side) - (p.side > 0 ? L[p.i] : R[p.i]); }, exact = (x, z) => { const e = beyond(x, z) - 1; if (e <= 0) return course.ground(x, z); return mix(blend(many, x, z, 3, 5)[0] - .05, nature(x, z, e), smooth(0, 24, e)); };
-  const x0 = min(...X) - 190, z0 = min(...Z) - 190, nx = ceil((max(...X) + 230 - x0) / CELL), nz = ceil((max(...Z) + 210 - z0) / CELL), H = new Float32Array((nx + 1) * (nz + 1)), p = [], c = [], idx = [], id = (i, j) => i * (nz + 1) + j;
-  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = x0 + i * CELL, z = z0 + j * CELL, e = beyond(x, z), y = H[id(i, j)] = exact(x, z) - .75 * (1 - smooth(1, 11, e)), wild = noise(x / 31 + 9, z / 31), beach = smooth(1.1, -.6, y), wet = smooth(-.9, -1.8, y); p.push(x, y, z); const g = mix(.86, 1.18, wild) * mix(1, .74, smooth(9, 26, y)); c.push(mix(g * mix(.8, 1.12, wild), 2.05, beach) * (1 - wet * .5), mix(g, 1.62, beach) * (1 - wet * .4), mix(g * .82, 1.75, beach) * (1 - wet * .35)); }
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = id(i, j), b = id(i + 1, j), d = id(i, j + 1), e = id(i + 1, j + 1); idx.push(a, e, b, a, d, e); }
-  // ความสูงบนแผ่นสามเหลี่ยมจริง ของที่วางจึงไม่ลอยและไม่จม
-  const height = (x, z) => { const u = min(nx - .001, max(0, (x - x0) / CELL)), v = min(nz - .001, max(0, (z - z0) / CELL)), i = floor(u), j = floor(v), f = u - i, g = v - j, a = H[id(i, j)], e = H[id(i + 1, j + 1)]; return f > g ? a + (H[id(i + 1, j)] - a) * f + (e - H[id(i + 1, j)]) * g : a + (e - H[id(i, j + 1)]) * f + (H[id(i, j + 1)] - a) * g; };
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx); g.computeVertexNormals(); return { geo: g, height, exact, beyond, box: [x0, z0, x0 + nx * CELL, z0 + nz * CELL] };
-}
+const shore = z => mix(536 + 9 * sin(z / 37) + 5 * sin(z / 13), PORT[2] - 4, smooth(170, 128, z) * smooth(-96, -52, z)), lake = (m, z) => 1 - hypot((m - 250) / 185, (z - 238) / 70) + (noise(m / 38, z / 38) - .5) * .22;
+function nature(x, z, e, b, h) { const m = -x, rim = max(ramp(-40, -200, m), ramp(575, 720, z) * ramp(560, 440, m), ramp(-150, -260, z) * ramp(480, 380, m)); let y = b + h * smooth(5, 75, e) * (noise(x / 64, z / 64) * 30 + noise(x / 24, z / 24) * 7 - 11) + rim * (14 + 34 * noise(x / 70 + 5, z / 70)) + noise(x / 17, z / 17) * .5 * (1 - rim); y = max(y, -.25); if (z < PORT[3] + 30 && m > PORT[0] - 40) y = mix(y, .5, smooth(PORT[0] - 40, PORT[0] - 8, m) * smooth(PORT[3] + 30, PORT[3], z)); const k = smooth(-.1, .12, lake(m, z)); if (k) y = mix(y, -3.6, k); return mix(y, -8, smooth(-8, 26, m - shore(z))); }
 
-export function createScenery(course) {
-  const root = new THREE.Group(), land = createLand(course), { count: N, step: ds, length, point, W } = course, R = rng(41); root.name = 'course';
-  const add = (geo, mat, name, cast = false) => { const m = new THREE.Mesh(geo, mat); m.name = name; m.receiveShadow = true; m.castShadow = cast; root.add(m); return m; }, lawn = skin('lawn', {}, { vertexColors: true }), hard = skin('concrete', { color: 0xa9a69d, joint: [6, 6, .03, .08], stain: .5 }, { vertexColors: true });
+// grass = หญ้าใบจริงบนไหล่ทางกี่กอต่อตารางเมตร (0 = มีแค่ผิวพื้น)
+export function createScenery(course, { grass = 0 } = {}) {
+  const firm = z => z === 'town' || z === 'port', land = createLand(course, { hills: HILLY, nature }), { count: N, step: ds, length, point } = course;
+  const { root, R, add, lawn, hard, zones, GAP, ribbon, side, turf, paint, at, strip, off, kerbs, grid, painted, barriers, rest, things, put, by, signs, taken, trees, inside, claim, beside, spot, plot, grow, any, kin, avenue, wood, wall, finish } = createSite(course, land, { firm }); root.name = 'course';
   add(land.geo, lawn, 'land');
   const sea = add(new THREE.PlaneGeometry(5200, 5200), water(0x2c6470, {}, .35), 'water'); sea.rotation.x = -PI / 2; sea.position.set(-250, SEA, 230);
 
-  // ---------- แถบยาวตามถนน ----------
-  const zones = Array.from({ length: N + 1 }, (_, i) => point(i * ds).zone), GAP = 2, rows = []; for (let i = 0; i <= N; i += GAP) rows.push(i); if (rows.at(-1) !== N) rows.push(N);
-  // cut(ข้อมูลจุดบนถนน) คืน [[เยื้องซ้าย, สูงหรือ undefined = ตามพื้น, ความสว่าง], ...] เรียงซ้ายไปขวา   ต่อเฉพาะช่วงที่ when เป็นจริง
-  function ribbon(cut, when = () => true) { const p = [], c = [], idx = []; let was = 0, live = false; for (const i of rows) { const q = point(min(i * ds, length - 1e-6)), k = p.length / 3; if (!when(zones[min(i, N - 1)], i)) { live = false; continue; } const C = cut(q, i); for (const [side, y, t = 1] of C) { const x = q.x + cos(q.h) * side, z = q.z - sin(q.h) * side; p.push(x, y ?? land.exact(x, z), z); c.push(t, t, t); } if (live) for (let j = 0; j < C.length - 1; j++) idx.push(was + j, was + j + 1, k + j, was + j + 1, k + j + 1, k + j); was = k; live = true; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; }
+  // ---------- ผิวถนน ไหล่ทาง สีบนถนน ----------
   // ผิวถนน: ตรงที่ล้อวิ่งเข้มกว่า ริมถนนซีดกว่า
-  const road = q => [1, .6, .33, 0, -.33, -.6, -1].map((k, i) => [k * (q.w + .12), q.y, [1.12, .9, .86, 1, .86, .9, 1.12][i]]), firm = z => z === 'town' || z === 'port', side = (q, s) => { const e = s > 0 ? q.l : q.r, w = q.w, A = [[w + .1], [w + .4], [w + .95], [w + 1.35], [e], [e + 1], [e + 2.6], [e + 5]].map(([d], i) => [s * d, undefined, i < 2 ? .8 : 1]); const o = A[7], x = q.x + cos(q.h) * o[0], z = q.z - sin(q.h) * o[0]; A.push([o[0], land.exact(x, z) - 1.8, .8]); return s > 0 ? A.reverse() : A; };
+  const road = q => [1, .6, .33, 0, -.33, -.6, -1].map((k, i) => [k * (q.w + .12), q.y, [1.12, .9, .86, 1, .86, .9, 1.12][i]]);
   add(ribbon(road, z => z !== 'port'), skin('asphalt', {}, { vertexColors: true }), 'road'); add(ribbon(road, (z, i) => z === 'port' || zones[min(N, i + GAP)] === 'port' || zones[max(0, i - GAP)] === 'port'), skin('concrete', { color: 0x9b9a94, joint: [5, 5, .03, .1], stain: .7, macro: .4 }, { vertexColors: true }), 'yard');
-  for (const s of [1, -1]) { add(ribbon(q => side(q, s), z => !firm(z)), lawn, 'verge'); add(ribbon(q => side(q, s), (z, i) => firm(z) || firm(zones[min(N, i + GAP)]) || firm(zones[max(0, i - GAP)])), hard, 'pavement'); }
+  const verges = []; for (const s of [1, -1]) { const g = ribbon(q => side(q, s), z => !firm(z)); verges.push(g); add(g, lawn, 'verge'); add(ribbon(q => side(q, s), (z, i) => firm(z) || firm(zones[min(N, i + GAP)]) || firm(zones[max(0, i - GAP)])), hard, 'pavement'); }
+  const W0 = 0xeceae2, YEL = 0xe3b02a;
+  for (let s = 0; s < length; s += 4) { const q = point(s + 2), e = min(length, s + 4); if (q.zone === 'port') continue; for (const d of [1, -1]) strip(paint, s, e, p => d * (p.w - .26) + .07, p => d * (p.w - .26) - .07, W0); if (s > 24) { if (abs(q.k) > 1 / 130) for (const d of [.09, -.21]) strip(paint, s, e, off(d + .12), off(d), YEL); else if (s % 12 < 4) strip(paint, s, e, off(.07), off(-.07), YEL); } } kerbs(); grid();
+  // ช่องจอดตู้ในท่าเรือ
+  const yard = course.plan.filter(q => q.zone === 'port'); for (let s = yard[0].s0 + 18; s < yard.at(-1).s1 - 16; s += 6) for (const d of [1, -1]) { const q = point(s); if (q.w > 10) strip(paint, s, s + .16, off(d > 0 ? q.w - .5 : -q.w + 4), off(d > 0 ? q.w - 4 : -q.w + .5), YEL); } painted();
 
-  // ---------- สีบนถนน และขอบนูนแดงขาวด้านในโค้ง ----------
-  const paint = new Clay(), curbs = new Clay(), W0 = 0xeceae2, YEL = 0xe3b02a, RED = 0xc6362c, at = (q, d, up) => { const x = q.x + cos(q.h) * d, z = q.z - sin(q.h) * d; return [x, course.ground(x, z) + up, z]; };
-  // a, b = ระยะเยื้องของขอบซ้ายกับขวา คิดใหม่ทุกปลายท่อน เส้นจึงต่อเนื่องแม้ถนนเปลี่ยนความกว้าง
-  const strip = (g, s0, s1, a, b, k, up = .012) => { const n = max(1, ceil((s1 - s0) / 2)); for (let j = 0; j < n; j++) { const p = point(s0 + (s1 - s0) * j / n), q = point(min(length - 1e-6, s0 + (s1 - s0) * (j + 1) / n)); g.quad(at(p, a(p), up), at(p, b(p), up), at(q, b(q), up), at(q, a(q), up), k); } }, off = d => () => d;
-  for (let s = 0; s < length; s += 4) { const q = point(s + 2), e = min(length, s + 4); if (q.zone === 'port') continue; for (const d of [1, -1]) strip(paint, s, e, p => d * (p.w - .26) + .07, p => d * (p.w - .26) - .07, W0); if (s > 24) { if (abs(q.k) > 1 / 130) for (const d of [.09, -.21]) strip(paint, s, e, off(d + .12), off(d), YEL); else if (s % 12 < 4) strip(paint, s, e, off(.07), off(-.07), YEL); } }
-  for (let s = 0; s < length; s += 1.6) { const q = point(s + .8); if (abs(q.curb) < .6) continue; const d = Math.sign(q.curb), k = round(s / 1.6) % 2 ? RED : 0xf2f0ea, e = [-.1, .35, .95, 1.35]; for (let j = 0; j < 3; j++) strip(curbs, s, s + 1.6, p => d > 0 ? p.w + e[j + 1] : -p.w - e[j], p => d > 0 ? p.w + e[j] : -p.w - e[j + 1], k, .015); }
-  // เส้นเริ่มลายหมากรุก ช่องจอดตู้ในท่าเรือ
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 14; j++) { const w = W[14], a = w - .3 - j * (2 * w - .6) / 14; strip(paint, course.line + i * .8, course.line + i * .8 + .8, off(a), off(a - (2 * w - .6) / 14), (i + j) % 2 ? 0x1b1d1f : 0xf4f3ee, .014); }
-  const yard = course.plan.filter(q => q.zone === 'port'); for (let s = yard[0].s0 + 18; s < yard.at(-1).s1 - 16; s += 6) for (const d of [1, -1]) { const q = point(s); if (q.w > 10) strip(paint, s, s + .16, off(d > 0 ? q.w - .5 : -q.w + 4), off(d > 0 ? q.w - 4 : -q.w + .5), YEL); }
-  const coat = o => plain(0xffffff, { vertexColors: true, roughness: .7, polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o }); add(paint.geo(), coat(4), 'paint'); add(curbs.geo(), coat(1), 'curb');
-
-  // ---------- ราวกั้น ----------
-  // ชิ้นยาว len เมตรวางต่อปลายชนปลาย โค้งแคบใช้ท่อนสั้นลง เสาตั้งตรงเสมอแต่ตัวราวเอียงตามทางชัน
-  const M = new THREE.Matrix4(), chunk = 260; function fence(id, len, s0, s1, s) { const pts = [], lim = q => s > 0 ? q.l : q.r; let a = s0; while (a < s1) { const q = point(a), d = lim(q); pts.push(at(q, s * d, 0)); a += len / max(.35, 1 - q.k * s * d) * (abs(q.k) > 1 / 45 ? .6 : 1); } pts.push(at(point(s1 - 1e-6), s * lim(point(s1 - 1e-6)), 0)); const L = []; for (let i = 0; i < pts.length - 1; i++) { const [p, q] = [pts[i], pts[i + 1]], dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l = hypot(dx, dz) || 1, f = s > 0 ? -1 : 1; L.push(M.set(f * dz / l, 0, f * dx / len, (p[0] + q[0]) / 2, 0, 1, f * dy / len, (p[1] + q[1]) / 2, -f * dx / l, 0, f * dz / len, (p[2] + q[2]) / 2, 0, 0, 0, 1).clone()); } const I = new THREE.InstancedMesh(propGeometry(id), propMaterial(), L.length); L.forEach((m, i) => I.setMatrixAt(i, m)); I.name = id; I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); root.add(I); }
-  const wall = z => z === 'town' || z === 'port' || z === 'start'; for (const s of [1, -1]) for (let i = 0; i < N;) { const k = wall(zones[i]); let j = i; while (j < N && wall(zones[j]) === k && (j - i) * ds < chunk) j++; fence(k ? 'jersey' : 'guardrail', k ? 3 : 4, i * ds, j * ds, s); i = j; }
-
-  // ---------- ของที่วางนับชิ้น ----------
-  const rest = (x, z) => land.beyond(x, z) < 6 ? max(land.exact(x, z), land.height(x, z)) : land.height(x, z); // ชิดถนนยืนบนไหล่ทาง ไกลออกไปยืนบนแผ่นดิน
-  const things = [], put = (id, m, n, a = 0, o = {}) => things.push({ id, x: -m, z: n, y: rest(-m, n), a, ...o }), by = (id, s, d, turn = 0, o = {}) => { const q = point(s), S = d > 0 ? 1 : -1, e = (S > 0 ? q.l : q.r) + abs(d), x = q.x + cos(q.h) * S * e, z = q.z - sin(q.h) * S * e; things.push({ id, x, z, y: rest(x, z) - .02, a: q.h + turn, ...o }); return things.at(-1); };
-  // ป้ายบอกโค้ง: ลูกศรเรียงด้านนอกโค้งแคบ และป้ายเตือนก่อนถึง
-  for (const c of course.corners) { const out = -c.dir; if (c.r <= 50) { const n = max(3, round((c.s1 - c.s0) / max(5, c.r * .28))); for (let i = 0; i < n; i++) { const s = c.s0 + (c.s1 - c.s0) * (i + .7) / n; by('chevron', s, out * .55, c.dir * (.35 - PI / 2)); } } if (c.r <= 40 && c.deg > 60) by('curve-sign', c.s0 - 32, out * .9, c.dir * -PI / 2); }
+  barriers(z => firm(z) || z === 'start'); signs();
   by('start-gate', course.line + 1, 1e-3); { const g = things.at(-1), q = point(course.line + 1); Object.assign(g, { x: q.x, z: q.z, y: q.y, a: q.h }); }
 
-  // ---------- ที่ดิน: จองพื้นที่ก่อนวาง ไม่ให้ตึก นา ต้นไม้ ทับกันหรือล้ำเขตถนน ----------
-  const taken = [], trees = [], inside = (r, x, z, pad = 0) => { const dx = x - r.x, dz = z - r.z, c = cos(r.a), n = sin(r.a); return abs(dx * c - dz * n) < r.w / 2 + pad && abs(dx * n + dz * c) < r.l / 2 + pad; }, spot = (r, u, v) => [r.x + cos(r.a) * u * r.w + sin(r.a) * v * r.l, r.z - sin(r.a) * u * r.w + cos(r.a) * v * r.l];
-  const claim = (r, gap = 2, pad = 0) => { for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const [x, z] = spot(r, i / 6 - .5, j / 6 - .5); if (land.beyond(x, z) < gap || land.exact(x, z) < -.4 || taken.some(t => inside(t, x, z, pad))) return false; } taken.push(r); return true; };
-  const beside = (s, d, w, l) => { const q = point(s), S = d > 0 ? 1 : -1, e = (S > 0 ? q.l : q.r) + abs(d) + w / 2; return { x: q.x + cos(q.h) * S * e, z: q.z - sin(q.h) * S * e, a: q.h, w, l }; }, plot = r => [[.5, .5], [.5, -.5], [-.5, -.5], [-.5, .5]].map(([u, v]) => { const [x, z] = spot(r, u, v); return [x, -z]; });
-  // ใบที่อยู่ต่ำกว่า 4.3 เมตรเหนือถนนต้องไม่ยื่นเข้าทางวิ่ง: spread = ใบที่ต่ำกว่า h เมตรของต้นไม้ชนิดนี้แผ่ออกจากลำต้นไปไกลสุดเท่าไร
-  const crowns = {}, spread = (id, h) => { let A = crowns[id]; if (!A) { const P = treeGeometry(id).leaves.attributes.position; A = crowns[id] = new Float32Array(16); for (let i = 0; i < P.count; i++) { const d = hypot(P.getX(i), P.getZ(i)); for (let k = max(0, ceil(P.getY(i))); k < 16; k++) A[k] = max(A[k], d); } } return A[max(0, min(15, ceil(h)))]; };
-  const tall = Object.fromEntries(TREES.map(t => [t.id, t])), clear = (id, x, z, size) => { const p = course.near(x, z), e = abs(p.side) - W[p.i], y = course.Y[p.i]; return e > 12 || e > size * spread(id, (y + 4.3 - rest(x, z)) / size); }, grow = (id, x, z, size = 1, gap) => { const r = tall[id].r * size; if (land.beyond(x, z) < (gap ?? max(1.6, r * .45)) || land.exact(x, z) < -.3 || !clear(id, x, z, size * 1.14) || taken.some(t => inside(t, x, z, min(2, r * .5))) || trees.some(t => hypot(t.x - x, t.z - z) < (t.r + r) * .42)) return false; trees.push({ id, x, z, y: rest(x, z) - .08, s: size * (.88 + R() * .26), a: R() * 6.28, k: R(), r }); return true; }, any = L => L[floor(R() * L.length)], kin = (L, x, z) => L[(floor(hash(floor(x / 52), floor(z / 52)) * L.length) + floor(R() * R() * 3)) % L.length]; // kin: ต้นไม้ชนิดเดียวกันขึ้นเป็นหย่อม เหมือนป่าจริงและวาดเบากว่า
   // ลานท่าเรือ
   const [pw, ps, pe, pn] = PORT, slab = new Mesher(); slab.prism([[-pw, ps], [-pw, pn], [-pe, pn], [-pe, ps]].map(p => p), -7, .735); { const m = slab.mesh(hard, 'quay'); m.castShadow = false; m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(m.geometry.attributes.position.count * 3).fill(1), 3)); root.add(m); }
   // ตู้คอนเทนเนอร์: แถวริมถนนเรียงเป็นกำแพง ลานในเรียงเป็นบล็อกมีทางรถระหว่างกลาง
@@ -102,21 +64,11 @@ export function createScenery(course) {
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x22282c, transparent: true, opacity: .75 })); m.name = 'wires'; root.add(m); }
 
   // ---------- ต้นไม้ ----------
-  const line = (s0, s1, gap, sides, e, kinds, size = 1, keep = 1) => { for (let s = s0; s < s1; s += gap) for (const S of sides) if (R() < keep) { const q = point(s + (R() - .5) * gap * .3), d = (S > 0 ? q.l : q.r) + e + R() * e * .25; grow(any(kinds), q.x + cos(q.h) * S * d, q.z - sin(q.h) * S * d, size, e * .8); } }, wood = (s0, s1, n, deep, kinds, size = 1) => { for (let i = 0; i < n; i++) { const q = point(s0 + R() * (s1 - s0)), S = R() < .5 ? 1 : -1, d = (S > 0 ? q.l : q.r) + 2.4 + R() * R() * deep, x = q.x + cos(q.h) * S * d, z = q.z - sin(q.h) * S * d; grow(kin(kinds, x, z), x, z, size * (.8 + R() * .4)); } };
-  line(6, 262, 17, [1], 7.5, ['rain-tree', 'rain-tree-young', 'rain-tree'], .92); line(12, 262, 13, [-1], 3.2, ['royal-palm']); line(...Z.garden, 9, [1, -1], 3.4, ['tabebuia', 'tabebuia', 'tabebuia', 'flame-tree']); line(Z.garden[1], length - 4, 10, [1], 4, ['golden-shower', 'flame-tree']);
-  wood(Z.forest[0] - 8, Z.forest[1] + 20, 900, 62, ['padauk', 'bungur', 'black-afara', 'bamboo', 'banyan', 'sea-almond'], 1.05); wood(...Z.view, 110, 60, ['golden-shower', 'flame-tree', 'black-afara', 'padauk', 'bungur']);
-  line(Z.coast[0], Z.coast[1], 11, [1], 4.5, ['coconut'], 1, .8); wood(...Z.coast, 70, 34, ['coconut', 'sea-almond']); wood(...Z.farm, 170, 46, ['coconut', 'banana', 'bamboo', 'mango', 'rain-tree-young']); wood(Z.garden[0], length, 60, 40, ['mango', 'golden-shower', 'rain-tree-young', 'flame-tree']);
+  avenue(6, 262, 17, [1], 7.5, ['rain-tree', 'rain-tree-young', 'rain-tree'], .92); avenue(12, 262, 13, [-1], 3.2, ['royal-palm']); avenue(...Z.garden, 9, [1, -1], 3.4, ['tabebuia', 'tabebuia', 'tabebuia', 'flame-tree']); avenue(Z.garden[1], length - 4, 10, [1], 4, ['golden-shower', 'flame-tree']);
+  wall(Z.forest[0] - 4, Z.forest[1] + 16, [1, -1], ['oak', 'hornbeam', 'beech'], ['spruce', 'beech', 'spruce'], { rows: 5, from: 3.6 }); wood(Z.forest[0] - 8, Z.forest[1] + 20, 900, 62, ['padauk', 'bungur', 'black-afara', 'bamboo', 'banyan', 'sea-almond'], 1.05); wood(...Z.view, 110, 60, ['golden-shower', 'flame-tree', 'black-afara', 'padauk', 'bungur']);
+  avenue(Z.coast[0], Z.coast[1], 11, [1], 4.5, ['coconut'], 1, .8); wood(...Z.coast, 70, 34, ['coconut', 'sea-almond']); wood(...Z.farm, 170, 46, ['coconut', 'banana', 'bamboo', 'mango', 'rain-tree-young']); wood(Z.garden[0], length, 60, 40, ['mango', 'golden-shower', 'rain-tree-young', 'flame-tree']);
   for (let i = 0; i < 260; i++) { const s = R() * length, q = point(s), S = R() < .5 ? 1 : -1, d = (S > 0 ? q.l : q.r) + 1 + R() * 2.5; if (!firm(q.zone)) grow('shrub-ixora', q.x + cos(q.h) * S * d, q.z - sin(q.h) * S * d, .7 + R() * .6, .8); }
   // ป่าบนเนินรอบนอก
   const wild = [], B = land.box; for (let i = 0; i < 5200 && wild.length < 620; i++) { const x = mix(B[0], B[2], R()), z = mix(B[1], B[3], R()), y = land.height(x, z); if (y < 2.5 || noise(x / 58 + 3, z / 58) < .46 || land.beyond(x, z) < 46 || taken.some(t => inside(t, x, z, 5)) || wild.some(t => hypot(t.x - x, t.z - z) < 6)) continue; wild.push({ id: kin(['padauk', 'bungur', 'black-afara', 'padauk', 'bamboo'], x, z), x, z, y: y - .2, s: .95 + R() * .55, a: R() * 6.28, k: R() }); }
-  const all = [...trees, ...wild], woods = grove(all); root.add(woods);
-  for (let i = things.length; i--;) { const t = things[i]; if (t.id === 'boulder' && all.some(q => hypot(q.x - t.x, q.z - t.z) < t.s * .8 + .3)) things.splice(i, 1); } // ต้นไม้ไม่ขึ้นทะลุหิน
-
-  // ---------- ระยะมองเห็น ----------
-  // ของชิ้นเล็กแบ่งเป็นแปลง แปลงที่ไกลเกินมองเห็นไม่ต้องวาด
-  const plots = (list, size) => { const m = new Map(); for (const t of list) { const k = floor(t.x / size) + '|' + floor(t.z / size); (m.get(k) || m.set(k, []).get(k)).push(t); } return [...m.values()]; }, TALL = /crane|pylon|chedi|gate|container|mast/, views = [];
-  for (const L of plots(things.filter(t => TALL.test(t.id)), 90)) root.add(scatter(L)); for (const L of plots(things.filter(t => !TALL.test(t.id)), 110)) { const g = scatter(L), x = L.map(t => t.x), z = L.map(t => t.z); root.add(g); views.push({ g, x0: min(...x), x1: max(...x), z0: min(...z), z1: max(...z) }); }
-  // เรียกเมื่อผู้ชมขยับหรือหัน   yaw = ทิศที่มอง (null = รอบตัว ใช้ตอนทำเงา)   k < 1 = เครื่องไม่แรง ย่นระยะลง
-  function update(x, z, yaw = null, k = 1, cone) { woods.shade(yaw === null); woods.update(x, z, yaw, 95 * k, cone); for (const v of views) v.g.visible = hypot(max(v.x0 - x, x - v.x1, 0), max(v.z0 - z, z - v.z1, 0)) < 230 * k; } update(course.start.x, course.start.z);
-  return { root, land, update, things, trees: all.length, blocks };
+  if (grass) for (const g of verges) turf(g, grass); return Object.assign(finish(wild), { blocks });
 }

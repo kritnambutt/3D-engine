@@ -32,3 +32,7 @@ const woods = grove(list);
 scene.add(woods);
 woods.update(x, z, yaw); // yaw is the direction of view; null means all around
 ```
+
+`woods.list` holds the same list you gave, for tools that need to know where every tree stands, such as an exporter to another engine.
+
+For a forest you can't see through, plant `oak`, `beech`, `hornbeam`, `spruce`, `spruce-young` and `thicket` about 4 metres apart. Their crowns are solid inside and reach almost to the ground, and beyond 300 metres `grove` draws them with a third, even lighter shape. Give trees behind the first two rows `back: true`, and they always use the lighter shape. The lightest shape casts no shadow, and the sharp shadows around the car only use trees closer than 100 metres.

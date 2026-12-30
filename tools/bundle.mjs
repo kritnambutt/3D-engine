@@ -15,7 +15,7 @@ export const pack = { name: 'pack', setup(b) {
       import { un85 } from ${JSON.stringify(B85)};
       export ${name} JSON.parse(new TextDecoder().decode(unzlibSync(un85(${JSON.stringify(data)}))))` };
   };
-  b.onLoad({ filter: /\.bike\.json$/ }, a => jsonModule(fs.readFileSync(a.path)));
+  b.onLoad({ filter: /\.(osm|bike)\.json$/ }, a => jsonModule(fs.readFileSync(a.path)));
   b.onLoad({ filter: /vehicles[\\/]motorcycles[\\/]index\.js$/ }, async a => {
     const url = new URL('../src/vehicles/motorcycles/index.js', import.meta.url);
     if (a.path !== fileURLToPath(url)) return;

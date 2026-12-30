@@ -1,7 +1,8 @@
 // แนวถนนของสนามลองขับ: คณิตศาสตร์ล้วน ไม่พึ่ง three.js ใช้ได้ทั้งหน้าเว็บ เกม และตัวตรวจที่ไม่มีเบราว์เซอร์
 // แกนเดียวกับฟิสิกส์รถ: y ขึ้น  หัวรถ yaw 0 ชี้ไปทาง +z เลี้ยวขวาแล้ว yaw ลด  side + = ซ้ายของถนน  หน่วยเมตร
-const { min, max, abs, hypot, sin, cos, floor, round, ceil, PI } = Math, RAD = PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ramp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+const { min, max, abs, hypot, sqrt, sin, cos, atan2, floor, round, ceil, PI } = Math, RAD = PI / 180, clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, ramp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
 // แผนสนาม ขับตามเข็มนาฬิกา หนึ่งแถวต่อหนึ่งช่วง: [องศาที่เลี้ยว (ขวา + ซ้าย − ตรง 0), รัศมีหรือความยาว, ความสูงปลายช่วง, ครึ่งความกว้างถนน, ไหล่ทางซ้าย, ไหล่ทางขวา, ย่าน, ชื่อช่วงที่จับความเร็ว]
+// ไหล่ทางเขียนเป็นคู่ได้: [กว้างถึงแนวกั้น, ในนั้นลาดยางต่อจากขอบถนนกี่เมตร] เขียนเลขเดียว = เป็นหญ้าทั้งหมด
 // ความยาวที่เป็น 0 สองช่วงคำนวณเองให้ปลายสนามกลับมาต่อกับเส้นเริ่มพอดี
 export const COURSE = [
   [0, 270, 0, 6.5, 2.5, 2.5, 'start'], [95, 32, 1.5, 6, 6, 3, 'forest'], [0, 40, 4.5, 5, 1.6, 1.6, 'forest'], [-80, 45, 9, 5, 1.6, 2.2, 'forest'], [0, 15, 10, 5, 1.6, 1.6, 'forest'], [70, 38, 13.5, 5, 2.4, 1.6, 'forest'], [0, 10, 14.2, 5, 1.6, 1.6, 'forest'], [-75, 34, 17.5, 5, 1.6, 2.4, 'forest'], [0, 40, 20, 5, 1.6, 1.6, 'forest'], [-25, 70, 22, 5, 1.6, 2, 'forest'], [25, 60, 23.5, 5, 2, 1.6, 'forest'], [0, 35, 25.5, 5, 1.6, 1.6, 'forest'],
@@ -13,34 +14,67 @@ export const COURSE = [
 ];
 // ค่าเฉลี่ยเคลื่อนที่แบบวนรอบ กว้าง n จุด ใช้ลบมุมหักของความสูงและความกว้าง
 const blur = (A, n) => { const N = A.length, B = new Float64Array(N), h = n >> 1; let t = 0; for (let i = -h; i <= h; i++) t += A[(i + N) % N]; for (let i = 0; i < N; i++) { B[i] = t / (2 * h + 1); t += A[(i + h + 1) % N] - A[(i - h + N) % N]; } return B; };
-export function createCourse(plan = COURSE, { ease = 12, start = 14 } = {}) {
-  const S = plan.map(([deg, m, y, w, l, r, zone, name]) => ({ turn: -deg * RAD, r: deg ? m : 0, len: deg ? abs(deg) * RAD * m : m, y, w, l, right: r, zone, name })), free = S.filter(q => !q.len); let N, ds, total;
+// ฐานเดียวของสนามทุกแบบ: รับแถวค่าทุกเมตร (ตำแหน่ง ทิศ ความโค้ง ความสูง ความกว้าง) แล้วคืนตัวช่วยหาตำแหน่ง พื้น แรงเกาะ และแนวกั้น
+// open = มีต้นทางกับปลายทาง ไม่วนรอบ   zone(i) = ย่าน   paved(i) = นอกถนนก็เป็นพื้นแข็ง   end = [x, z, ทิศ] ของจุดต่อจากจุดสุดท้าย
+function lay({ N, ds, total, X, Z, H, K, Y, W: Wd, L, R, PL, PR, C, open = false, zone, paved, end }) { const first = open ? N - 1 : 0, last = open ? 0 : N - 1;
+  // ช่องตาราง 4 เมตรจำจุดบนถนนที่ใกล้ที่สุดไว้ หาตำแหน่งบนถนนจึงเร็วพอสำหรับทุกล้อทุกก้าว
+  const CELL = 4, REACH = 28, x0 = min(...X) - REACH, z0 = min(...Z) - REACH, nx = ceil((max(...X) + REACH - x0) / CELL), nz = ceil((max(...Z) + REACH - z0) / CELL), grid = new Int32Array(nx * nz).fill(-1), dist = new Float32Array(nx * nz).fill(1e9);
+  for (let i = 0; i < N; i++) { const a = floor((X[i] - x0) / CELL), b = floor((Z[i] - z0) / CELL), n = ceil(REACH / CELL); for (let u = max(0, a - n); u <= min(nx - 1, a + n); u++) for (let v = max(0, b - n); v <= min(nz - 1, b + n); v++) { const d = hypot(x0 + (u + .5) * CELL - X[i], z0 + (v + .5) * CELL - Z[i]), c = u * nz + v; if (d < dist[c]) { dist[c] = d; grid[c] = i; } } }
+  // near: i = จุดก่อนหน้า, f = เศษระหว่างจุด, side = ระยะจากกลางถนน, out = เลยปลายสนามเปิดไปกี่เมตร (ใช้ซ้ำทุกครั้ง ไม่สร้างใหม่)
+  // ไกลจากถนนเกินตาราง: ช่องละ WIDE เมตรจำรายชื่อจุดที่อาจใกล้ที่สุดไว้ (ได้คำตอบเดียวกับไล่ทุกจุด) สร้างเมื่อมีคนถาม
+  const WIDE = 48, rim = WIDE * Math.SQRT2 + 1e-3, wide = new Map(), rough = (x, z) => { const u = floor(x / WIDE), v = floor(z / WIDE), k = u * 65536 + v; let l = wide.get(k); if (l) return l; const cx = (u + .5) * WIDE, cz = (v + .5) * WIDE; let b = 1e18; for (let j = 0; j < N; j += 8) b = min(b, (X[j] - cx) ** 2 + (Z[j] - cz) ** 2); const lim = (sqrt(b) + rim) ** 2; l = []; for (let j = 0; j < N; j += 8) if ((X[j] - cx) ** 2 + (Z[j] - cz) ** 2 <= lim) l.push(j); wide.set(k, l); return l; };
+  const q = { i: 0, f: 0, side: 0, a: 0, out: 0 }, d2 = (i, x, z) => (X[i] - x) ** 2 + (Z[i] - z) ** 2;
+  function near(x, z) { const u = floor((x - x0) / CELL), v = floor((z - z0) / CELL); let i = u >= 0 && v >= 0 && u < nx && v < nz ? grid[u * nz + v] : -1; if (i < 0) { let b = 1e18; for (const j of rough(x, z)) { const d = d2(j, x, z); if (d < b) { b = d; i = j; } } }
+    for (let b = d2(i, x, z); ;) { const n = i + 1 < N ? i + 1 : first, p = i ? i - 1 : last, dn = d2(n, x, z), dp = d2(p, x, z); if (dn < b) { i = n; b = dn; } else if (dp < b) { i = p; b = dp; } else break; }
+    const sn = sin(H[i]), cs = cos(H[i]), dx = x - X[i], dz = z - Z[i], along = dx * sn + dz * cs; let side = dx * cs - dz * sn, f = clamp(along / (ds * max(.2, 1 - K[i] * side)), -1, 1); side -= K[i] * along * along / 2; q.a = H[i] + K[i] * along; q.out = open ? max(0, i ? i === N - 1 ? along : 0 : -along) : 0; if (f < 0) { if (i || !open) { f += 1; i = i ? i - 1 : N - 1; } else f = 0; } q.i = i; q.f = f; q.side = side; return q; }
+  const at = (A, { i, f }) => A[i] + (A[i + 1 < N ? i + 1 : first] - A[i]) * f;
+  // หน้าตัดถนน: ราบถึงขอบ ขอบนูนสูง 5 ซม. ไหล่ลาดยางเสมอถนน พ้นไปเป็นหญ้าต่ำกว่าเล็กน้อย
+  const curb = p => { const c = at(C, p) * p.side; return c > 0 ? min(1, c / abs(p.side) * 1.5) : 0; }, apron = p => at(p.side > 0 ? PL : PR, p), cross = p => { const e = abs(p.side) - at(Wd, p); return e <= -.1 ? 0 : curb(p) * .05 * ramp(-.1, .35, e) * ramp(1.35, .95, e) - .05 * ramp(0, 1.2, e - apron(p)); };
+  const ground = (x, z) => { const p = near(x, z); return at(Y, p) + cross(p); };
+  ground.wet = 1; /* ฝนตก: ยางเกาะเหลือกี่ส่วน ใส่ก่อนสร้างคนขับและตัวช่วย */ ground.grip = (x, z) => { const p = near(x, z), e = abs(p.side) - at(Wd, p); return ground.wet * (e < .15 || paved(p.i) ? 1 : e < 1.1 && curb(p) > .3 ? .95 : e < apron(p) ? 1 : .55); };
+  ground.wall = (x, z, margin = 0) => { const p = near(x, z), left = p.side > 0, deep = abs(p.side) + margin - at(left ? L : R, p); if (open && (p.i === 0 || p.i >= N - 2)) { /* สุดทางสองปลายมีกำแพงขวาง */ const i = p.i && N - 1, w = i ? 1 : -1, sn = sin(H[i]) * w, cs = cos(H[i]) * w, over = (x - X[i]) * sn + (z - Z[i]) * cs + margin; if (over > max(0, deep)) return [-sn, -cs, over]; } if (deep <= 0) return null; const s = left ? -1 : 1; return [cos(p.a) * s, -sin(p.a) * s, deep]; };
+  // จุดบนถนนที่ระยะ s (วนรอบได้) เยื้องจากกลางถนน side
+  // สนามเปิดเลยปลายไปแล้ว = ตรงต่อไปตามทิศสุดท้าย
+  const point = (s, side = 0) => { let past = 0; if (open) { const m = clamp(s, 0, (N - 1) * ds); past = s - m; s = m / ds; } else s = (s % total + total) % total / ds; const i = min(N - 1, floor(s)), f = s - i, j = i + 1 < N ? i + 1 : 0, h = H[i] + (j ? H[j] - H[i] : end[2] - H[i]) * f, p = { i, f }; return { x: mix(X[i], j ? X[j] : end[0], f) + cos(h) * side + sin(h) * past, z: mix(Z[i], j ? Z[j] : end[1], f) - sin(h) * side + cos(h) * past, y: at(Y, p), h, k: at(K, p), w: at(Wd, p), l: at(L, p), r: at(R, p), pl: at(PL, p), pr: at(PR, p), curb: at(C, p), zone: zone(i) }; };
+  return { length: total, step: ds, count: N, X, Z, H, K, Y, W: Wd, L, R, PL, PR, C, open, near, point, ground, zone, paved, along: p => (p.i + p.f) * ds };
+}
+// ตัดบางช่วงของสนามออกมาเป็นสนามเปิดสั้นๆ ใช้สร้างฉากทีละตอน (เมือง อุโมงค์ ภูเขา)   from = เมตรบนสนามเดิมของจุดแรก
+export function slice(course, s0, s1) { const { step: ds } = course, a = max(0, floor(s0 / ds)), b = min(course.count, ceil(s1 / ds) + 1), N = b - a, from = a * ds, part = Object.fromEntries(['X', 'Z', 'H', 'K', 'Y', 'W', 'L', 'R', 'PL', 'PR', 'C'].map(k => [k, course[k].slice(a, b)])), n = N - 1;
+  const base = lay({ N, ds, total: N * ds, ...part, open: true, zone: i => course.zone(i + a), paved: i => course.paved(i + a), end: [part.X[n], part.Z[n], part.H[n]] }), o = base.point(0);
+  return Object.assign(base, { from, line: course.line - from, finish: course.finish - from, corners: course.corners.filter(c => c.s0 >= from && c.s1 <= from + n * ds).map(c => ({ ...c, s0: c.s0 - from, s1: c.s1 - from })), spans: {}, start: { x: o.x, z: o.z, yaw: o.h } });
+}
+// ease = ความโค้งค่อยๆ เข้าและออกในกี่เมตร  start = เส้นเริ่มอยู่เมตรที่เท่าไร  soft = ลบมุมหักของทางชันกว้างกี่เมตร (รถเร็วต้องกว้าง ไม่งั้นลอย)  curbs = โค้งแคบกว่ากี่เมตรจึงมีขอบนูน  taper = ถนนค่อยๆ เปลี่ยนความกว้างในกี่เมตร
+export function createCourse(plan = COURSE, { ease = 12, start = 14, soft = 24, curbs = 70, taper = 24 } = {}) {
+  const S = plan.map(([deg, m, y, w, l, r, zone, name]) => { const [[wl, pl = 0], [wr, pr = 0]] = [l, r].map(v => [v].flat()); return { turn: -deg * RAD, r: deg ? m : 0, len: deg ? abs(deg) * RAD * m : m, y, w, l: wl, right: wr, pl, pr, zone, name }; }), free = S.filter(q => !q.len); let N, ds, total;
   // เดินตามแผนทีละราว 1 เมตร ความโค้งค่อยๆ เข้าและออกในระยะ ease คนขับจึงหมุนพวงมาลัยทัน
   function walk() { total = 0; for (const q of S) { q.s0 = total; total += q.len; q.s1 = total; } N = round(total); ds = total / N; const turned = S.reduce((a, q) => a + q.turn, 0), raw = s => { const lap = floor(s / total); s -= lap * total; let a = lap * turned; for (const q of S) { if (s >= q.s1) a += q.turn; else { if (q.r) a += q.turn * (s - q.s0) / q.len; break; } } return a; };
     const x = new Float64Array(N + 1), z = new Float64Array(N + 1), h = new Float64Array(N + 1), k = new Float64Array(N); for (let i = 0; i < N; i++) { const s = (i + .5) * ds; k[i] = (raw(s + ease / 2) - raw(s - ease / 2)) / ease; h[i + 1] = h[i] + k[i] * ds; } const off = (turned - h[N]) / N, tilt = h[round(S[0].len / 2 / ds)]; for (let i = 0; i <= N; i++) h[i] += off * i - tilt; for (let i = 0; i < N; i++) { const a = (h[i] + h[i + 1]) / 2; x[i + 1] = x[i] + sin(a) * ds; z[i + 1] = z[i] + cos(a) * ds; } return { x, z, h, k }; }
   let P = walk(); if (free.length === 2) for (let n = 0; n < 8; n++) { const [a, b] = free.map(q => P.h[clamp(round((q.s0 + q.s1) / 2 / ds), 0, N)]), ex = P.x[N], ez = P.z[N], det = sin(a) * cos(b) - sin(b) * cos(a); free[0].len -= (ex * cos(b) - ez * sin(b)) / det; free[1].len -= (sin(a) * ez - cos(a) * ex) / det; P = walk(); }
   const X = P.x.subarray(0, N), Z = P.z.subarray(0, N), H = P.h.subarray(0, N), K = Float64Array.from({ length: N }, (_, i) => (P.k[i] + P.k[(i + N - 1) % N]) / 2), seg = new Uint8Array(N); for (let i = 0, j = 0; i < N; i++) { while (i * ds >= S[j].s1 && j < S.length - 1) j++; seg[i] = j; }
-  const fill = f => Float64Array.from({ length: N }, (_, i) => f(S[seg[i]], i * ds)), last = S.at(-1).y, Y = blur(blur(fill((q, s) => mix(seg.length && q !== S[0] ? S[S.indexOf(q) - 1].y : last, q.y, (s - q.s0) / q.len)), 24), 24), Wd = blur(fill(q => q.w), 24), L = blur(fill(q => q.w + q.l), 20), R = blur(fill(q => q.w + q.right), 20);
-  // ขอบนูนแดงขาวด้านในโค้งที่แคบกว่า 70 เมตร: ค่า + = อยู่ซ้าย − = อยู่ขวา
-  const C = blur(fill(q => q.r && q.r < 70 && q.zone !== 'town' ? Math.sign(q.turn) : 0), 8);
-  // ช่องตาราง 4 เมตรจำจุดบนถนนที่ใกล้ที่สุดไว้ หาตำแหน่งบนถนนจึงเร็วพอสำหรับทุกล้อทุกก้าว
-  const CELL = 4, REACH = 28, x0 = min(...X) - REACH, z0 = min(...Z) - REACH, nx = ceil((max(...X) + REACH - x0) / CELL), nz = ceil((max(...Z) + REACH - z0) / CELL), grid = new Int32Array(nx * nz).fill(-1), dist = new Float32Array(nx * nz).fill(1e9);
-  for (let i = 0; i < N; i++) { const a = floor((X[i] - x0) / CELL), b = floor((Z[i] - z0) / CELL), n = ceil(REACH / CELL); for (let u = max(0, a - n); u <= min(nx - 1, a + n); u++) for (let v = max(0, b - n); v <= min(nz - 1, b + n); v++) { const d = hypot(x0 + (u + .5) * CELL - X[i], z0 + (v + .5) * CELL - Z[i]), c = u * nz + v; if (d < dist[c]) { dist[c] = d; grid[c] = i; } } }
-  // near: i = จุดก่อนหน้า, f = เศษระหว่างจุด, side = ระยะจากกลางถนน (ใช้ซ้ำทุกครั้ง ไม่สร้างใหม่)
-  const q = { i: 0, f: 0, side: 0, a: 0 }, d2 = (i, x, z) => (X[i] - x) ** 2 + (Z[i] - z) ** 2;
-  function near(x, z) { const u = floor((x - x0) / CELL), v = floor((z - z0) / CELL); let i = u >= 0 && v >= 0 && u < nx && v < nz ? grid[u * nz + v] : -1; if (i < 0) { let b = 1e18; for (let j = 0; j < N; j += 8) { const d = d2(j, x, z); if (d < b) { b = d; i = j; } } }
-    for (let b = d2(i, x, z); ;) { const n = i + 1 < N ? i + 1 : 0, p = i ? i - 1 : N - 1, dn = d2(n, x, z), dp = d2(p, x, z); if (dn < b) { i = n; b = dn; } else if (dp < b) { i = p; b = dp; } else break; }
-    const sn = sin(H[i]), cs = cos(H[i]), dx = x - X[i], dz = z - Z[i], along = dx * sn + dz * cs; let side = dx * cs - dz * sn, f = clamp(along / (ds * max(.2, 1 - K[i] * side)), -1, 1); side -= K[i] * along * along / 2; q.a = H[i] + K[i] * along; if (f < 0) { f += 1; i = i ? i - 1 : N - 1; } q.i = i; q.f = f; q.side = side; return q; }
-  const at = (A, { i, f }) => A[i] + (A[i + 1 < N ? i + 1 : 0] - A[i]) * f;
-  // หน้าตัดถนน: ราบถึงขอบ ขอบนูนสูง 5 ซม. พ้นไปเป็นไหล่ทางต่ำกว่าถนนเล็กน้อย
-  const curb = p => { const c = at(C, p) * p.side; return c > 0 ? min(1, c / abs(p.side) * 1.5) : 0; }, cross = p => { const e = abs(p.side) - at(Wd, p); return e <= -.1 ? 0 : curb(p) * .05 * ramp(-.1, .35, e) * ramp(1.35, .95, e) - .05 * ramp(0, 1.2, e); };
-  const ground = (x, z) => { const p = near(x, z); return at(Y, p) + cross(p); }, PAVED = { town: 1, port: 1 };
-  ground.grip = (x, z) => { const p = near(x, z), e = abs(p.side) - at(Wd, p); return e < .15 || PAVED[S[seg[p.i]].zone] ? 1 : e < 1.1 && curb(p) > .3 ? .95 : .55; };
-  ground.wall = (x, z, margin = 0) => { const p = near(x, z), left = p.side > 0, deep = abs(p.side) + margin - at(left ? L : R, p); if (deep <= 0) return null; const s = left ? -1 : 1; return [cos(p.a) * s, -sin(p.a) * s, deep]; };
-  // จุดบนถนนที่ระยะ s (วนรอบได้) เยื้องจากกลางถนน side
-  const point = (s, side = 0) => { s = (s % total + total) % total / ds; const i = min(N - 1, floor(s)), f = s - i, j = i + 1 < N ? i + 1 : 0, h = H[i] + (j ? H[j] - H[i] : P.h[N] - H[i]) * f, p = { i, f }; return { x: mix(X[i], j ? X[j] : P.x[N], f) + cos(h) * side, z: mix(Z[i], j ? Z[j] : P.z[N], f) - sin(h) * side, y: at(Y, p), h, k: at(K, p), w: at(Wd, p), l: at(L, p), r: at(R, p), curb: at(C, p), zone: S[seg[i]].zone }; };
+  const fill = f => Float64Array.from({ length: N }, (_, i) => f(S[seg[i]], i * ds)), last = S.at(-1).y, Y = blur(blur(fill((q, s) => mix(seg.length && q !== S[0] ? S[S.indexOf(q) - 1].y : last, q.y, (s - q.s0) / q.len)), soft), soft), Wd = blur(fill(q => q.w), taper), L = blur(fill(q => q.w + q.l), taper - 4), R = blur(fill(q => q.w + q.right), taper - 4);
+  // ไหล่ทางลาดยางสองข้าง: กว้างต่อจากขอบถนนกี่เมตร ไม่เลยแนวกั้น
+  const [PL, PR] = [['pl', L], ['pr', R]].map(([k, E]) => blur(fill(q => q[k]), taper).map((v, i) => clamp(v, 0, E[i] - Wd[i])));
+  // ขอบนูนแดงขาวด้านในโค้งที่แคบกว่า curbs เมตร: ค่า + = อยู่ซ้าย − = อยู่ขวา
+  const C = blur(fill(q => q.r && q.r < curbs && q.zone !== 'town' ? Math.sign(q.turn) : 0), 8);
+  const PAVED = { town: 1, port: 1 }, base = lay({ N, ds, total, X, Z, H, K, Y, W: Wd, L, R, PL, PR, C, zone: i => S[seg[i]].zone, paved: i => PAVED[S[seg[i]].zone], end: [P.x[N], P.z[N], P.h[N]] }), { point } = base;
   // โค้งต่อเนื่องทิศเดียวกันนับเป็นโค้งเดียว รัศมีเอาค่าแคบสุด
   const corners = []; for (const s of S) if (s.r) { const c = corners.at(-1), dir = Math.sign(s.turn); if (c && c.s1 === s.s0 && c.dir === dir) { c.s1 = s.s1; c.r = min(c.r, s.r); c.deg += abs(s.turn) / RAD; } else corners.push({ s0: s.s0, s1: s.s1, dir, r: s.r, deg: abs(s.turn) / RAD }); }
   const spans = Object.fromEntries(S.filter(s => s.name).map(s => [s.name, [s.s0, s.s1]])), o = point(start - 6);
-  return { length: total, step: ds, count: N, X, Z, H, K, Y, W: Wd, L, R, plan: S, corners, spans, near, point, ground, line: start, start: { x: o.x, z: o.z, yaw: o.h }, along: p => (p.i + p.f) * ds, end: [P.x[N], P.z[N]] };
+  return Object.assign(base, { plan: S, corners, spans, line: start, start: { x: o.x, z: o.z, yaw: o.h }, end: [P.x[N], P.z[N]] });
+}
+
+// สนามที่มีต้นทางกับปลายทาง วิ่งครั้งเดียวจบ ไม่ซ้ำเส้นเดิม: วางตามแนวถนนจริงจากแผนที่ได้
+//   points = [[x, z, y], ...] จุดคุมห่างเท่ากัน (ราว 8 ม.) เส้นถนนโค้งเรียบผ่านใกล้ทุกจุด   wide = [[ครึ่งถนน, ไหล่ลาดยางซ้าย, ไหล่ลาดยางขวา], ...] จุดต่อจุด   ไหล่กว้างถึงแนวกั้นเสมอ
+//   start, finish = เส้นออกตัวกับเส้นชัยอยู่เมตรที่เท่าไร ต้องเหลือทางหลังเส้นชัยให้รถหยุด   zones = [[เมตรที่เริ่ม, ชื่อ], ...]   curbs = โค้งแคบกว่ากี่เมตรจึงมีขอบนูน (0 = ไม่มีเลย)   rise(s) = ความสูงที่เพิ่มจากจุดคุม ใช้ทำเนินกระโดดที่สั้นกว่าจุดคุมจะวางได้
+export function createRoute(points, wide, { start = 60, finish = null, zones = [[0, 'city']], curbs = 0, rise = null } = {}) {
+  // B-spline กำลังสาม: ความโค้งต่อเนื่อง พวงมาลัยจึงไม่กระตุก
+  const M = points.length, SUB = 16, T = (M - 3) * SUB, b = u => { const v = 1 - u; return [v * v * v / 6, (3 * u * u * u - 6 * u * u + 4) / 6, (-3 * u * u * u + 3 * u * u + 3 * u + 1) / 6, u * u * u / 6]; }, dense = (src, k) => Float64Array.from({ length: T + 1 }, (_, n) => { const i = min(M - 4, floor(n / SUB)), w = b(n / SUB - i); return w[0] * src[i][k] + w[1] * src[i + 1][k] + w[2] * src[i + 2][k] + w[3] * src[i + 3][k]; });
+  const dx = dense(points, 0), dz = dense(points, 1), far = new Float64Array(T + 1); for (let n = 1; n <= T; n++) far[n] = far[n - 1] + hypot(dx[n] - dx[n - 1], dz[n] - dz[n - 1]); const long = far[T], N = round(long) + 1, ds = long / (N - 1), total = N * ds, where = new Float64Array(N); for (let i = 0, n = 0; i < N; i++) { const s = i * ds; while (n < T - 1 && far[n + 1] < s) n++; where[i] = n + clamp((s - far[n]) / (far[n + 1] - far[n]), 0, 1); }
+  const pick = A => where.map(n => { const i = min(T - 1, floor(n)); return mix(A[i], A[i + 1], n - i); }), X = pick(dx), Z = pick(dz), Y = pick(dense(points, 2)).map((y, i) => y + (rise ? rise(i * ds) : 0)), W = pick(dense(wide, 0)), PL = pick(dense(wide, 1)), PR = pick(dense(wide, 2)), L = W.map((w, i) => w + PL[i]), R = W.map((w, i) => w + PR[i]);
+  const H = new Float64Array(N), K = new Float64Array(N); for (let i = 0; i < N; i++) { const a = max(0, i - 1), c = min(N - 1, i + 1); let h = atan2(X[c] - X[a], Z[c] - Z[a]); if (i) h += 2 * PI * round((H[i - 1] - h) / 2 / PI); H[i] = h; } for (let i = 1; i < N - 1; i++) K[i] = (H[i + 1] - H[i - 1]) / 2 / ds; { const k = K.slice(); for (let i = 4; i < N - 4; i++) { let t = 0; for (let j = -3; j <= 3; j++) t += k[i + j]; K[i] = t / 7; } }
+  const names = Array.from({ length: N }, (_, i) => { let z = zones[0][1]; for (const [s, n] of zones) if (i * ds >= s) z = n; return z; }), zone = i => names[i], C = new Float64Array(N);
+  // โค้ง = ช่วงที่รัศมีแคบกว่า 260 ม. ทิศเดียวกันต่อเนื่อง
+  const corners = []; for (let i = 0; i < N; i++) { if (abs(K[i]) < 1 / 260) continue; const dir = Math.sign(K[i]), c = corners.at(-1); if (c && c.dir === dir && i * ds - c.s1 < 14) { c.s1 = i * ds; c.r = min(c.r, 1 / abs(K[i])); } else corners.push({ s0: i * ds, s1: i * ds, dir, r: 1 / abs(K[i]), deg: 0 }); } for (const c of corners) c.deg = abs(H[round(c.s1 / ds)] - H[round(c.s0 / ds)]) / RAD; for (const c of corners) if (c.r < curbs && c.deg > 12) for (let i = round(c.s0 / ds); i <= round(c.s1 / ds); i++) C[i] = c.dir * min(1, (i * ds - c.s0) / 6, (c.s1 - i * ds) / 6);
+  const base = lay({ N, ds, total, X, Z, H, K, Y, W, L, R, PL, PR, C, open: true, zone, paved: () => 1, end: [X[N - 1], Z[N - 1], H[N - 1]] }), o = base.point(start - 6);
+  return Object.assign(base, { plan: zones.map(([s0, z], i) => ({ zone: z, s0, s1: zones[i + 1]?.[0] ?? long })), corners: corners.filter(c => c.deg > 3), spans: {}, line: start, finish: finish ?? long - 260, start: { x: o.x, z: o.z, yaw: o.h }, end: base.end = [X[N - 1], Z[N - 1]] });
 }
