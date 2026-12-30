@@ -69,6 +69,7 @@
     "export:characters": "node tools/export-characters.mjs",
     "thumbs:characters": "node tools/character-thumbs.mjs",
     "sheets:characters": "node tools/character-sheets.mjs",
+    "match": "node tools/match.mjs",
     "export:assets": "node tools/assets.mjs"
   },
   "peerDependencies": {

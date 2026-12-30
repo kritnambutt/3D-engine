@@ -7,7 +7,7 @@ import { PROPS, prop } from '../../src/assets/props.js'; import { SKINS, skin } 
 import { home } from '../../src/assets/home.js'; import { radio } from '../../src/assets/radios.js'; import { toy } from '../../src/assets/toys.js';
 import { rail, track } from '../../src/assets/rail.js'; import { camp } from '../../src/assets/camp.js';
 import { MODELS } from '../../src/vehicles/models.js'; import { buildRig } from '../../src/vehicles/rig.js'; import { CLASSICS, classic } from '../../src/vehicles/classics.js'; import { stick, RACE } from '../../src/vehicles/stickers.js'; import { createExplode } from '../../src/vehicles/explode.js';
-import { PEOPLE } from '../../src/characters/people.js'; import { createCharacter } from '../../src/characters/rig.js';
+import { PEOPLE } from '../../src/characters/people.js'; import { createCharacter } from '../../src/characters/rig.js'; import { clay } from '../match/clay.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z);
 let R, env, style;
@@ -141,19 +141,19 @@ async function inks(W) {
     im.src = await draw(st, persp(w, H, [m.x, m.y + .1, m.z + 1.5], [m.x, m.y + .06, m.z], 24), w * 2, H * 2, { look, more: { fog: 0 } }); await im.decode(); x.drawImage(im, i * w, 0, w - (i < 2 ? W * .004 : 0), H); P.dispose(); }
   return c.toDataURL('image/png');
 }
-// ตัวละครแนวอนิเมะ: ทั้งตัว หน้าใกล้ สีหน้า แผ่นตา และผมที่แกว่งตอนหันกลับ   วาดใหญ่สองเท่าแล้วย่อ เส้นจึงเนียน
+// ตัวละครแนวอนิเมะ: ทั้งตัว หน้าใกล้ สีหน้า ตาข่ายของหน้า และผมที่แกว่งตอนหันกลับ   วาดใหญ่สองเท่าแล้วย่อ เส้นจึงเนียน
 async function anime(W) {
   const k = W / 2000, n = v => Math.round(v * k), g = 14, [c, x] = sheetCanvas(W, n(1890)), day = () => stage({ span: 4, bg: 0xb9d3e0, ground: skin('concrete', { color: 0xc9c4b6 }) }), act = async (id, o) => { const P = createCharacter({ ...PEOPLE[id], ...o }); await P.ready; return P; }, run = (P, t) => { for (let i = 0; i < t * 60; i++) P.step(1 / 60); };
-  const put = async (st, cam, X, Y, w, h) => { const im = new Image(); im.src = await draw(st, cam(w, h), n(w) * 2, n(h) * 2, { look: 'anime' }); await im.decode(); x.drawImage(im, n(X), n(Y), n(w), n(h)); };
+  const put = async (st, cam, X, Y, w, h, look = 'anime') => { const im = new Image(); im.src = await draw(st, cam(w, h), n(w) * 2, n(h) * 2, { look }); await im.decode(); x.drawImage(im, n(X), n(Y), n(w), n(h)); };
   const near = (P, yaw, d, { up = -.012, pitch = 3, fov = 22 } = {}) => (w, h) => { P.root.updateMatrixWorld(true); const m = V(0, 0, 0).setFromMatrixPosition(P.bones.Head.matrixWorld), r = P.frame.H.k, a = yaw * PI / 180, e = pitch * PI / 180, D = d * r * 1.6; m.y += .09 * r; return persp(w, h, [m.x + Math.sin(a) * Math.cos(e) * D, m.y + Math.sin(e) * D, m.z + Math.cos(a) * Math.cos(e) * D], [m.x, m.y + up * r, m.z], fov); };
   // ทั้งตัว
   const A = day(), three = [['tawan', 'fold', { happy: .35 }], ['praew', 'wave', { happy: .7 }], ['mook', 'cheer', { delight: .8 }]]; for (const [i, [id, pose, feel]] of three.entries()) { const P = await act(id); P.play(pose, { fade: 0 }); P.feel(feel); run(P, 1.5); at(P.root, (i - 1) * .86, i === 1 ? .1 : -.1, (1 - i) * .16); A.s.add(P.root); } await put(A, (w, h) => persp(w, h, [.1, 1.15, 7.4], [.1, .93, 0], 17), g, g, 1160, 980);
   // หน้าใกล้
   const B = day(), q = await act('mook'); q.feel({ happy: .8 }); run(q, 1); B.s.add(q.root); await put(B, near(q, -24, .84, { up: -.02 }), 1160 + 2 * g, g, 2000 - 1160 - 3 * g, 980);
-  // สีหน้าเดียวกันหกอารมณ์ ตาแต่ละแบบมาจากแผ่นตา
+  // หกอารมณ์: เปลือกตา ลูกตา และริมฝีปากขยับที่ตัวโมเดล
   const F = day(), p = await act('praew'), list = ['happy', 'laugh', 'surprised', 'angry', 'sob', 'sleepy'], w = (2000 - 7 * g) / 6; F.s.add(p.root); for (const [i, m] of list.entries()) { p.express(m); run(p, .8); await put(F, near(p, 8, .66), g + i * (w + g), 980 + 2 * g, w, 380); }
-  // แผ่นตาของแพรว วางบนสีผิว
-  const Y = 980 + 380 + 3 * g, h = 1890 - Y - g, wide = h * 4 * 8 / (3 * 7), t = p.eyeTemplate({ flat: true, w: 512 }); x.fillStyle = '#f6d9ca'; x.fillRect(n(g), n(Y), n(wide), n(h)); x.drawImage(t, n(g), n(Y), n(wide), n(h));
+  // ตาข่ายของแพรว เฉียงกับข้าง: เบ้าตา จมูก ริมฝีปากเป็นรูปทรงจริง ผมเป็นช่อ
+  const Y = 980 + 380 + 3 * g, h = 1890 - Y - g, wide = 760; p.express('neutral'); run(p, .8); const net = clay(p); F.s.add(net); p.root.visible = false; for (const [i, yaw] of [32, 90].entries()) await put(F, near(p, yaw, .84, { pitch: 0, up: -.004 }), g + i * (wide + g) / 2, Y, (wide - g) / 2, h, 'real');
   // หันกลับเร็วๆ ผมตามมาทีหลัง
   const T = day(), r = await act('praew'), times = [.1, .42, .62, .85, 1.5], v = (2000 - wide - 7 * g) / times.length; r.play('stand', { fade: 0 }); run(r, 1); T.s.add(r.root); let s = 0; for (const [i, e] of times.entries()) { for (; s < e; s += 1 / 60) { r.root.rotation.y = -.5 + Math.min(1, Math.max(0, (s - .15) / .45)) * PI; r.step(1 / 60); } await put(T, near(r, 0, 1.38, { up: -.11, fov: 24 }), wide + 2 * g + i * (v + g), Y, v, h); }
   for (const P of [p, q, r]) P.dispose(); return c.toDataURL('image/png');
