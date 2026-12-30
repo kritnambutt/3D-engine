@@ -1,6 +1,6 @@
 ---
 name: making-3d-characters
-description: Use when building, dressing, animating, colouring or exporting a person with @kritnambutt/3d-engine-kit or inside the 3D-engine repo. Covers an anime, manga or cartoon character, facial expressions, anime eyes or an eye spritesheet, hair that swings or blows in the wind, cel shading that leaves ugly shadows on a face, and adding a hairstyle, face or preset. Also for Thai requests such as ทำตัวละคร, ตัวละครอนิเมะ, แผ่นตา, สีหน้า, ผมแกว่ง, เพิ่มทรงผม.
+description: Use when building, dressing, animating, colouring or exporting a person with @kritnambutt/3d-engine-kit or inside the 3D-engine repo. Covers an anime, manga or cartoon character, facial expressions, sculpted anime eyes, nose and mouth, hair that swings or blows in the wind, cel shading that leaves ugly shadows on a face, adding a hairstyle, face or preset, and sculpting a character to match a reference picture. Also for Thai requests such as ทำตัวละคร, ตัวละครอนิเมะ, เบ้าตา, สีหน้า, ผมแกว่ง, เพิ่มทรงผม, ปั้นตามภาพ.
 ---
 
 # Making 3D characters
@@ -9,7 +9,7 @@ Characters are built from formulas. There are no model files. You pick parts by 
 
 The anime look has two halves, and it needs both:
 
-1. **Parts** give the shape: an anime head, eyes, eyebrows, nose, mouth and hair, used as one set.
+1. **Parts** give the shape: an anime head, eyes, eyebrows, nose, mouth, hair and body, used as one set.
 2. **The picture style** gives the colour: flat tones, outlines, a face that is always lit. It is `createStyle(renderer, 'anime')`, drawn with `style.render`.
 
 `@kritnambutt/3d-engine-kit/<path>` is `src/<path>` in the 3D-engine repo.
@@ -65,9 +65,11 @@ renderer.setAnimationLoop(ms => {
 | Field | Anime set | Notes |
 |---|---|---|
 | `face` | `anime`, `animeCool` | `animeCool` is sharper and longer, for young men |
-| `eyes` | `anime`, `animeCool` | drawn from the eye sheet |
-| `brows`, `mouth`, `nose` | `anime`, `anime`, `tiny` | |
+| `eyes` | `anime`, `animeCool` | real sockets with eyeballs inside. The lids are skin that moves |
+| `brows`, `mouth`, `nose` | `anime`, `anime`, `tiny` | the mouth opens on an anime head, and is only a line on others |
 | `hair` | `layer`, `flow`, `twin`, `tousle` | bob, long, twin tails, short and messy |
+| `shape` | `{ anime: 1 }` | the anime body. Add it to the `shape` of a person who isn't anime |
+| clothes | `top: 'frill'`, `top: 'pinafore'`, `shoes: 'doll'` | two dresses, worn with `bottom: null`, and strap shoes |
 
 Ready-made anime people: `praew`, `tawan`, `mook`. Every other part (clothes, hats, glasses, bags) works on anime heads too.
 
@@ -97,7 +99,7 @@ Other fields: `skin`, `hairC` and `eyeC` are hex colours. Eyebrows take a tone o
 
 Emotions: `happy laugh sad cry angry surprised shy scared sleepy think wink smug`. Stronger ones, drawn like manga: `delight burst love fluster sulk furious sob despair shock nervous dizzy deadpan villain haunted uncanny yuck`.
 
-Hair that hangs swings by itself, in every picture style. Emotions, blinking and `dial` pick the right eye cell by themselves.
+Hair that hangs swings by itself, in every picture style. Emotions, blinking, speech and `dial` move the lids, eyeballs and mouth by themselves.
 
 ## Changing the anime style
 
@@ -108,7 +110,8 @@ Hair that hangs swings by itself, in every picture style. Emotions, blinking and
 
 ## More
 
-- **Eyes drawn by hand, or a different set of cells:** [references/eye-sheet.md](references/eye-sheet.md)
+- **How the sculpted face works, and a new eye style:** [references/face-parts.md](references/face-parts.md)
+- **Making a character match a reference picture:** [references/matching-a-picture.md](references/matching-a-picture.md)
 - **Anime shading on a model that isn't from this kit:** [references/own-models.md](references/own-models.md)
 - **A new hairstyle, eye, face or preset in the 3D-engine repo:** [references/adding-parts.md](references/adding-parts.md)
 - **Everything else** (body, muscles, scripts for several characters, GLB): the [Characters page](https://3d-engine.yoplayground.com/characters/), or `docs/characters.md` in the repo
@@ -128,5 +131,6 @@ A browser without a GPU draws only a few frames a second. For each picture there
 | Anime eyes on another head | Eyes too big and too low | Use the whole anime set |
 | A see-through canvas over a page background | The drawn styles paint it black | Set `scene.background` to a colour or a texture |
 | Bright, even light | No shade at all | One directional light near 3 and a hemisphere light near 1 |
-| Expecting the eye sheet in a GLB | The file has modelled lines for eyes | Expected. The sheet only works live in Three.js |
+| `mouth: 'anime'` on a cartoon head | The mouth is a flat line | Use the whole anime set |
+| Looking for `c.eyeSheet` or an eye spritesheet | It doesn't exist | The eyes are part of the model. Change `EYES` or `tune` |
 | A hood with long hair | The hair cuts through the hood | Shorter hair, or a top without a hood |

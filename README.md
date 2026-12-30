@@ -40,7 +40,7 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 
 ![One set of race stickers on a pickup, a race car and a small car](docs/images/car-stickers.webp)
 
-![Anime characters: whole body, a face with different expressions, the sheet of eyes, and hair swinging in a turn](docs/images/characters-anime.webp)
+![Anime characters: whole body, a face with different expressions, a head as a bare mesh, and hair swinging in a turn](docs/images/characters-anime.webp)
 
 ![The 14 cartoon characters](docs/images/characters-people.webp)
 
@@ -159,7 +159,8 @@ Up to version 0.5 the package was called `3d-engine` and came from GitHub. To mo
 | `pnpm run check:drive` | Drives every car without a browser: 0–100, braking, cornering, drifting, and handbrake turns, next to published figures. Then drives all 203 cars with key presses: none may slide unless the handbrake is pulled, or change between D and R while rolling. The steering wheel must reach full lock at any speed, and after a drift or hard braking the car must drive on. Tyres may smoke only in a drift or under hard braking. Takes 30 to 60 seconds |
 | `pnpm run check:course` | Has the computer drive two laps of the test course in every car: none may leave the road or touch a rail. With steering help on, a driver who never lifts off the gas must stay in the lane, and with it off the car must get exactly what the driver presses. Auto Pilot must keep to its lane. Then drifts every car into a rail, and it must be able to drive on. Also checks that nothing sticks out over the road and that a car parked on a slope sits on the ground and doesn't roll away. Takes under a minute |
 | `pnpm run check:characters` | Checks every character without a browser, in about five minutes: skin follows the bones without holes, feet touch the ground, and clothes stay over the body in every pose and motion clip. Also builds every hairstyle, face part and outfit, and tries jackets over different tops and every body build. Runs `check:anime` first. To check only some characters, name them: `node tools/check-characters.mjs praew` |
-| `pnpm run check:anime` | Checks the anime parts in about 15 seconds: the shape of the heads, every cell of the eye sheet, hair locks, hats over them, and hair that swings, comes to rest and never jumps, also in GLB files |
+| `pnpm run check:anime` | Checks the anime parts in about 25 seconds: the shape of the heads, eyeballs that stay in their sockets, lids that close, mouths that open, the nose, hair locks, hats over them, and hair that swings, comes to rest and never jumps, also in GLB files |
+| `pnpm run match <job.json> <folder>` | Compares a character with a reference picture: locks a camera to it, renders the character and measures the outline of each part with OpenCV. How to write the job is on the [Characters page](https://3d-engine.yoplayground.com/characters/#matching-a-reference-picture). Needs Playwright and `pip install opencv-python-headless numpy` |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/`. Add `all` for every model, or a model id. Also writes `vehicles.json` with the dimensions and physics values of all 203 cars |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with their skeleton, expressions and animations. Doesn't need a browser |
 | `pnpm run thumbs:characters` | Redraws the small pictures of character parts on the library page. Run it after adding a style. Needs the packages in `site/` |

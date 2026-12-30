@@ -21,8 +21,9 @@ pnpm install
 | `pnpm run check:rail` | Tests only the train and camp, in about five seconds: sizes, a clear boxcar doorway, rods that never stretch, wheels that stay on the rail through curves, and repeatable fire |
 | `pnpm run check:parts` | Tests only how cars come apart, in under a minute: the pieces of ten different cars must add up to the same car, every piece needs a name, all of them must return to their place, and stickers must lie on the surface. For every model, run `node tools/check-parts.mjs all`, which takes several minutes |
 | `pnpm run check:characters` | Tests only the characters, in about five minutes: skin, feet, hands and clothes in every pose and motion clip. To test only some, name them: `node tools/check-characters.mjs praew tawan` |
-| `pnpm run check:anime` | Tests only the [anime parts](/characters/#anime-characters), in about 15 seconds: head shapes, every cell of the eye sheet, hair locks, hats over them, and hair that swings and comes to rest, also in GLB files |
+| `pnpm run check:anime` | Tests only the [anime parts](/characters/#anime-characters), in about 25 seconds: head shapes, eyeballs that stay in their sockets, lids that close, mouths that open, the nose, hair locks, hats over them, and hair that swings and comes to rest, also in GLB files |
 | `pnpm run check:package` | Packs the library the way npm does, installs it in empty projects with the oldest and the newest supported Three.js, follows the [first scene](/start/first-scene/) page and the example in the agent skill, and opens both in a browser. Takes about a minute and needs [Playwright](https://playwright.dev/) |
+| `pnpm run match <job.json> <folder>` | Measures a character against a [reference picture](/characters/#matching-a-reference-picture) with OpenCV |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with skeleton, expressions and animations |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
