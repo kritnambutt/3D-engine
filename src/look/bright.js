@@ -16,6 +16,23 @@ vec4 rp = vec4( transformed, 1. ); vRingN = litNormal; vRingV = ( isOrthographic
 varying vec3 vRingN, vRingV; varying float vRingD;
 void hairRing( inout vec3 c ){ float l = length( vRingN ); if ( l < .5 ) return; vec3 n = vRingN / l, v = normalize( vRingV ); float e = asin( clamp( n.y, -1., 1. ) ), a = atan( n.x, n.z ), near = dot( normalize( n.xz + 1e-5 ), normalize( v.xz + 1e-5 ) ), at = .66 + .3 * asin( clamp( v.y, -1., 1. ) ) + .04 * sin( a * 8. + 1. ) + .03 * sin( a * 21. ) - .22 * vRingD * vRingD, w = .1 * smoothstep( .1, .85, near ) * ( .75 + .25 * sin( a * 13. + 2. ) ), d = abs( e - at ), q = fwidth( e ) + 1e-4;
   c = mix( c, 1. - exp( - c * 2.8 - .03 ), .8 * ( 1. - smoothstep( w - q, w + q, d ) ) * step( .004, w ) ); }`).replace('#include <color_fragment>', '#include <color_fragment>\nhairRing( diffuseColor.rgb );'); } };
+// แสงบนผมที่ปั้นเป็นช่อ (clump ใน characters/blades.js): แต่ละช่อมีแสงของตัวเอง หยักเป็นฟันเลื่อย หายไปก่อนถึงขอบช่อ จึงเห็นร่องระหว่างช่อชัด   attribute strand = [ตำแหน่งขวางช่อ −1..1, ตามยาว 0..1, เลขสุ่มของช่อ]
+//   ขอบช่อระบายเข้มเป็นร่อง และมีเส้นผมบางๆ ลากจากโคนกับจากปลายช่อละสองสามเส้น
+export const HAIR_GLOSS = { key: 'gloss', patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 litNormal, strand; varying vec3 vRingN, vRingV, vStrand;').replace('#include <fog_vertex>', `#include <fog_vertex>
+{ mat3 rm = mat3( modelMatrix );
+#ifdef USE_SKINNING
+rm = rm * mat3( skinMatrix );
+#endif
+vec4 rp = vec4( transformed, 1. ); vRingN = litNormal; vStrand = strand; vRingV = ( isOrthographic ? vec3( viewMatrix[ 0 ][ 2 ], viewMatrix[ 1 ][ 2 ], viewMatrix[ 2 ][ 2 ] ) : cameraPosition - ( modelMatrix * rp ).xyz ) * rm; }`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vRingN, vRingV, vStrand;
+float saw( float x ){ return abs( fract( x ) - .5 ) * 2.; }
+void hairGloss( inout vec3 c ){ float l = length( vRingN ), x = vStrand.x, s = vStrand.y, id = vStrand.z; if ( l < .5 || abs( x ) > 1.01 ) return; vec3 n = vRingN / l, v = normalize( vRingV ), dim = vec3( .3, .13, .11 ); float ax = fwidth( x ) + 1e-4;
+  float line = 0.; for ( int k = 0; k < 3; k ++ ) { float h = fract( sin( id * 7.3 + float( k ) * 4.7 ) * 91.7 ), at = ( float( k ) - 1. ) * .52 + ( h - .5 ) * .3, top = .2 + .22 * h, low = .62 + .16 * h, w = .02 * max( 1. - s / top, 0. ) + .022 * smoothstep( low, .9, s ) * step( .3, h ); line = max( line, ( 1. - smoothstep( w, w + ax, abs( x - at * ( 1. - .25 * s ) ) ) ) * smoothstep( 0., .006, w ) ); }
+  c *= mix( vec3( 1. ), dim, max( line * .7, .92 * smoothstep( .93 - ax, .965 + ax, abs( x ) ) ) );
+  float e = asin( clamp( n.y, -1., 1. ) ), near = dot( normalize( n.xz + 1e-5 ), normalize( v.xz + 1e-5 ) ), at = .44 + .3 * asin( clamp( v.y, -1., 1. ) ) + .05 * sin( id * 5. ), side = ( 1. - smoothstep( .55, .9, abs( x ) ) ) * smoothstep( .15, .75, near ), q = fwidth( e ) + 1e-4;
+  float up = at + side * ( .07 + .07 * saw( x * 1.7 + id ) + .04 * saw( x * 4.3 + id * 2. ) ), low = at - side * ( .05 + .13 * saw( x * 2.3 + id * 2. ) + .08 * saw( x * 5.1 + id * 3. ) );
+  c = mix( c, 1. - exp( - c * 3.4 - .04 ), .86 * smoothstep( low - q, low + q, e ) * ( 1. - smoothstep( up - q, up + q, e ) ) * step( .02, side ) ); }`).replace('#include <color_fragment>', '#include <color_fragment>\nhairGloss( diffuseColor.rgb );'); } };
 // ทิศที่หน้าหันรับแสง: ไปข้างหน้าและเงยขึ้นนิดหนึ่ง แดดสูงแค่ไหนหน้าจึงยังได้แสง
 export const FRONT = [0, .33, .944], BRIGHT = { value: 0 };
 // ส่วนที่เป็นหน้า: ทิศผิวเป็นทิศเดียว และย้ายจุดที่ใช้หาเงาออกไปนอกแผนที่เงา จึงไม่มีเงาใครตกใส่
