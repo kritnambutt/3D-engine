@@ -22,6 +22,8 @@ pnpm install
 | `pnpm run check:parts` | Tests only how cars come apart, in under a minute: the pieces of ten different cars must add up to the same car, every piece needs a name, all of them must return to their place, and stickers must lie on the surface. For every model, run `node tools/check-parts.mjs all`, which takes several minutes |
 | `pnpm run check:characters` | Tests only the characters, in about 15 seconds: skin, feet, hands and clothes in every pose and motion clip |
 | `pnpm run check:package` | Packs the library the way npm does, installs it in empty projects with the oldest and the newest supported Three.js, follows the [first scene](/start/first-scene/) page and opens the result in a browser. Takes about 30 seconds and needs [Playwright](https://playwright.dev/) |
+| `pnpm run check:bikes` | Checks both detail levels, tyre contact, assembly and fleet rendering for all 15 bikes. |
+| `pnpm run export:bikes` | Saves the 15 GLBs with named parts, an Explode animation and `specs.json` to `export/motorcycles/`. Pass IDs to export a subset. |
 | `pnpm run export:cars` | Saves sample cars to `export/vehicles/` |
 | `pnpm run export:characters` | Saves the characters to `export/characters/`, with skeleton, expressions and animations |
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |

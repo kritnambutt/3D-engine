@@ -8,3 +8,5 @@ dist/
 # rebuild with: pnpm run export:cars / export:assets
 export/**/*.glb
 export/characters/sheets/
+# Local rendered contact sheet
+export/motorcycles/index.html

@@ -8,6 +8,20 @@ export const loader = { '.json': 'json', '.webp': 'dataurl', '.wav': 'dataurl' }
 // ใช้ three ของโปรเจกต์ที่กำลังสร้างชุดเดียว ไม่ปนกับชุดที่ติดมากับ 3d-engine
 export const oneThree = { name: 'one-three', setup(b) { b.onResolve({ filter: /^three($|\/)/ }, a => a.pluginData === 'own' ? null : b.resolve(a.path, { resolveDir: process.cwd(), kind: a.kind, pluginData: 'own' })); } };
 export const pack = { name: 'pack', setup(b) {
+  // Compress the catalogue as data only. Each record is still editable in its own module.
+  const jsonModule = (bytes, name = 'default') => {
+    const data = b85(deflateSync(bytes, {level:9}));
+    return { loader: 'js', contents: `import { unzlibSync } from 'three/examples/jsm/libs/fflate.module.js';
+      import { un85 } from ${JSON.stringify(B85)};
+      export ${name} JSON.parse(new TextDecoder().decode(unzlibSync(un85(${JSON.stringify(data)}))))` };
+  };
+  b.onLoad({ filter: /\.bike\.json$/ }, a => jsonModule(fs.readFileSync(a.path)));
+  b.onLoad({ filter: /vehicles[\\/]motorcycles[\\/]index\.js$/ }, async a => {
+    const url = new URL('../src/vehicles/motorcycles/index.js', import.meta.url);
+    if (a.path !== fileURLToPath(url)) return;
+    const { BIKES } = await import(url.href);
+    return jsonModule(JSON.stringify(BIKES), 'const BIKES =');
+  });
   // ไฟล์แสงบีบอัดมาแล้ว เก็บเป็นตัวอักษรฐาน 85 (พอง 25% แทน 33% ของ base64)
   b.onLoad({ filter: /\.bin$/ }, a => ({ contents: 'export default ' + JSON.stringify(b85(fs.readFileSync(a.path))), loader: 'js' }));
   // ภาพพื้นผิวก็เหมือนกัน ประกอบกลับเป็น data URL เดิมทุกตัวอักษรตอนเปิดหน้า
