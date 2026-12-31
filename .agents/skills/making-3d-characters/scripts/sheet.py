@@ -8,6 +8,8 @@
   python sheet.py unroll job.json build.py SKIRT        the sheet peeled off a shell of build.py: angle and height of every petal -> work/unroll.png
   python sheet.py heat  job.json renders      where the model is lighter (blue), darker (red) or another colour (green) -> work/heat.png
   python sheet.py score job.json renders/     compare renders/<view>.png with the sheet -> table, what to fix next, work/compare.png
+  python sheet.py loss  job.json renders      points lost at every height by outline, colour and lines -> work/masks.png (red missing, blue too much)
+  python sheet.py limit job.json              about how far one solid body can follow the outlines of all views at once
 
 Units: 0 is the ground, `top` (600) is the top of the head. x is right in the picture, from the middle line of the body."""
 import cv2, sys, os, json, numpy as np
@@ -183,6 +185,28 @@ def score(J, D, goal=90., note=''):
     try: print('\n'.join(out))
     except BrokenPipeError: pass
     return done
+def loss(J, D, step=50):
+    """Where the points go: how many points of `match` every view loses at every height, for outline, colour and lines. Also work/masks.png: red = the model misses it, blue = too much."""
+    F = json.load(open(f"{J['work']}/frame.json")); P = palette(J); u = F['px'][1] / (F['z1'] - F['z0']); top = F['top']; T = {}; O = []
+    for v in F['views']:
+        A, ma, B = cv2.imread(f"{J['work']}/ref_{v}.png"), cv2.imread(f"{J['work']}/mask_{v}.png", 0), read(f'{D}/{v}.png')
+        if B is None: continue
+        r, mb, ca, cb, la, lb = view_score(A, ma, B, P, u, top / 200); ma = (ma > 0).astype('u1'); both = (ma & mb) > 0; diff = ma != mb; same = same_colour(A, B, ca, cb, len(P), u, top / 200); da, db = near(la) / u, near(lb) / u; al, bl = la > 0, lb > 0; W = [50 * diff / max(1, ((ma | mb) > 0).sum()), 30 * (1 - same) * both / max(1, both.sum()), 10 * (al & (db > top / 200)) / max(1, al.sum()) + 10 * (bl & (da > top / 200)) / max(1, bl.sum())]
+        T[v] = [[w[int((F['z1'] - z - step) * u):int((F['z1'] - z) * u)].sum() for w in W] for z in range(0, int(top), step)]; o = np.full((*ma.shape, 3), 255, 'u1'); o[both] = (210, 210, 210); o[(ma > 0) & (mb == 0)] = (60, 60, 230); o[(mb > 0) & (ma == 0)] = (210, 120, 20); cv2.putText(o, f'{v} {r["match"]:.1f}', (8, 18), 0, .55, (0, 0, 0), 1, cv2.LINE_AA); [cv2.putText(o, str(z), (2, int((F['z1'] - z) * u)), 0, .38, (0, 0, 0), 1, cv2.LINE_AA) for z in range(0, int(top) + 1, 50)]; O.append(o)
+    print('Points lost: outline / colour / lines\n   height ' + ''.join(f'{v:>20s}' for v in T))
+    for i, z in reversed(list(enumerate(range(0, int(top), step)))): print(f'{z:4d}-{z + step:4d} ' + ''.join(f'{T[v][i][0]:8.1f}{T[v][i][1]:6.1f}{T[v][i][2]:6.1f}' for v in T))
+    print('      all ' + ''.join(''.join(f'{sum(r[k] for r in T[v]):{8 if k == 0 else 6}.1f}' for k in range(3)) for v in T)); cv2.imwrite(f"{J['work']}/masks.png", np.hstack(O))
+def limit(J, b=2., step=3.):
+    """One solid cannot fill drawings that contradict each other. Fills the best body, slice by slice, and measures its outlines. An estimate: a view can go past it by a point or two when others pay."""
+    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); n = int(F['W'] / b); V = F['views']; a = {v: np.radians(q['az']) for v, q in V.items()}; g = (np.arange(n) + .5) * b - F['W'] / 2; X, Y = [q.ravel() for q in np.meshgrid(g, g)]; I = {v: np.floor((X * np.cos(t) + Y * np.sin(t) + F['W'] / 2) / b).astype(int) for v, t in a.items()}; ok = np.all([(i >= 0) & (i < n) for i in I.values()], 0); I = {v: i[ok] for v, i in I.items()}; M = {v: cv2.imread(f"{J['work']}/mask_{v}.png", 0) > 0 for v in V}; hit = dict.fromkeys(V, 0); all_ = dict.fromkeys(V, 0)
+    for z in np.arange(step / 2, F['top'] * 1.02, step):
+        row = {v: M[v][int((F['z1'] - z) * u), ((np.arange(n) + .5) * b * u).astype(int)] for v in V}; cov = {v: np.zeros(n, bool) for v in V}
+        while True:                                 # the point of the slice that adds the most right pixels and the fewest wrong ones
+            gain = sum(np.where(cov[v][I[v]], 0, np.where(row[v][I[v]], 1., -1.)) for v in V); j = int(gain.argmax())
+            if gain[j] <= 0: break
+            for v in V: cov[v][I[v][j]] = True
+        for v in V: hit[v] += (cov[v] & row[v]).sum(); all_[v] += (cov[v] | row[v]).sum()
+    print('Outline one body can reach: ' + ', '.join(f'{v} {100 * hit[v] / max(1, all_[v]):.0f}' for v in V) + '. `match` ends lower than that: 2 points in a view the sheet is sure of, up to 6 where the views disagree.')
 def heat(J, D):
     """Light and colour against the sheet, side by side for every view: blue = the model is lighter, red = darker, green = another colour."""
     F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); out = []
@@ -221,6 +245,8 @@ if __name__ == '__main__':
     elif c == 'pick': pick(J, sys.argv[3], [float(q) for q in sys.argv[4:]])
     elif c == 'grid': grid(J, sys.argv[3], [float(q) for q in sys.argv[4:8]] if len(sys.argv) > 7 else [-J.get('width', 300) / 2, -5, J.get('width', 300) / 2, J['top'] + 5])
     elif c == 'heat': heat(J, sys.argv[3])
+    elif c == 'loss': loss(J, sys.argv[3])
+    elif c == 'limit': limit(J)
     elif c == 'unroll': unroll(J, sys.argv[3], sys.argv[4])
     elif c == 'trace': trace(J, sys.argv[3], sys.argv[4])
     elif c == 'score': score(J, sys.argv[3], float(J.get('goal', 90)), ' '.join(sys.argv[4:]))

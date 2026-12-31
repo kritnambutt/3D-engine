@@ -19,5 +19,8 @@ export/characters/sheets/
 /export/characters/**/*.webp
 /export/characters/**/*.jpg
 /export/characters/**/*.jpeg
+# what fit.py measured from the sheet
+/export/characters/**/*.npz
+/export/characters/**/ink.json
 # Local rendered contact sheet
 export/motorcycles/index.html

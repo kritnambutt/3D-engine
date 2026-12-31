@@ -43,6 +43,7 @@ A small soft line, a picture on the face like the eyes, also visible from the si
 - **Never a flat fill.** Every piece runs softly from its light tone to its shade tone, with slightly uneven, brush-like edges and a thin warm line where light meets shade.
 - Read two tones for every colour from the sheet (`sheet.py sizes` prints both) and use them. White cloth has a lilac or blue shade, not grey.
 - Pieces that touch are built on the same surface, so nothing floats and nothing cuts through.
+- Pen lines inside a cloth are soft: a little darker than the cloth, longer than a few units, along a fold. A short dark stroke on plain cloth looks like a scratch.
 - Outlines are thin and take a dark tone of the colour beside them, not black.
 - Skirts have real folds at the hem. Trims, ribbons, gems and patterns are part of the likeness: a dress without them looks like another dress.
 
@@ -63,7 +64,7 @@ A small soft line, a picture on the face like the eyes, also visible from the si
 Answer each with yes, from a picture you opened, before you call a character done (`python build.py look` draws the other angles and the clay):
 
 1. Eyes next to the sheet: same shape, same colour, pupil visible, no spikes, a tail only outside?
-2. From the side: are the eye and the mouth still there and not sticking out?
+2. From **both** sides: are the eye and the mouth still there, not sticking out and not behind the hair?
 3. Does the jaw have its corner? Does the fringe touch the forehead?
 4. Is the hair one tone, in clear clumps, with a band of light and no stripes?
 5. Does every cloth have a soft change of tone and its trims?

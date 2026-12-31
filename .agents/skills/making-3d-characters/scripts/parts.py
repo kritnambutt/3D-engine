@@ -4,6 +4,10 @@ import numpy as np
 import toon_kit as k
 from toon_kit import sm, unit, spline, ring, rings, table, mixc, lock
 R = np.pi / 180
+def curve(P, *corners):
+    """A drawn edge from a few points (angle or x, height): smooth between them, sharp only at the corners you name by their first number.
+    For the edge of a petal, a panel or a collar. Straight pieces between read-off points show as a polygon, most of all under a gold trim."""
+    P = np.array(P, float); i = [0, *[int(np.argmin(np.abs(P[:, 0] - c))) for c in corners], len(P) - 1]; S = [spline(np.c_[P[a:b + 1] * (1.8, 1), np.zeros(b + 1 - a)], max(12, 7 * (b - a)))[:, :2] / (1.8, 1) for a, b in zip(i, i[1:])]; Q = np.vstack([S[0], *[q[1:] for q in S[1:]]]); return Q[np.r_[True, np.diff(np.maximum.accumulate(Q[:, 0])) > 1e-3]]
 def hair_sheet(mesh, hull, edge, top=None, cap=False, groove=13., deep=.22, lift=1.1, n=60):
     """All the hair on the skull as one sheet with a drawn lower edge: a fringe with clean corners, a bob, hair combed to tails.
     hull: shell(SKULL). edge: (degrees from the front, height of the edge) for one side, 0 .. 180, or -180 .. 180 when the sides differ.

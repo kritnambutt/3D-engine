@@ -3,7 +3,7 @@
 For "make a 3D model of this character" with a design sheet, a turnaround or a single picture. You build it from tables of numbers with a script, measure it against the sheet, and **keep correcting by yourself until it is about 90% alike**. Read [cartoon-style.md](cartoon-style.md) first.
 
 ## Contents
-Where it runs · 1 Read the sheet · 2 Paint the face · 3 First build · 4 The loop to 90% · What to change for what you see · 5 Show it in Blender · 6 Report
+Where it runs · 1 Read the sheet · 2 Paint the face · 3 First build · 4 The loop to 90% · The last few units: `fit.py` · What to change for what you see · 5 Show it in Blender · 6 Report
 
 ## Where it runs
 
@@ -11,14 +11,14 @@ Set a folder for the work. In this repo use `export/characters/<name>-blender/`.
 
 ```sh
 mkdir -p W && cp <skill>/scripts/*.py W/ && cp W/starter.py W/build.py      # W = the work folder
-python3 -m venv W/.venv && W/.venv/bin/pip install opencv-python-headless numpy bpy
+python3 -m venv W/.venv && W/.venv/bin/pip install opencv-python-headless numpy scipy bpy
 ```
 
-- `sheet.py` and `face_paint.py` need `cv2`. Blender's own Python doesn't have it, so run them with the venv.
+- `sheet.py` and `face_paint.py` need `cv2`. Blender's own Python doesn't have it, so run them with the venv. `fit.py` needs `bpy`, `cv2` and `scipy` together, so it runs only there. If `pip install bpy` finds nothing, the Python version is the wrong one: the page of `bpy` on PyPI names it.
 - `toon_kit.py`, `parts.py`, `swing.py` and `build.py` need only `bpy` and `numpy`. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
-- Do the rounds headless when you can: one takes 10 to 20 seconds. Put the result into the open Blender after the first build, then every few rounds, so the person can watch it.
+- Do the rounds headless when you can: one takes 10 to 20 seconds, a rich character 15 to build and 30 to draw. Shadows are worked out on all cores (`TOON_ONE=1` for one). Put the result into the open Blender after the first build, then every few rounds, so the person can watch it.
 - No headless Blender? Run `build.py` through Blender MCP for every round. It writes the same `renders/`.
-- Add `.venv`, `work` and `renders` to an ignore file, or remove them at the end.
+- Add `.venv`, `work`, `renders`, `*.npz` and `ink.json` to an ignore file, or remove them at the end. The last two are measured from the sheet, so they stay as private as the sheet.
 
 ## 1. Read the sheet
 
@@ -41,6 +41,7 @@ Look at the sheet yourself first. Write down: how many views, what each part is,
 
 ```sh
 python sheet.py cut job.json      # then open work/cut.png: middle line, soles on 0, head on 600, nothing darkened
+python sheet.py limit job.json    # how far one body can follow all the outlines at once: know the ceiling before you start
 python sheet.py sizes job.json    # colours with their light and shade tone, left and right edge at every height
 ```
 
@@ -85,7 +86,9 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 | Body, dress, coat, trousers | `shell(rows)` then `.rows()` | half width from the front, front and back y from the side |
 | Panels, overlays, collars, sashes | `shell.panel(left, right, lift)` | `trace` of that colour |
 | Folds at a hem | `.rows(..., wave=lambda a, u: ...)` | count the folds in the front view |
+| An ornament that lies on hair | `resting`, then `outside([...], over)` so nothing of it sinks in | front view |
 | Limbs, sleeves, socks read from two views | `rings(rows)`, rows `(z, left x, right x, front y, back y)` | `grid` |
+| The edge of a petal, a panel, a collar | `parts.curve(points, corner)`: smooth, sharp only where you say | `unroll`, `grid`: 6 to 12 points |
 | Trims, straps, piping, laces | `Mesh.tube(points, radius)` with points from the same shell, `h(angle, z, lift)` | `trace` or `pick` |
 | Hair on the skull | `scalp_lock(mesh, shell(SKULL), [(angle, z), ...], widths)` | root at the crown, tip where the sheet has it |
 | Free locks, tails, buns | `lock(mesh, points, widths, normals)`, `braid(...)` | front and side view together |
@@ -101,6 +104,8 @@ An open sheet of cloth needs `thick=.6` or more, or it has no outline. If the mo
 
 Colours are given as 0 to 255, and `begin()` and the materials must come first. Mirror by hand: loop over `q in (-1, 1)` and multiply x by `q`.
 
+**Look past the edges.** A strip of dark cloth beside a petal, or a thin rim behind a panel, is a part of its own that continues underneath. Follow it round the body in the other views and build it. Two such pieces that were read as shade cost a skirt a whole round of the wrong fixes.
+
 Build **every** part in the first round, roughly. A missing ribbon costs more likeness than a slightly wrong sleeve.
 
 ## 4. The loop to 90%
@@ -111,9 +116,11 @@ python build.py && python sheet.py score job.json renders "what I changed"
 
 1. **Look.** Open `work/compare.png` (sheet, model, lines: red is missing, blue is too much) and `work/face.png`. Every round. Enlarge a doubtful place with `grid`. The numbers don't know what a good hand is.
 2. **Read "Fix next".** It names the view, the height, the side, how many units too wide or narrow, and which colour is where another should be.
-3. **Is it shape or light?** `python sheet.py heat job.json renders` writes `work/heat.png`: blue where the model is lighter than the sheet, red where it is darker, green where the colour is another one. A whole view in blue is the light tone of the material, a blue or red patch with a sharp edge is a part in the wrong place.
-4. **Fix the three to six biggest things** in the tables, not one, then build and score again. `python build.py front face` draws only those views while you work on them. A rich character takes 40 seconds to build and more to draw: build once with `python build.py none`, then draw in two processes (each `k.use(name, file)` and `k.views('work/frame.json', 'renders', ['front', 'q', 'face'])`), not more, or memory runs out.
-5. A round that loses more than a point: undo it.
+3. **Where do the points go?** `python sheet.py loss job.json renders` prints how many points each view loses at each height by outline, colour and lines, and writes `work/masks.png`. Work on the largest number, not on what is easiest to see.
+4. **Is it shape or light?** `python sheet.py heat job.json renders` writes `work/heat.png`: blue where the model is lighter than the sheet, red where it is darker, green where the colour is another one. A whole view in blue is the light tone of the material, a blue or red patch with a sharp edge is a part in the wrong place.
+5. **Fix the three to six biggest things** in the tables, not one, then build and score again. `python build.py front face` draws only those views while you work on them. For a rich character build once with `python build.py none`, then draw in three processes: `python fit.py draw job.json Name.blend renders front face &` and so on.
+6. When every part is there and in its place, let `fit.py` do the last few units (next section).
+7. A round that loses more than a point: undo it.
 
 **Go on until both are true:**
 
@@ -122,15 +129,38 @@ python build.py && python sheet.py score job.json renders "what I changed"
 
  The person asked for a character that looks like the design. They did not ask to supervise, so don't stop after a first version, don't ask "shall I continue?" between rounds, and don't hand over a list of known faults that you could fix. Expect 7 to 25 rounds.
 
-What to expect: a sheet that comes from one 3D model or was drawn with great care can reach 92 or 93 everywhere. A painted sheet with a lavish dress ended at 91 front, 89 back, 84 side and 76 in the 3/4 view, because its views don't agree. Another, with a ponytail and a skirt of petals, stopped after 17 rounds at 89 front, 84 back, 82 to 83 sides, 80 in the 3/4 view, eyes 91: the sheet drew the petals 20 to 30 degrees further back in the side view, and the legs in another pose in the 3/4 view. `match` is half outline, 30% colour in the right place, 20% lines.
+What to expect: a sheet that comes from one 3D model or was drawn with great care can reach 92 or 93 everywhere. A painted sheet with a lavish dress ended at 91 front, 89 back, 84 side and 76 in the 3/4 view, because its views don't agree. Another, with a ponytail and a skirt of petals, stopped by hand after 17 rounds at 89 front, 84 back, 82 to 83 sides, 80 in the 3/4 view, face 89. With `fit.py` and a second look at the skirt it reached 91 front, 87 back, 87 and 86 sides, 84 in the 3/4 view, face 91, eyes 92, and three more rounds added nothing. What is left there is the sheet: petals drawn 20 to 30 degrees further back in the side view, arms 12 units lower, a ponytail that hangs 50 units further out in front than from behind, and legs in another pose in the 3/4 view. `match` is half outline, 30% colour in the right place, 20% lines.
 
 **STALLED** means small nudges have run out. Change the method, once per stall:
-1. Missing details: list what is on the sheet and not on the model, view by view, and build it.
-2. `trace` the outline of the worst part and build it from those points in place of a formula.
-3. A turned or side view is low while the front is good: it is depth. Fix the front and back columns of the tables, and where each piece sits round the body.
-4. The sheet contradicts itself there: keep the front, note it.
+1. Not used `fit.py` yet? Now.
+2. Missing details: list what is on the sheet and not on the model, view by view, and build it.
+3. `trace` the outline of the worst part and build it from those points in place of a formula.
+4. A turned or side view is low while the front is good: it is depth. Fix the front and back columns of the tables, and where each piece sits round the body.
+5. The sheet contradicts itself there: keep the front, note it.
 
 Stop below 90 only when two changes of method in a row gave under half a point, or when what is left is a contradiction in the sheet. Then report the true numbers. Never move the camera, change the cut or the palette, hide a part or repaint the sheet to gain points: the number would rise and the character would not.
+
+### The last few units: `fit.py`
+
+Moving tables by hand stops a few units short, because one number moves in five views. `fit.py` finds every visible point of the model in the sheet, in all views at once, and solves one soft push that suits them together.
+
+```sh
+python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen lines, light, full build, score. 5 to 7 minutes for a rich character on 4 cores. Don't edit build.py while it runs
+```
+
+| Step | Does | Writes |
+|---|---|---|
+| `push` | Moves the shape on a soft lattice, one per group of parts: towards the matching place inside the figure, and the outline onto the outline | `push.npz` |
+| `ink` | Finds the pen lines of the straight views that the model lacks, and leaves out those that another view sees and doesn't have. `toon_kit.ink` draws strokes of its own along them on the surface that faces that view | `ink.json` |
+| `tint` | The slow change of light over each part, as a factor on the vertex colours. Two passes: the second brought 1 more in `tone` | `tint.npz` |
+
+`after()` in `build.py` repeats all three, so the tables stay the source: change them, then run `all` again. `RAW=1 python build.py` builds without them. No pixel of the sheet is copied onto the model, and the camera, cut and palette are not touched.
+
+- **First the tables, then the push.** It looks 11 units far. A part that is missing, or 25 units away, stays wrong. Judge your own fixes on the plain build.
+- **Two pushes.** The third brought 0.1.
+- **What it can do.** Tested on a sheet drawn from one known model, starting from wrong tables: 90 front, 90 in the 3/4 view, 93 side, 88 back before, 98, 98, 99 and 98 after two pushes. So when a view stays low after `fit.py`, a part is missing or far off, or the views of the sheet don't agree. More pushes are not the answer.
+- **Write `groups.json`** (the head of `fit.py` shows it) for anything with limbs and layers: left and right arm, left and right leg, head, hair, tail, ornament, torso, skirt, bow. `over: ["Head"]` keeps the hair outside of the head, `layers` higher (10 for a belt) keeps trims on top of their cloth, `views: {"q": 0}` takes a view out for a part that the sheet poses differently there (legs, a turned head). Leaving a view out of the push is fine. Leaving it out of the score is not.
+- **Look again, enlarged, at every seam.** The numbers rise even when a push goes wrong: skin through the fringe, a trim that sinks in dashes, a collar that waves, pen lines that lie across a view where the sheet has none. The table below has the cures.
 
 ### What to change for what you see
 
@@ -138,8 +168,14 @@ Stop below 90 only when two changes of method in a row gave under half a point, 
 |---|---|
 | Egg-shaped face | Widen the row of `HEAD` at mouth height, narrow the one below it |
 | Fringe stands off the forehead | Bring the front y in `SKULL` below z 560 nearer to the front y of `HEAD`, `lift` 1.5 to 3 |
+| The eye is hidden from the side on the full side of the parting | The sweep hangs right in the front view but stands too far out. Read its lower edge in the side view, pull `SKULL` back there by up to 14 units, lower edge above the eye |
 | The eyebrow is hidden from the side | The hair beside the parting must come back to the skin there (cartoon-style.md, Hair) |
-| A flat ornament sinks into the hair or floats | `on = k.resting(['Hair_Fringe'], (x0, z0, x1, z1))`, then y = `on(x, z)` |
+| A flat ornament sinks into the hair or floats | `on = k.resting(['Hair_Fringe'], (x0, z0, x1, z1))`, then y = `on(x, z)`. After making it and again after `refit`: `k.outside(['Clip'], ['Hair_Fringe'])` |
+| Skin through the hair after a push | `"over": ["Head"]` in the group of the hair |
+| A gold trim breaks into dashes after a push | `layers` of that group higher, or more `lift` on the trim |
+| Scratches on plain cloth | Pen lines from another view: take the part out of `INK`, or raise `least` in `fit.py ink` |
+| A calf or a sleeve bulges to a corner after a push | Two views pose the part differently and pull at it from both sides: `"views": {"q": 0}` in its group |
+| The edge of a petal looks like a polygon | `parts.curve` |
 | Hair has no drawing in it | `strands=3` on `lock` or `scalp_lock`, `ink` .3 to .45: thin darker lines, not stripes |
 | Gold trims look pasted on | `outline=.9` on the trims, a dark line on both sides |
 | A piece is black or its light is reversed | `flip=True` on that `grid` (the outside is found by itself, a small open piece can fool it) |

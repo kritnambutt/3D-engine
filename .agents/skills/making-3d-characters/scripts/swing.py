@@ -11,6 +11,8 @@
 The movement of hair and cloth is worked out here and written as keys, so it plays anywhere. Change a number, run it again."""
 import bpy, json, numpy as np
 import toon_kit as k
+from mathutils import Vector
+from mathutils.kdtree import KDTree
 from toon_kit import sm, unit, verts
 FPS = 24
 JOINTS = dict(hips=(0, -14, 352), spine=(0, -15, 378), chest=(0, -16, 402), upper=(0, -17, 430), neck=(0, -11, 476), head=(0, -8, 503), top=(0, -4, 592), collar=(9, -8, 466), shoulder=(38, -4, 468),
@@ -149,13 +151,20 @@ class Rig:
     def bind(s, how):
         """how: part -> the name of a bone it follows stiffly, or 'body' 'torso' 'arms' 'legs' 'hand', or a function (points) -> weights.
         Parts of the chains are bound already. Stops when a part was forgotten."""
-        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Mouth')}, **how}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how]
+        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Mouth')}, **how}; ink = lambda p: p.startswith('Ink_') and p not in how; O.sort(key=lambda o: ink(o['part'])); done = {}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how and not ink(o['part'])]
         if miss: raise SystemExit('bind() needs a rule for: ' + ', '.join(miss))
         s.armature()
         for o in O:
-            p = o['part']; v = verts(o); q = s.W.get(p) or how[p]; W = {q: np.ones(len(v))} if q in B else (T[q] if isinstance(q, str) else q)(v, o) if isinstance(q, str) or p in s.W else q(v); K = list(W); A = np.stack([np.broadcast_to(W[n], len(v)) for n in K], 1).astype(float); A[A < .012] = 0
+            p = o['part']; v = verts(o)
+            if ink(p):                              # pen lines move with the part they are drawn on
+                K, B_, t = done[p[4:]]; Q = B_[[t.find(Vector(x))[1] for x in v]]
+                for i, n in enumerate(K):
+                    if Q[:, i].any(): g = o.vertex_groups.new(name=n); ix = np.flatnonzero(Q[:, i]); w = Q[ix, i]; [g.add(ix[w == u].tolist(), float(u) / 100, 'REPLACE') for u in np.unique(w)]
+                o.parent = s.rig; m = o.modifiers.new('Rig', 'ARMATURE'); m.object = s.rig; o.modifiers.move(len(o.modifiers) - 1, 0); continue
+            q = s.W.get(p) or how[p]; W = {q: np.ones(len(v))} if q in B else (T[q] if isinstance(q, str) else q)(v, o) if isinstance(q, str) or p in s.W else q(v); K = list(W); A = np.stack([np.broadcast_to(W[n], len(v)) for n in K], 1).astype(float); A[A < .012] = 0
             if A.shape[1] > 4: A[A < np.sort(A, 1)[:, -4][:, None]] = 0          # four bones a point at most
             A /= np.maximum(A.sum(1, keepdims=True), 1e-9); Q = np.round(A * 100).astype(int); o.vertex_groups.clear()
+            if any(x.get('part') == 'Ink_' + p for x in O): t = KDTree(len(v)); [t.insert(Vector(x), i) for i, x in enumerate(v)]; t.balance(); done[p] = (K, Q, t)
             for i, n in enumerate(K):
                 if Q[:, i].any(): g = o.vertex_groups.new(name=n); ix = np.flatnonzero(Q[:, i]); w = Q[ix, i]; [g.add(ix[w == u].tolist(), float(u) / 100, 'REPLACE') for u in np.unique(w)]
             o.parent = s.rig; m = o.modifiers.new('Rig', 'ARMATURE'); m.object = s.rig; o.modifiers.move(len(o.modifiers) - 1, 0)

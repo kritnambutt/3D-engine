@@ -23,7 +23,8 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 
 | Script | Does |
 |---|---|
-| `scripts/sheet.py` | Cuts the sheet into views at one scale, reads sizes and colours, **scores the model per view and says what to fix next** |
+| `scripts/sheet.py` | Cuts the sheet into views at one scale, reads sizes and colours, says how far the sheet can be followed at all, **scores the model per view and says what to fix next** |
+| `scripts/fit.py` | The last few units: pushes the finished shape towards all views at once, adds the missing pen lines and the soft light. Not a replacement for the tables |
 | `scripts/face_paint.py` | Paints the eyes and the mouth with all expressions |
 | `scripts/toon_kit.py` | Head, hair, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
 | `scripts/parts.py` | Hair sheet, pony and twin tails, puffed sleeves, pleats, frills, bows, shoes |
@@ -33,7 +34,7 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 1. Look at the sheet, write `job.json`, run `sheet.py cut` and `sizes`, then read every part off `sheet.py grid` enlargements before you build. That saves more rounds than anything else.
 2. Paint the eyes and the mouth. Compare them with the sheet on their own.
 3. Build every part roughly from the numbers.
-4. **Build, score, look, fix, again**, until `score` says GOAL MET (90 or more in every view, and for the face and the eyes on their own) **and** the look-by-eye list at the end of cartoon-style.md is all yes. Do this alone. A first version is a start, not a result, and nobody wants to be asked after each round. blender.md says what to do when the number stops rising, and when stopping below 90 is right.
+4. **Build, score, look, fix, again**, until `score` says GOAL MET (90 or more in every view, and for the face and the eyes on their own) **and** the look-by-eye list at the end of cartoon-style.md is all yes. Do this alone. A first version is a start, not a result, and nobody wants to be asked after each round. When every part is in its place, run `fit.py all`, then look at every seam enlarged. blender.md says what to do when the number stops rising, and when stopping below 90 is right.
 5. Put it into the person's open Blender through Blender MCP, in a scene of its own. Never touch their scenes.
 6. Bones and movement, if they want it to move: [references/rigging.md](references/rigging.md).
 7. Report the real numbers of the last score, what still differs, and what you made up because the sheet didn't show it.

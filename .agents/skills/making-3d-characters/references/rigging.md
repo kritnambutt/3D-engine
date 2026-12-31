@@ -10,7 +10,7 @@ One object per part that moves by itself: head, each eye, mouth, fringe, back ha
 
 ## Steps
 
-1. `r = swing.Rig({...})`: joints of the left side in units. Take them from the tables of `build.py`. `swing.JOINTS` lists all of them with working defaults for a character of about 6.5 heads. Change `hips spine chest upper neck head top` too when the proportions differ much.
+1. `r = swing.Rig({...})`: joints of the left side in units. Take them from the tables of `build.py`. After `fit.py push` the parts are no longer where the tables say: wrap the numbers in `k.moved(point, 'Sleeves', 'push.npz')`, as `starter.py` does, also the paths of `r.tail`. `swing.JOINTS` lists all of them with working defaults for a character of about 6.5 heads. Change `hips spine chest upper neck head top` too when the proportions differ much.
 2. A chain for everything that hangs:
 
 | What | Call |
@@ -25,6 +25,7 @@ One object per part that moves by itself: head, each eye, mouth, fringe, back ha
 
    `heights` go from where it starts to move down to the tips: three points for short hair, five or six for long.
 3. `r.bind({part: rule})` for the rest. A rule is a bone name (`'Head'`, `'Neck'`, `'Spine2'`) for stiff things, or `'body'`, `'torso'`, `'arms'`, `'legs'`, `'hand'`. It stops and names the parts you forgot.
+   Pen lines (`Ink_<part>`) take the weights of the part they are drawn on. They need no rule.
 4. `r.act('Idle', r.idle())`, `r.act('Run', r.run())`, `r.act('Emotes', r.emotes())`, `r.done('Idle')`.
 
 The rig object has the face: `eye_L`, `eye_R` (0 open, 1 half, 2 closed, 3 happy, 4 angry, 5 sad, 6 surprised), `mouth` (0 smile, 1 laugh, 2 a, 3 o, 4 i, 5 frown, 6 closed grin, 7 gasp), `look_x`, `look_y`. For your own animation make a list of `r.pose(f, N, face, {bone: turn})` and use `swing.show(E, a, b, 'happy', 'laugh')`.

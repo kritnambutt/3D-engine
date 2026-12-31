@@ -2,6 +2,7 @@
   python build.py                 headless: builds, saves <name>.blend, draws renders/<view>.png for sheet.py score
   python build.py front face      the same, only these views          python build.py look   other angles and clay, for the eye
   python build.py rig             adds the bones, saves <name>-rig.blend
+  python fit.py all job.json 2 "what I changed"      the whole round with the push towards the sheet, the pen lines and the light (fit.py)
   from an open Blender (MCP):     exec(open(path).read(), {'__file__': path, '__name__': '__main__', 'RIG': False})
 Every table is in units: 0 the ground, 600 the top of the head, x to the character's left, y to the back."""
 import sys, os, json, numpy as np
@@ -63,11 +64,16 @@ def clothes():
     for q in (-1, 1):   # rings: up the ankle, then the foot from the heel to the toe
         s.grid(np.stack([ring(w, f, b, z, 40, 2.4, q * 17.5) for z, w, f, b in ((0, 11, -44, 16), (4, 12.5, -47, 18), (9, 12.5, -45, 18), (16, 11.5, -34, 16.5), (26, 9.8, -16, 14.5), (40, 9.4, -9, 12.5), (58, 10.6, -10, 13.5), (62, 11, -10.5, 14))]), close=True, cap=True)
     s.make()
+INK = ['Hair_*', 'Body', 'Legs', 'Top', 'Sleeves', 'Skirt', 'Shoes']      # parts that take pen lines from the sheet
+def after():
+    """What fit.py found: the push towards the sheet, the light, the pen lines. RAW=1 builds the plain tables."""
+    f = lambda n: os.path.join(HERE, n)
+    if not os.environ.get('RAW'): k.refit(f('push.npz')); k.rewash(f('tint.npz')); k.ink(f('ink.json'), INK)
 def build():
-    k.begin(JOB['name'], JOB.get('height', 1.6), JOB.get('top', 600)); materials(); head(); hair(); body(); clothes()
+    k.begin(JOB['name'], JOB.get('height', 1.6), JOB.get('top', 600)); materials(); head(); hair(); body(); clothes(); after()
 def rig():
     """Only after the shape is approved by the score and by eye. See references/rigging.md."""
-    sys.modules.pop('swing', None); import swing; r = swing.Rig(dict(shoulder=SHOULDER, elbow=ELBOW, wrist=WRIST, knuckle=KNUCKLE, knee=LEG[2][0]))
+    sys.modules.pop('swing', None); import swing; at = lambda p, part: tuple(k.moved(p, part, os.path.join(HERE, 'push.npz'))); r = swing.Rig(dict(shoulder=at(SHOULDER, 'Sleeves'), elbow=at(ELBOW, 'Sleeves'), wrist=at(WRIST, 'Hand_L'), knuckle=at(KNUCKLE, 'Hand_L'), knee=at(LEG[2][0], 'Legs')))
     r.fall('HairBack', 'Head', ['Hair_Back'], [545, 522, 497], range(108, 253, 24)); r.fall('Fringe', 'Head', ['Hair_Fringe'], [556, 540, 526], range(-60, 61, 30), 'fringe'); r.fall('Skirt', 'Hips', ['Skirt'], [366, 325, 285, 240, 198], kind='skirt', base='torso')
     r.bind(dict(Ears='Head', Hair_Cap='Head', Body='body', Top='body', Sleeves='arms', Legs='legs', Shoes='legs', Hand_L='hand', Hand_R='hand', Waist='torso'))
     r.act('Idle', r.idle()); r.act('Run', r.run()); r.act('Emotes', r.emotes()); r.done('Idle')
