@@ -192,7 +192,7 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 |---|---|---|
 | `push` | Moves the shape on a soft lattice, one per group of parts: towards the matching place inside the figure, and the outline onto the outline | `push.npz` |
 | `ink` | Finds the pen lines of the straight views that the model lacks, and leaves out those that another view sees and doesn't have. `toon_kit.ink` draws strokes of its own along them on the surface that faces that view | `ink.json` |
-| `tint` | The slow change of light over each part, as a factor on the vertex colours. Two passes: the second brought 1 more in `tone` | `tint.npz` |
+| `tint` | The slow change of light over each part, as a factor on the vertex colours. Eyes and skin under cloth keep their own. Two passes: the second brought 1 more in `tone` | `tint.npz` |
 
 `after()` in `build.py` repeats all three, so the tables stay the source: change them, then run `all` again. `RAW=1 python build.py` builds without them. No pixel of the sheet is copied onto the model, and the camera, cut and palette are not touched.
 

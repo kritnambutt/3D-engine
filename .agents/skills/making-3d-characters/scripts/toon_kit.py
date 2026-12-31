@@ -401,10 +401,11 @@ def seen(o):
     return w
 def wash(step):
     """One step of `fit.py tint`: a slow change of light over the vertex colours of each part. rewash() repeats all of tint.npz.
-    Skin under cloth (wear.cover) keeps its own colour: the sheet says nothing about it."""
+    Skin under cloth (wear.cover) keeps its own colour: the sheet says nothing about it. So do the eyes: a side light on the sheet would
+    give her one bright and one grey eye."""
     for o in SC.objects:
         g = step.get(o.get('part'))
-        if not g: continue
+        if not g or o['part'].startswith('Eye'): continue
         c = np.zeros(len(o.data.vertices) * 4, 'f4'); a = o.data.attributes['Col'].data; a.foreach_get('color', c); c = c.reshape(-1, 4); c[:, :3] *= np.exp(blend3(verts(o), np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float)) * seen(o)[:, None]); a.foreach_set('color', c.ravel()); o.data.update()
 def rewash(path):
     if os.path.exists(path): [wash(s) for s in np.load(path, allow_pickle=True)['steps']]
