@@ -9,7 +9,7 @@ hair    the locks pulled away from the head, so the layers can be counted
 eyes    the plates of an eye pulled apart, seen from the side and from 3/4, and the opening in the face
 groups  body, head, eyes, hair, outfit and shoes side by side"""
 import sys, os, colorsys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import numpy as np, toon_kit as k
+import numpy as np, toon_kit as k, wear
 from toon_kit import verts, place, loose, part, unit
 
 def wire(colour=lambda part, i: None, size=.8, line=(40, 36, 48), clay=(214, 208, 212)):
@@ -49,7 +49,7 @@ def plates(gap=5.):
 def row(steps=(('Body', 'Head', 'Eyes'), ('Head', 'Eyes'), ('Hair', 'Ornaments'), ('Outfit',), ('Shoes',)), wide=(.40, .20, .36, .62, .22)):
     """The groups side by side, each at its own height: the body as it is under the clothes, the head without hair, the hair, the outfit, the
     shoes. wide: the width of each place in body heights. Returns the width of the row in units."""
-    C = {c['group']: c for c in k.SC.collection.children if c.get('group')}; x = 0.
+    C = {c['group']: c for c in k.SC.collection.children if c.get('group')}; x = 0.; wear.uncover(); wear.show([n for n in ('Body', 'Head', 'Eyes') if n in C]); k.bake()        # the body alone, without the shadow of the clothes; they keep theirs
     for g, w in zip(steps, wide):
         for n in g:
             for o in [o for o in C[n].objects if o.type == 'MESH'] if n in C else []:
