@@ -1,0 +1,96 @@
+"""Eyes in flat layers: the face has a real opening, and behind it lie flat meshes, one behind the other, as in a paper theatre:
+
+  lash, crease, brow   solid strips that lie on the skin
+  skin                 the opening, with a rim that goes back into the head, so that no gap shows from the side
+  Glint                the two lights                       (nearest)
+  Pupil
+  Iris                 a disc, larger than the opening, so the lids cover it when it moves
+  Shade                the shadow of the upper lid on the white
+  White                a plate wider than the opening       (deepest)
+
+  import eyes
+  E = job['face']['eye']                       the same numbers as for face_paint.py
+  f = k.Face(HEAD, NOSE, brow=549); f.build(SKIN, eyes=eyes.Eye(E))
+  eyes.build(f, E)                             Eye_L, Eye_R: every layer is a loose piece with its own points
+  ...  k.finish()                              turns the expressions into shape keys
+
+Everything moves by shape keys on the skin, the lashes and the layers: half, closed, happy, angry, sad, surprised, look_x, look_y (-1 .. 1).
+They mix, so a blink is a movement and not a change of picture. The drivers of swing.py set them from eye_L, eye_R, look_x and look_y."""
+import numpy as np
+import toon_kit as k
+from toon_kit import sm, unit, mixc
+KINDS = ('open', 'half', 'closed', 'happy', 'angry', 'sad', 'surprised')
+CX, CZ, CW, CH = 16.25, 531.7, 15.5, 11.            # the drawing space of face_paint.py: the opening is CW x CH round (CX, CZ)
+UP = [(8.5, 531.4), (9.5, 533.7), (11.6, 535.9), (15.2, 537.2), (19.2, 536.9), (22.2, 535.2), (24.0, 533.0)]; LO = [(8.5, 531.4), (9.0, 530.2), (10.2, 528.6), (12.3, 526.8), (15.6, 526.15), (18.9, 526.9), (21.3, 528.5), (22.9, 530.2), (24.0, 533.0)]
+LASH = [(7.2, 531.7, .05), (8.4, 533.4, .75), (10.4, 535.4, 1.4), (13.2, 537.1, 2.05), (17.0, 538.0, 2.5), (20.8, 537.3, 2.8), (23.8, 535.5, 2.7), (26.2, 533.9, 1.7), (28.0, 533.1, .0)]; COR = [(26.7, 533.4, 1.5), (25.0, 531.9, 2.1), (23.5, 530.1, 1.1), (22.6, 528.7, .0)]
+CRE = [(9.6, 537.8, 0), (12.4, 540.1, .22), (16.6, 541.2, .30), (21.0, 540.6, .28), (25.0, 538.2, 0)]; BROW = [(8.6, 542.7, .15), (11.6, 544.5, .66), (15.6, 545.6, .66), (19.8, 545.1, .48), (23.6, 543.2, .05)]
+def line(P, n):
+    """n points on a smooth line through P, evenly spaced. A third column (width) is carried along."""
+    P = np.asarray(P, float); Q = k.spline(np.c_[P[:, 0], np.zeros(len(P)), P[:, 1:]], 200); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q[:, [0, 2]], axis=0), axis=1))]; return np.stack([np.interp(np.linspace(0, d[-1], n), d, Q[:, i]) for i in (0, *range(2, Q.shape[1]))], -1)
+class Eye:
+    """The drawn lines of the character's left eye, in units, for each expression. x is to her left."""
+    def __init__(s, E): s.E = E; s.sx, s.sy = E['w'] / CW, E['h'] / CH; s.box = (E['x'] - E['w'] * .78, E['z'] - E['h'] * .82, E['x'] + E['w'] * .80, E['z'] + E['h'] * .84)
+    def unit(s, P): P = np.array(P, float); P[:, 0] = s.E['x'] + (P[:, 0] - CX) * s.sx; P[:, 1] = s.E['z'] + (P[:, 1] - CZ) * s.sy + np.tan(np.radians(s.E.get('tilt', 0.))) * (P[:, 0] - s.E['x']); return P
+    def lines(s, kind='open'):
+        E = s.E; up, lo, lash, cor, cre, brow = [np.array(p, float) for p in (UP, LO, LASH, COR, CRE, BROW)]; U = lambda x: np.clip((x - 7.2) / 16.6, 0, 1); t = E.get('tail', 1.); lash[7:, 0] = 23.8 + (lash[7:, 0] - 23.8) * t; lash[7:, 1] += (t - 1) * .6; brow[:, 0] -= E.get('brow_in', 0.) / s.sx; brow[:, 1] += E.get('brow_up', 0.) / s.sy; q = np.clip((brow[:, 0] - 8.6) / 15, 0, 1); lids = (up, lash, cre)
+        def shut(g, a): up[:, 1] = up[:, 1] * (1 - a) + (g(up[:, 0]) + .15) * a; lo[:, 1] = lo[:, 1] * (1 - a) + g(lo[:, 0]) * a
+        if kind == 'happy':
+            g = lambda x: np.interp(x, [8.6, 10.4, 13.2, 17.0, 20.8, 24.0, 26.6], [529.6, 531.6, 533.6, 534.6, 533.8, 531.4, 528.6]); shut(g, 1.); lash = np.array([(8.6, 529.6, .0), (9.4, 530.6, .6), (10.4, 531.6, 1.1), (13.2, 533.6, 1.75), (17.0, 534.6, 2.05), (20.8, 533.8, 2.0), (24.0, 531.4, 1.6), (25.4, 530, .9), (26.6, 528.6, .0)]); cre = np.array([(11.2, 537.0, 0), (14.6, 538.8, .24), (16.6, 539.1, .25), (18.6, 538.9, .24), (22.6, 537.0, 0)]); cor = np.array([(26.3, 529., .1), (25.8, 529.5, .1), (25.3, 530., .1), (24.9, 530.4, .0)]); brow[:, 1] += 1.
+        if kind == 'angry': [p.__setitem__((slice(None), 1), p[:, 1] - 3. * (1 - U(p[:, 0])) ** 1.2 - .7) for p in lids]; brow[:, 1] -= 6. * (1 - q) - .6 * q + .6; brow[:, 2] *= 1.5
+        if kind == 'sad': [p.__setitem__((slice(None), 1), p[:, 1] - .6 - 1.7 * U(p[:, 0]) ** 1.3) for p in lids]; cor[:, 1] -= 1.2; brow[:, 1] += 1.9 * (1 - q) - 2.6 * q
+        if kind == 'surprised': [p.__setitem__((slice(None), 1), p[:, 1] + 1.25 * np.sin(np.pi * np.clip((p[:, 0] - 7) / 21, 0, 1)) ** .7) for p in lids]; lo[1:-1, 1] -= .45; brow[:, 1] += 2.3
+        a = dict(half=.42, closed=1.).get(kind, 0)
+        if a:
+            g = lambda x: 530.4 - 3.1 * np.sin(np.pi * U(x)) ** .8 + U(x); lash[:7, 1] = lash[:7, 1] * (1 - a) + g(lash[:7, 0]) * a; lash[7:, 1] -= 3.1 * a; lash[:, 2] *= 1 - .25 * a; cre[:, 1] -= 2.6 * a; cor[:, 1] -= 1.6 * a; cor[:, 2] *= 1 - a
+            up[:, 1] = np.minimum(up[:, 1], up[:, 1] * (1 - a) + g(up[:, 0]) * a)
+            if a == 1: lo[:, 1] = g(lo[:, 0]) - .15
+        lo[0], lo[-1] = up[0, :2], up[-1, :2]; b = E.get('thick', 1.) * s.sx
+        for p in (lash, cor, cre, brow): p[:, 2] *= b * (E.get('brow_w', 1.) if p is brow else 1.)
+        return dict(up=s.unit(up), lo=s.unit(lo), lash=s.unit(lash), cor=s.unit(cor), cre=s.unit(cre), brow=s.unit(brow))
+    def rim(s, kind, t, top):
+        """Points of the opening: t runs 0 .. 1 from the inner to the outer corner, top says which lid."""
+        L = s.lines(kind); u, l = line(L['up'], 120), line(L['lo'], 120); q = np.linspace(0, 1, 120); return np.where(np.asarray(top)[:, None], np.stack([np.interp(t, q, u[:, i]) for i in (0, 1)], -1), np.stack([np.interp(t, q, l[:, i]) for i in (0, 1)], -1))
+class Layers:
+    """Collects the pieces of one eye with their colours and the place of every point in every expression."""
+    def __init__(s): s.V, s.F, s.C, s.D, s.n = [], [], [], [], 0
+    def add(s, V, F, C, keys): s.V.append(V); s.F += [[a + s.n for a in f] for f in F]; s.C.append(np.broadcast_to(np.asarray(C, float), V.shape)); s.D.append(keys); s.n += len(V)
+def strip(P, y, out, n=36, thick=.34, hump=.18):
+    """A solid flat strip along a line (x, z, width): pointed where the width is 0. y(x, z) is the skin, out how far in front of it."""
+    Q = line(P, n); T = unit(np.gradient(Q[:, :2], axis=0)); N = np.c_[-T[:, 1], T[:, 0]]; w = np.maximum(Q[:, 2:3], .02) / 2; pt = lambda o, f: np.c_[(Q[:, 0] + N[:, 0] * w[:, 0] * o), y(Q[:, 0] + N[:, 0] * w[:, 0] * o, Q[:, 1] + N[:, 1] * w[:, 0] * o) - f, Q[:, 1] + N[:, 1] * w[:, 0] * o]; g = np.minimum(1, w[:, 0] / .3)
+    R = np.stack([pt(-1, out), pt(0, out + hump * g), pt(1, out), pt(1, out - thick * g), pt(-1, out - thick * g)], 1); i = np.arange(n * 5).reshape(n, 5); F = [[i[a, b], i[a, (b + 1) % 5], i[a + 1, (b + 1) % 5], i[a + 1, b]] for a in range(n - 1) for b in range(5)] + [list(i[0][::-1]), list(i[-1])]; return R.reshape(-1, 3), F
+def build(face, E, deep=1., group='Head', mat='Flat'):
+    """Eye_L and Eye_R. deep: how far the layers lie behind each other (1: the white is 1.9 units behind the skin)."""
+    if mat not in k.MAT: flat(mat)
+    e = Eye(E); lk = np.array(E.get('lash', (32, 17, 23)), float); lo, mid, top = tones(E['iris']); S0 = lambda x, z: face.at(np.asarray(x, float), np.asarray(z, float)); iw = E.get('iris_w', .67 * E['w']); rx, rz = iw / 2, iw / 2 * E.get('iris_tall', 1.32); ix, iz = E['x'] - .85 * e.sx + E.get('iris_x', 0.), E['z'] - (CH / 2 + .55) * e.sy + rz + E.get('iris_z', 0.); L = Layers(); mx = lambda a, b, q: np.asarray(a) * (1 - q) + np.asarray(b) * q
+    gx, gz = np.linspace(ix - rx * 1.5, ix + rx * 1.8, 9), np.linspace(iz - rz * 1.3, iz + rz * 1.3, 9); X, Z = np.meshgrid(gx, gz); A = np.c_[np.ones(81), X.ravel() - ix, Z.ravel() - iz, (X.ravel() - ix) ** 2, (Z.ravel() - iz) ** 2]; c = np.linalg.lstsq(A, S0(X, Z).ravel(), rcond=None)[0]
+    plate = lambda x, z, d: np.maximum(S0(np.clip(x, -99, E['x'] + E['w'] * .9), z) + .7 * d * deep, c[0] + c[1] * (x - ix) + c[2] * (z - iz) + c[3] * (x - ix) ** 2 + c[4] * (z - iz) ** 2 + d * deep)                 # one smooth curve for all the layers, like the face but without its small bumps
+    keep = {q: 0. for q in (*KINDS[1:], 'look_x', 'look_y')}
+    def disc(cx, cz, a, b, d, color, rings=6, seg=40, rot=0., look=1., e_=2., puff=0.):
+        t = np.linspace(0, 2 * np.pi, seg, endpoint=False); r = np.linspace(0, 1, rings + 1)[1:]; cs, sn = np.sign(np.cos(t)) * np.abs(np.cos(t)) ** (2 / e_), np.sign(np.sin(t)) * np.abs(np.sin(t)) ** (2 / e_); U = np.r_[0., (r[:, None] * cs).ravel()], np.r_[0., (r[:, None] * sn).ravel()]; f = lambda dx, dz: (lambda x, z: np.c_[x, plate(x, z, d) - puff * (1 - U[0] ** 2 - U[1] ** 2).clip(0), z])(cx + dx + a * U[0] * np.cos(rot) - b * U[1] * np.sin(rot), cz + dz + a * U[0] * np.sin(rot) + b * U[1] * np.cos(rot)); V = f(0, 0); q = lambda j, i: 1 + j * seg + i % seg
+        F = [[0, q(0, i), q(0, i + 1)] for i in range(seg)] + [[q(j, i), q(j + 1, i), q(j + 1, i + 1), q(j, i + 1)] for j in range(rings - 1) for i in range(seg)]; L.add(V, F, color(U[0], U[1], V) if callable(color) else color, {**keep, 'look_x': f(E['w'] * .115 * look, 0) - V, 'look_y': f(0, E['h'] * .09 * look) - V})
+    # the white, and the shadow of the lid on it: a strip that moves with the lid
+    t = np.linspace(0, 1, 25); O = np.concatenate([e.rim('open', t, t < 2), e.rim('open', t, t > 2)[::-1][1:-1]]); m0 = np.array([E['x'], E['z']]); r = np.array([.3, .6, .9, 1.2]); X = np.concatenate([m0[None], *(m0 + (O - m0) * q for q in r)]); n = len(O); q = lambda j, i: 1 + j * n + i % n
+    L.add(np.c_[X[:, 0], plate(X[:, 0], X[:, 1], 1.9), X[:, 1]], [[0, q(0, i + 1), q(0, i)] for i in range(n)] + [[q(j, i + 1), q(j + 1, i + 1), q(j + 1, i), q(j, i)] for j in range(3) for i in range(n)], (252, 250, 249), keep)
+    def shade(kind): u = line(e.lines(kind)['up'], 26); t = np.linspace(0, 1, 26); dn = E['h'] * .17 * np.sin(np.pi * t) ** .5; return np.concatenate([np.c_[u[:, 0], plate(u[:, 0], u[:, 1] + a, 1.6), u[:, 1] + a] for a in (1.4 + 0 * t, -dn * .55, -dn)])
+    V = shade('open'); i = np.arange(78).reshape(3, 26); L.add(V, [[i[a + 1, b], i[a + 1, b + 1], i[a, b + 1], i[a, b]] for a in range(2) for b in range(25)], (222, 210, 220), {**keep, **{q: shade(q) - V for q in KINDS[1:]}})
+    # the iris: bright at the bottom, dark under the lid, a darker rim, fine rays; the pupil melts into the dark top
+    def tint(u, v, V):
+        t = (v + 1) / 2; g = np.stack([np.interp(t, [0, .12, .26, .42, .58, .74, 1], q) for q in np.array([mx(lo, mid, .12), lo, mx(lo, mid, .45), mid, mx(mid, top, .42), mx(mid, top, .85), top * .8]).T], -1); r = np.hypot(u, v); a = np.arctan2(v, u); ray = .5 + .5 * np.sin(a * 13) * np.sin(a * 5 + 1); g = g * (1 + .10 * (ray - .5) * sm(.2, .6, r) * (1 - sm(.8, 1, r)))[:, None]; return mixc(g, mx(mid, top, .62), sm(.80, 1., r) * (.45 + .5 * t))
+    disc(ix, iz, rx, rz, 1.15, tint, rings=11, seg=48, e_=2.15); disc(ix, iz + .10 * rz, .30 * rx, .40 * rz, .85, lambda u, v, V: mixc(mx(mid, top, .95), mx(mid, top, .72), sm(.7, 1, np.hypot(u, v)) * sm(.3, -.9, v)), rings=4, seg=28)
+    disc(ix, iz - .66 * rz, .50 * rx, .17 * rz, .95, mx(lo, (255, 255, 255), .28), rings=3, seg=28); disc(ix - .36 * rx, iz + .36 * rz, .23 * rx, .150 * rz, .55, (255, 253, 248), rings=3, seg=24, rot=-.25, look=.8, puff=.22); disc(ix + .42 * rx, iz - .30 * rz, .10 * rx, .085 * rz, .55, mx(lo, (255, 255, 255), .55), rings=2, seg=16, look=.8, puff=.12)
+    # lashes, crease and brow
+    for nm, out, col, n, th, hu in (('lash', .30, lambda V: mixc(lk * 1.25 + 14, lk, sm(.05, .30, (V[:, 0] - V[:, 0].min()) / np.ptp(V[:, 0]))), 40, .42, .30), ('cor', .24, lk * 1.3 + 8, 14, .36, .2), ('cre', .12, np.array(E.get('crease', (206, 134, 122)), float), 24, .2, .05), ('brow', .22, np.array(E.get('brow', (150, 92, 90)), float), 30, .4, .22)):
+        g = lambda kind: strip(e.lines(kind)[nm], S0, out, n, th, hu); V, F = g('open'); L.add(V, F, col(V) if callable(col) else col, {**keep, **{q: g(q)[0] - V for q in KINDS[1:]}})
+    for nm, sg in (('Eye_L', 1.), ('Eye_R', -1.)):
+        m = k.Mesh(nm, mat, (0, 0, 0), outline=0, group=group, shadow=0.); m.V = [np.concatenate(L.V) * (sg, 1, 1)]; m.F = [list(f) if sg > 0 else list(f)[::-1] for f in L.F]; m.C = [np.concatenate(L.C)]; m.n = L.n; m.W = [np.zeros((L.n, 3))]; m.K = {q: np.concatenate([np.broadcast_to(d[q], v.shape) if np.ndim(d[q]) else np.zeros(v.shape) for d, v in zip(L.D, L.V)]) * (sg, 1, 1) for q in keep}
+        if sg < 0: m.K['look_x'] = _turn(L, m, sg)
+        ob = m.make(); ob['expr'] = 0
+def _turn(L, m, sg):                                # both eyes look the same way: on the mirrored eye the shift in x is turned round again
+    d = np.concatenate([np.broadcast_to(q['look_x'], v.shape) if np.ndim(q['look_x']) else np.zeros(v.shape) for q, v in zip(L.D, L.V)]); return d * (1, -1, 1)
+def tones(c):                                       # bottom, middle and top of the iris from one colour, as in face_paint.py
+    c = np.array(c, float)
+    if c.ndim == 2: return c
+    g = c.mean(); return np.array([c * .30 + np.array([255, 255, 246]) * .70 - (g - c) * .25, c, c * .30 + np.array([4, 4, 12])]).clip(0, 255)
+def flat(name='Flat'):
+    """The vertex colours as they are, without light: what lies in the eye is drawn, not lit."""
+    m = k.MAT[name] = k.new_mat(name); g = k.G(m); g.out(g.attr('Col')['Color']); return m

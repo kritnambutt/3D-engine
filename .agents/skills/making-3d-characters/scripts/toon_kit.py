@@ -67,6 +67,26 @@ def put(ob, group=''):
         c = next((q for q in SC.collection.children if q.get('group') == group), None)
         if not c: c = bpy.data.collections.new(f'{NAME} {group}'); c['group'] = group; SC.collection.children.link(c)
     c.objects.link(ob); return ob
+def place(o, w):
+    """Moves the points of a finished mesh to w (units). Its shape keys go along."""
+    w = np.asarray(w, float); d = (w - verts(o)).ravel() * S; o.data.vertices.foreach_set('co', (w * S).ravel())
+    for b in (o.data.shape_keys.key_blocks if o.data.shape_keys else ()): q = np.zeros(len(d)); b.data.foreach_get('co', q); b.data.foreach_set('co', q + d)
+    o.data.update()
+def keys():
+    """Turns what eyes.py and Face.open() noted about the expressions into shape keys. finish() does it."""
+    for o in SC.objects:
+        if o.type != 'MESH': continue
+        for n in [a.name for a in o.data.attributes if a.name.startswith('Key ')]:
+            d = np.zeros(len(o.data.vertices) * 3); o.data.attributes[n].data.foreach_get('vector', d); o.data.attributes.remove(o.data.attributes[n])
+            if np.abs(d).max() < 1e-9: continue
+            if not o.data.shape_keys: o.shape_key_add(name='Basis', from_mix=False)
+            b = o.shape_key_add(name=n[4:], from_mix=False); b.data.foreach_set('co', verts(o).ravel() * S + d); b.value = 0.
+            if 'look' in n: b.slider_min = -1.
+def feel(kind='open', look=(0., 0.), right=None):
+    """Shows one expression of the eyes without a rig. right: another one for the right eye."""
+    for o in SC.objects:
+        for b in (o.data.shape_keys.key_blocks[1:] if o.type == 'MESH' and o.data.shape_keys else ()):
+            r = b.name.endswith('_R') or o.get('part') == 'Eye_R'; b.value = look['xy'.index(b.name[-1])] if b.name.startswith('look') else float(b.name.split('_')[0] == ((right or kind) if r else kind))
 def part(n): return next((o for o in SC.objects if o.get('part') == n), None)
 def verts(ob): v = np.zeros(len(ob.data.vertices) * 3); ob.data.vertices.foreach_get('co', v); return v.reshape(-1, 3) / S
 
@@ -132,6 +152,11 @@ class Mesh:
         i = np.arange(a * b).reshape(a, b) + i0; j = np.roll(i, -1, 1) if close else i[:, 1:]; i = i if close else i[:, :-1]; F = np.stack([i[:-1], j[:-1], j[1:], i[1:]], -1).reshape(-1, 4); s.F += (F[:, ::-1] if flip else F).tolist()
         if cap: r = np.arange(b); s.F += [(i0 + r[::-1]).tolist(), (i0 + (a - 1) * b + r).tolist()] if not flip else [(i0 + r).tolist(), (i0 + (a - 1) * b + r[::-1]).tolist()]
         return s
+    def add(s, V, F, C=None, w=None, c=None):
+        """Any points and faces. The way round of the faces is found by itself: a closed piece must have a positive volume."""
+        V = np.asarray(V, float); o = V.mean(0); vol = sum(np.dot(V[f[0]] - o, np.cross(V[f[i]] - o, V[f[i + 1]] - o)) for f in F for i in range(1, len(f) - 1)); F = [f[::-1] for f in F] if vol < 0 else F
+        c = np.linspace(V.min(0), V.max(0), 2) if c is None else np.asarray(c); la = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; i = np.concatenate([np.argmin(((v[:, None] - c[None]) ** 2).sum(-1), 1) for v in np.array_split(V, max(1, len(V) // 2000))]); d = V - c[i]; tn = unit(np.gradient(c, axis=0))[i]; d -= tn * (d * tn).sum(1, keepdims=True)
+        s.W.append(np.c_[np.linalg.norm(d, axis=1), la[i], np.full(len(V), float(len(s.W)))]); s.V.append(V); s.C.append(np.broadcast_to(np.asarray(s.color if C is None else C, float), V.shape)); s.F += [[a + s.n for a in f] for f in F]; s.n += len(V); return s
     @staticmethod
     def inward(P, close):
         """True when the grid as given faces into the tube, or for an open piece of cloth towards the middle of the body."""
@@ -142,10 +167,13 @@ class Mesh:
         return s.grid(Q[:, None, :3] + np.maximum(Q[:, 3], .03)[:, None, None] * (np.cos(t)[None, :, None] * A[:, None] + flat * np.sin(t)[None, :, None] * B[:, None]), C if C is None or np.ndim(C) == 1 else np.asarray(C)[:, None], close=True, cap=cap)
     def make(s):
         me = bpy.data.meshes.new(f'{NAME} {s.name}'); V, C = np.concatenate(s.V), np.concatenate(s.C); me.from_pydata((V * S).tolist(), [], s.F); n = len(V); add = lambda k, t, d: me.attributes.new(k, t, 'POINT').data.foreach_set('color' if 'COLOR' in t else 'vector', d.astype('f4').ravel())
-        add('Col', 'FLOAT_COLOR', np.c_[lin(C), np.ones(n)]); add('Line', 'FLOAT_COLOR', np.c_[np.broadcast_to(lin(s.line), V.shape), np.ones(n)]); add('Bk', 'FLOAT_COLOR', np.ones((n, 4))); add('Flow', 'FLOAT_VECTOR', np.concatenate(s.W)); add('Rest', 'FLOAT_VECTOR', V)
+        add('Col', 'FLOAT_COLOR', np.c_[lin(C), np.ones(n)]); add('Line', 'FLOAT_COLOR', np.c_[np.broadcast_to(lin(s.line), V.shape) if getattr(s, 'thin', None) is None else np.where(s.thin[:, None] < .4, lin(s.color * [.80, .62, .60]), lin(s.line)), np.ones(n)]); add('Bk', 'FLOAT_COLOR', np.ones((n, 4))); add('Flow', 'FLOAT_VECTOR', np.concatenate(s.W)); add('Rest', 'FLOAT_VECTOR', V)
+        for q, d in getattr(s, 'K', {}).items(): add('Key ' + q, 'FLOAT_VECTOR', np.asarray(d, float) * S)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.materials.append(MAT[s.mat]); me.materials.append(MAT['Outline']); ob = put(bpy.data.objects.new(f'{NAME} {s.name}', me), s.group); ob['part'] = s.name; ob['shadow'] = s.shadow
         if s.thick: m = ob.modifiers.new('Thick', 'SOLIDIFY'); m.thickness = s.thick * S; m.offset = -1
         if s.w: m = ob.modifiers.new('Outline', 'SOLIDIFY'); m.thickness = s.w * S; m.offset = 1; m.use_flip_normals = True; m.material_offset = 1; m.use_rim = False
+        if s.w and getattr(s, 'thin', None) is not None:            # a thinner outline there: never 0, or the two skins lie in one place
+            g = ob.vertex_groups.new(name='Thin'); [g.add(np.flatnonzero(s.thin == q).tolist(), float(q), 'REPLACE') for q in np.unique(s.thin)]; m.vertex_group = 'Thin'
         return ob
 def ring(half, front, back, z, n=64, p=2.1, x=0.):
     """One closed ring: half width, front y (negative), back y. p: 2 is an ellipse, more is squarer. Starts at the front."""
@@ -178,11 +206,36 @@ class Face:
         x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); w, f, b = np.moveaxis(s.t(z), -1, 0); c = f + (b - f) * .52; q = np.clip(np.abs(x) / np.maximum(w, .01), 0, 1); u = np.clip((z - s.z0) / (s.brow - s.z0), 0, 1); p = 2.05 + .75 * u; y = c + (f - c) * (1 - q ** p) ** (1 / p); y = y + 2.6 * s.k * (q ** 1.6) * (1 - q ** 8) * sm(.25, .55, u) * (1 - sm(s.brow + 6 * s.k, s.brow + 28 * s.k, z))
         if middle: g = s.k * (2.3 + 3.2 * sm(.45, .2, u)); y = y + (s.n(z)[..., 0] - f) * np.exp(-(x / g) ** 2) * (1 - sm(s.brow, s.brow + 6 * s.k, z))
         return y
-    def build(s, color, blush=None, line=None, nz=150, nq=61, group='Head'):
+    def build(s, color, blush=None, line=None, nz=150, nq=61, group='Head', eyes=None, deep=1.):
+        """eyes: an eyes.Eye() cuts the two openings, with clean loops round each and a rim that goes back into the head."""
         z = np.r_[np.linspace(s.z0, s.brow, int(nz * .65)), np.linspace(s.brow, s.z1, int(nz * .35) + 1)[1:]]; z = np.r_[z[:-1], s.z1 - .02]; w, f, b = s.t(z).T; c = f + (b - f) * .52; q = np.sin(np.linspace(-np.pi / 2, np.pi / 2, nq)); X = w[:, None] * q[None]; Y = np.stack([s.y(X[i], np.full(nq, z[i]), False) for i in range(len(z))]); Y = smooth(smooth(Y, 6, 0), 3, 1); Y += np.stack([s.y(X[i], np.full(nq, z[i])) - s.y(X[i], np.full(nq, z[i]), False) for i in range(len(z))]); s.grid = (z, q, Y)
         t = np.linspace(np.pi / 2, 1.5 * np.pi, 44)[1:-1]; e = 2 / 2.2; Xb = w[:, None] * np.sign(np.sin(t)) * np.abs(np.sin(t)) ** e; Yb = c[:, None] + (b - c)[:, None] * np.abs(np.cos(t)) ** e; P = np.concatenate([np.stack([X, Y, np.broadcast_to(z[:, None], X.shape)], -1), np.stack([Xb, Yb, np.broadcast_to(z[:, None], Xb.shape)], -1)], 1); C = np.broadcast_to(np.asarray(color, float), P.shape).copy()
         if blush: (bx, bz, br), bc = blush; d = np.hypot((np.abs(P[..., 0]) - bx) / br, (P[..., 2] - bz) / br / .5); C = mixc(C, bc, np.exp(-d ** 2) * (P[..., 1] < c[:, None]))
-        s.ob = Mesh('Head', 'Face', color, line, group=group).grid(P, C, close=True, cap=True).make(); return s.ob
+        m = Mesh('Head', 'Face', color, line, group=group).grid(P, C, close=True, cap=True)
+        if eyes: s.open(m, P, C, eyes, nq, deep)
+        s.ob = m.make(); return s.ob
+    def open(s, m, P, C, E, nq, deep):
+        """Cuts an opening for each eye: a block of the grid becomes rings of faces from the block to the edge of the lids. Every point of the
+        rings knows where it goes in every expression, so the skin itself closes the eye."""
+        from eyes import KINDS; b = P.shape[1]; z = s.grid[0]; x0, z0, x1, z1 = E.box; q = s.grid[1]; cx, cz = E.E['x'], E.E['z']; w = s.t(cz)[0]; j0, j1 = [int(np.argmin(np.abs(q * w - x))) for x in (x0, x1)]; i0, i1 = [int(np.argmin(np.abs(z - x))) for x in (z0, z1)]
+        dead, V, col, F, keys, thin = set(), [], [], [], {}, []; n0 = m.n; K = {}
+        for sd, sg in (('L', 1), ('R', -1)):
+            J = (lambda j: j) if sg > 0 else (lambda j: nq - 1 - j); loop = [(i0, j) for j in range(j0, j1)] + [(i, j1) for i in range(i0, i1)] + [(i1, j) for j in range(j1, j0, -1)] + [(i, j0) for i in range(i1, i0, -1)]; n = len(loop); X = np.array([(q[j] * s.t(z[i])[0], z[i]) for i, j in loop]); ids = [i * b + J(j) for i, j in loop]
+            for i in range(i0, i1):
+                for j in range(j0, j1): dead.add(frozenset((i * b + J(j), i * b + J(j + 1), (i + 1) * b + J(j), (i + 1) * b + J(j + 1))))
+            t = np.linspace(0, 1, 160); O = np.concatenate([E.rim('open', t, t < 2), E.rim('open', t, t > 2)]); ang = lambda A: np.arctan2((A[:, 1] - cz) / E.E['h'], (A[:, 0] - cx) / E.E['w']); ao, ax = ang(O), ang(X); near = np.array([np.argmin(np.abs((ao - a + np.pi) % (2 * np.pi) - np.pi)) for a in ax]); T, up = np.r_[t, t][near], near < 160
+            for c, v in ((0, 0.), (159, 1.)): T[np.argmin(np.abs((ax - ao[c] + np.pi) % (2 * np.pi) - np.pi))] = v
+            def rings(kind):
+                R = E.rim(kind, T, up); out = unit(np.c_[(R[:, 0] - cx) / E.E['w'], (R[:, 1] - cz) / E.E['h']]); G_ = []
+                for f in (.76, .50, .28, .10, 0.): A = R * (1 - f) + X * f; G_.append(np.c_[A[:, 0], s.at(A[:, 0], A[:, 1]), A[:, 1]])
+                for d, o in ((.55, .25), (1.35, .5), (2.4, .7)): A = R + out * o; G_.append(np.c_[A[:, 0], s.at(R[:, 0], R[:, 1]) + d * deep, A[:, 1]])
+                return np.concatenate(G_) * (sg, 1, 1)
+            B = rings('open'); at0 = n0 + sum(map(len, V)); V.append(B); R_ = [ids] + [list(range(at0 + r * n, at0 + r * n + n)) for r in range(8)]; skin = C[[i for i, _ in loop], [J(j) for _, j in loop]]; mid = C[(i0 + i1) // 2, J((j0 + j1) // 2)]
+            col += [skin * f + mid * (1 - f) for f in (.76, .50, .28, .10, 0.)] + [np.where(up[:, None], mid * a, mid * c) for a, c in (((.70, .52, .52), (.97, .86, .84)), ((.52, .36, .38), (.86, .70, .70)), ((.40, .28, .32), (.72, .56, .58)))]; thin += [np.full(n, f) for f in (1., .5, .15, .15, .15, .15, .15, .15)]
+            for r in range(8): F += [[R_[r][a], R_[r][(a + 1) % n], R_[r + 1][(a + 1) % n], R_[r + 1][a]][::sg] for a in range(n)]
+            for kind in KINDS[1:]: K[f'{kind}_{sd}'] = (at0 - n0, rings(kind) - B)
+        m.F = [f for f in m.F if frozenset(f) not in dead] + F; nv = sum(map(len, V)); m.V.append(np.concatenate(V)); m.C.append(np.concatenate(col)); m.W.append(np.zeros((nv, 3))); m.n += nv; m.K = {}; m.thin = np.r_[np.ones(n0), np.concatenate(thin)]
+        for a, (o, d) in K.items(): e = np.zeros((m.n, 3)); e[n0 + o:n0 + o + len(d)] = d; m.K[a] = e
     def at(s, x, z):                                # the surface that was built, smooth between its points
         gz, gq, Y = s.grid; w = s.t(z)[..., 0]; q = np.clip(x / w, -.999, .999); j = np.interp(q, gq, np.arange(len(gq))); i = np.interp(z, gz, np.arange(len(gz))); a, b = np.minimum(i.astype(int), len(gz) - 2), np.minimum(j.astype(int), len(gq) - 2); u, v = i - a, j - b; return Y[a, b] * (1 - u) * (1 - v) + Y[a + 1, b] * u * (1 - v) + Y[a, b + 1] * (1 - u) * v + Y[a + 1, b + 1] * u * v
     def patch(s, name, mat, box, gap=.3, mirror=False, nx=40, nz=32, group='Head'):
@@ -226,6 +279,49 @@ def lock(mesh, P, W, N, th=.32, C=None, n=48, k=18, back=.45, groove=.10, seed=0
 def scalp_lock(mesh, hull, path, W, lift=1.2, **o):
     """A lock that lies on the skull. path: (angle, z) from the crown to the tip on a shell() of the hair."""
     q = np.asarray(path, float); P = hull(q[:, 0], q[:, 1], lift); return lock(mesh, P, W, hull(q[:, 0], q[:, 1], lift + 4) - P, **o)
+def clump(mesh, P, W, N, n=4, split=.5, th=.30, C=None, rows=26, m=None, seed=0, bend=0., fan=.35, curl=.25, uneven=.35, ends=.22, ridge=.30, thick=.10, fine=.84, dark=.16, point=.7):
+    """A lock of hair the way a modeller builds it: one closed sheet with thickness, cut from the tips up into strands that are really apart.
+    P, W, N as in lock(): middle line from root to tip, half widths, directions away from the head.
+    n: 1 or 2 for a stray lock, a number for that many strands side by side, a list such as [5, 7, 6] for a thick lock of three smaller
+    ones with 5, 7 and 6 strands. split: where along the lock the cuts between the smaller locks begin (0 root, 1 tip), fine: the cuts between
+    the strands inside one. fan: how far the tips spread, curl: how far they lift, ends: how much their lengths differ, point: how much a
+    small lock narrows to its tip, bend: 1 / radius of the head, so that a wide lock lies round it. Neighbours share their points above a cut."""
+    G_ = [n] if np.isscalar(n) and n <= 2 else [1] * n if np.isscalar(n) else list(n); r = np.random.default_rng(seed); ng = len(G_); R_ = rows; m = m or (4 if max(G_) == 1 else 2); D_ = spline(np.c_[np.asarray(P, float), W, unit(N)], 160); c, w = D_[:, :3], np.maximum(D_[:, 3], .02); T = unit(np.gradient(c, axis=0)); nn = unit(D_[:, 4:]); nn = unit(nn - T * (nn * T).sum(1, keepdims=True)); B = np.cross(T, nn); tt = np.linspace(0, 1, 160); at = lambda A, t: np.stack([np.interp(t, tt, A[:, i]) for i in range(A.shape[1])], -1)
+    cut = lambda k, a: np.r_[-1., np.cumsum(2 * a / a.sum())[:-1] - 1, 1.]; share_ = np.array(G_, float) ** .7 * (1 + uneven * r.uniform(-1, 1, ng)); gb = cut(ng, share_); row = lambda s: int(np.clip(round(s * R_), 1, R_ - 2)); gs = [row(split * .9)] + [row(split + .16 * r.uniform(-1, 1)) for _ in range(ng - 1)] + [row(split * .9)]; gl = 1 - ends * r.random(ng); gl[int(r.integers(ng))] = 1.
+    base = mesh.color if C is None else np.asarray(C, float); V, F, col, key = [], [], [], {}; i_ = np.arange(R_ + 1); idn = lambda K, p, q: key[K] if K in key else (key.__setitem__(K, len(V)), V.append(p), col.append(q), key[K])[-1]; ramp = lambda s: np.clip((i_ - s) / (R_ - s), 0, 1); wide = float(w.max()); mb = 2 if ng * max(G_) <= 2 else 1
+    for g in range(ng):
+        k = G_[g]; gc, gh = (gb[g] + gb[g + 1]) / 2, (gb[g + 1] - gb[g]) / 2; sb = cut(k, 1 + uneven * r.uniform(-1, 1, k)); ss = [gs[g]] + [row(np.clip(fine + .08 * r.uniform(-1, 1), split + .05, .95)) for _ in range(k - 1)] + [gs[g + 1]]; hg = max(gs[g], gs[g + 1]); t1 = np.where(i_ <= hg, i_ / R_, hg / R_ + (i_ - hg) / (R_ - hg) * (gl[g] - hg / R_)); QL, QR, QG = ramp(gs[g]), ramp(gs[g + 1]), ramp(hg); go, up = fan * (gc * .6 + r.uniform(-.6, .6)) * min(1., gh * 2.2), curl * (.35 + r.uniform(-.5, 1)); lay = .16 * (1 if g % 2 else -.3) * (ng > 1)
+        for j in range(k):
+            sl, sr = (ss[j] if j else row(max(split, .55))), (ss[j + 1] if j < k - 1 else row(max(split, .55))); hs = max(ss[j] if j else gs[g], ss[j + 1] if j < k - 1 else gs[g + 1], 1); end = t1[-1] * (1 - (.05 + .10 * r.random()) * (k > 1) * (abs(sb[j] + sb[j + 1]) / 2 + .2)); t = np.where(i_ <= hs, t1, t1[hs] + (i_ - hs) / (R_ - hs) * (end - t1[hs])); ql, qr, qj = ramp(sl), ramp(sr), ramp(hs); vc, vh = (sb[j] + sb[j + 1]) / 2, (sb[j + 1] - sb[j]) / 2; fray = (.5 * r.uniform(-1, 1) * (k > 1), .5 * r.uniform(-1, 1) * (k > 1)); c_, w_, b_, n_ = at(c, t), np.interp(t, tt, w), at(B, t), at(nn, t); n_ = unit(n_)
+            def X(u, i):                            # across, in half widths of the whole lock, and the height over the middle line
+                q = ql[i] if u < 0 else qr[i]; v = vc + vh * u * (1 - q ** 1.7); Q = QL[i] if v < 0 else QR[i]; x = gc + gh * v * (1 - point * Q ** 1.6) + go * QG[i] ** 2 + fray[0] * vh * gh * qj[i] ** 1.5; f = max(0., 1 - q ** 3); vv = np.clip(v, -1, 1); e = min(abs(x), 1.)
+                h = th * (1 - e ** 2.4) * (1 - .5 * QG[i] ** 2) + (ridge * gh * (1 - vv ** 2) if ng > 1 or k > 1 else 0) * (1 - .6 * QG[i] ** 2) + ridge * .8 * vh * gh * (1 - u * u) * f + (up * gh * 2) * QG[i] ** 2 + lay * gh * QG[i] * (1 - QG[i]) * 4 + fray[1] * vh * gh * qj[i] ** 1.5
+                return x, h
+            def pt(u, i, back):
+                x, h = X(u, i); y = h * w_[i] - bend * (x * w_[i]) ** 2 / 2 - (back * max(.35, thick * min(w_[i], wide * .6)) * (1 - .75 * qj[i] ** 2) * (1 - .45 * u * u) if back else 0); return c_[i] + b_[i] * x * w_[i] + n_[i] * y
+            def ids(i):                             # one row: the front from left to right, then the back from left to right
+                if i == R_: q = idn((g, j, 'tip'), pt(0., i, 0), base * (1 - .5 * dark)); return [q] * (m + 1), [q] * (mb + 1)
+                L, Rr = (g, j, i, 'l'), (g, j, i, 'r')
+                if i <= ss[j] and (j or g): L = ('b', g, j, i)
+                if i <= ss[j + 1] and (j < k - 1 or g < ng - 1): Rr = ('b', g, j + 1, i) if j < k - 1 else ('b', g + 1, 0, i)
+                sh = lambda u: base * (1 - np.array([1, 1.25, .9]) * dark * (.35 + .65 * (abs(vc + vh * u) > .97)) * abs(u) ** 3)
+                f = [idn((L if a == 0 else Rr if a == m else (g, j, i, a)) + ('f',), pt(-1 + 2 * a / m, i, 0), sh(-1 + 2 * a / m)) for a in range(m + 1)]; b = [idn((L if a == 0 else Rr if a == mb else (g, j, i, a)) + ('k',), pt(-1 + 2 * a / mb, i, 1.), base * (1 - dark)) for a in range(mb + 1)]; return f, b
+            A = [ids(i) for i in range(R_ + 1)]
+            for i in range(R_):
+                (f0, b0), (f1, b1) = A[i], A[i + 1]; q = [[f0[a], f0[a + 1], f1[a + 1], f1[a]] for a in range(m)] + [[b0[a + 1], b0[a], b1[a], b1[a + 1]] for a in range(mb)]
+                if (j == 0 and g == 0) or i >= ss[j]: q.append([b0[0], f0[0], f1[0], b1[0]])
+                if (j == k - 1 and g == ng - 1) or i >= ss[j + 1]: q.append([f0[m], b0[mb], b1[mb], f1[m]])
+                F += [list(dict.fromkeys(x)) for x in q]
+            F.append(A[0][0][::-1] + A[0][1])
+    return mesh.add(V, [f for f in F if len(f) > 2], col, w=w, c=c)
+def scalp_clump(mesh, hull, path, W, lift=1.2, **o):
+    """clump() on the skull: path is (angle, z) from the root to the tips on a shell() of the hair. lift: one number, or one per point."""
+    q = np.asarray(path, float); f = lambda d: hull(q[:, 0], q[:, 1], np.asarray(lift, float) + d); P = f(0.); return clump(mesh, P, W, f(4.) - P, **{'bend': .022, **o})
+def crown(hull, x, y, lift=0.):
+    """The point of a shell() over (x, y): for hair that is combed over the top of the head, where angles say nothing."""
+    lo, hi = hull.z0 + .6 * (hull.z1 - hull.z0), hull.z1
+    for _ in range(26): z = (lo + hi) / 2; w, f, b = hull.t(z); m, r = (f + b) / 2, (b - f) / 2; inside = abs(x / w) ** hull.p + abs((y - m) / r) ** hull.p < 1; lo, hi = (z, hi) if inside else (lo, z)
+    p = np.array([x, y, lo]); return p + unit(p - (0., HEAD['y'], HEAD['z'])) * lift
 def braid(mesh, path, N, width=5., turns=6, closed=False, n=None):
     """A three-strand braid along path (points), lying on directions N. closed: a crown all round the head."""
     m = n or turns * 40; P = np.asarray(path, float); N = unit(N)
@@ -252,7 +348,7 @@ def hand(mesh, wrist, knuckles, front=(0, -1, 0), size=1., curl=(8, 16, 28, 38),
 def bake():
     """Cast shadows and folds, kept in the mesh, so every view and every display mode shows the same picture. Run after the last shape
     change. ob['shadow'] (0..1) says how much of the cast shadow an object takes: keep fringe 0, skin about .4, skirts about .5."""
-    O = [o for o in SC.objects if o.type == 'MESH' and 'Bk' in o.data.attributes]; V = []; F = []; k = 0
+    off = {c.name for c in SC.collection.children if c.hide_render}; O = [o for o in SC.objects if o.type == 'MESH' and 'Bk' in o.data.attributes and not any(c.name in off for c in o.users_collection)]; V = []; F = []; k = 0      # what is taken off casts no shadow
     for o in O: v = verts(o); V.append(v); F += [[a + k for a in p.vertices] for p in o.data.polygons]; k += len(v)
     T = BVHTree.FromPolygons(np.concatenate(V).tolist(), F); r = np.random.default_rng(3); R = [unit(KEY + .05 * q) for q in r.standard_normal((3, 3))]; D = unit(r.standard_normal((8, 3)))
     N = [normals(o) for o in O]; sh = [0. if o.get('part') == 'Head' else float(o.get('shadow', 1)) for o in O]; J = [(i, a, min(a + 4000, len(V[i]))) for i, o in enumerate(O) if o.get('part') != 'Head' for a in range(0, len(V[i]), 4000)]
@@ -269,7 +365,7 @@ def bake():
         me = o.data; q = B[i]
         if o.get('part') != 'Head':
             e = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); g = np.bincount(e.ravel(), minlength=len(q)) + 1.
-            for _ in range(3): q[:, :2] = (q[:, :2] + np.stack([np.bincount(e[:, 0], q[e[:, 1], c], len(q)) + np.bincount(e[:, 1], q[e[:, 0], c], len(q)) for c in (0, 1)], 1)) / g[:, None]
+            for _ in range(9 if str(o.get('part')).startswith('Hair') else 3): q[:, :2] = (q[:, :2] + np.stack([np.bincount(e[:, 0], q[e[:, 1], c], len(q)) + np.bincount(e[:, 1], q[e[:, 0], c], len(q)) for c in (0, 1)], 1)) / g[:, None]
             q[:, 0] = 1 - sh[i] * (1 - q[:, 0])
         me.attributes['Bk'].data.foreach_set('color', q.astype('f4').ravel())
 def normals(o): n = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('normal', n); return n.reshape(-1, 3)
@@ -296,12 +392,20 @@ def blend3(v, lo, h, n, X):
     q = np.clip((v - lo) / h, 0, n - 1.0001); i = q.astype(int); f = q - i; d = np.zeros((len(v), X.shape[1]))
     for b in np.ndindex(2, 2, 2): j = i + b; d += np.prod(np.where(np.array(b), f, 1 - f), 1)[:, None] * X[(j[:, 0] * n[1] + j[:, 1]) * n[2] + j[:, 2]]
     return d
+def seen(o):
+    """1 for each point that can be seen, falling to 0 within a few rows under the cloth."""
+    g = o.vertex_groups.get('Bare'); n = len(o.data.vertices); w = np.ones(n)
+    if g:
+        w = b = np.array([any(q.group == g.index for q in v.groups) for v in o.data.vertices], float); _, e = loose(o); d = np.maximum(np.bincount(e.ravel(), minlength=n), 1)
+        for _ in range(8): w = np.maximum(b, (np.bincount(e[:, 0], w[e[:, 1]], n) + np.bincount(e[:, 1], w[e[:, 0]], n)) / d)
+    return w
 def wash(step):
-    """One step of `fit.py tint`: a slow change of light over the vertex colours of each part. rewash() repeats all of tint.npz."""
+    """One step of `fit.py tint`: a slow change of light over the vertex colours of each part. rewash() repeats all of tint.npz.
+    Skin under cloth (wear.cover) keeps its own colour: the sheet says nothing about it."""
     for o in SC.objects:
         g = step.get(o.get('part'))
         if not g: continue
-        c = np.zeros(len(o.data.vertices) * 4, 'f4'); a = o.data.attributes['Col'].data; a.foreach_get('color', c); c = c.reshape(-1, 4); c[:, :3] *= np.exp(blend3(verts(o), np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float))); a.foreach_set('color', c.ravel()); o.data.update()
+        c = np.zeros(len(o.data.vertices) * 4, 'f4'); a = o.data.attributes['Col'].data; a.foreach_get('color', c); c = c.reshape(-1, 4); c[:, :3] *= np.exp(blend3(verts(o), np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float)) * seen(o)[:, None]); a.foreach_set('color', c.ravel()); o.data.update()
 def rewash(path):
     if os.path.exists(path): [wash(s) for s in np.load(path, allow_pickle=True)['steps']]
 def push(step):
@@ -322,7 +426,7 @@ def push(step):
                     if p is None: continue
                     a, b, _, _ = old[n].find_nearest(Vector(v[i])); was = (Vector(v[i]) - a).dot(b); now = (Vector(w[i]) - p).dot(q); want = min(was, 1.6)
                     if now < want: w[i] += np.array(q) * (want - now)
-            o.data.vertices.foreach_set('co', (w * S).ravel()); o.data.update()
+            place(o, w)
             if 'joints' in o: J = json.loads(o['joints']); o['joints'] = json.dumps({a: (np.array(P) + blend3(np.array(P, float), lo, h, m, X)).tolist() for a, P in J.items()})     # the finger joints go with the hand
 def moved(P, name, path):
     """Where points of the tables (joints, the middle of a tail) are after the push of the part `name`. For the rig."""
@@ -341,7 +445,7 @@ def outside(names, over, gap=.8, axis=(0., -4.), r=4.):
             h = T.ray_cast(Vector(v[i] + d[i] * (260 - R[i])), Vector(-d[i]), 260)[0]
             if h is not None: need[i] = max(0., math.hypot(h[0] - c[0], h[1] - c[1]) + gap - R[i])
         if need.max() <= 0: continue
-        t = KDTree(len(v)); [t.insert(Vector(x), i) for i, x in enumerate(v)]; t.balance(); most = np.array([max(need[j] * (1 - .5 * q / r) for _, j, q in t.find_range(Vector(x), r)) for x in v]); o.data.vertices.foreach_set('co', ((v + d * most[:, None]) * S).ravel()); o.data.update()
+        t = KDTree(len(v)); [t.insert(Vector(x), i) for i, x in enumerate(v)]; t.balance(); most = np.array([max(need[j] * (1 - .5 * q / r) for _, j, q in t.find_range(Vector(x), r)) for x in v]); place(o, v + d * most[:, None])
 def loose(o):
     """Which loose piece of the mesh every point belongs to, and the edges."""
     L = np.arange(len(o.data.vertices)); e = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
@@ -367,7 +471,37 @@ def apart(names, under=(), gap=.8, rise=False, axis=(0., -4.)):
                 for _ in range(0 if rise else 14): b, n = a.copy(), np.ones(len(a)); np.add.at(b, K[:, 0], a[K[:, 1]]); np.add.at(b, K[:, 1], a[K[:, 0]]); np.add.at(n, K[:, 0], 1); np.add.at(n, K[:, 1], 1); a = b / n
                 w = np.where(a >= 0, 1., -1.) if not rise else 1.; go = on & (np.nan_to_num(s) * w < gap) & (np.nan_to_num(s) > (-.5 if rise else -2) * gap) & (np.nan_to_num(s) < 2 * gap); m = np.where(go, gap * w - np.nan_to_num(s), 0.); v += d * m[:, None]; R += m; moved_ += int(go.sum())
             if not rise and len(names) and (L == q).sum() > 40: r = P[L[P[:, 0]] == q]; trees.append(BVHTree.FromPolygons(v.tolist(), r.tolist()))
-        o.data.vertices.foreach_set('co', (v * S).ravel()); o.data.update(); print(f"{o['part']}: {moved_} points kept apart")
+        place(o, v); print(f"{o['part']}: {moved_} points kept apart")
+def stack(names, under=(), gap=.5, mid=(0., -4., 545.), soft=10, most=9.):
+    """Lays the locks of `names` on each other like real hair: in the order they were made, every loose piece is lifted until its whole underside lies
+    `gap` above the skin and above the locks made before it, and the lift is spread along the piece so that it stays a smooth curve. Make the
+    lowest layer first. mid: the middle of the head; hair above it is lifted up, hair below it straight out."""
+    mid = np.asarray(mid, float); T, up = [], 0
+    def tree(v, F): T.append((v.min(0) - most, v.max(0) + most, BVHTree.FromPolygons(v.tolist(), F), v))
+    for n in under: V, F = _joined([part(n)]); tree(V[0], F)
+    for o in [part(n) for n in names]:
+        v = verts(o); L, e = loose(o); N = normals(o); f = np.zeros(len(v) * 3, 'f4'); o.data.attributes['Flow'].data.foreach_get('vector', f); far = f.reshape(-1, 3)[:, 1]; own = {}; [own.setdefault(L[p.vertices[0]], []).append(list(p.vertices)) for p in o.data.polygons]; pos = np.zeros(len(v), int)
+        for q in np.unique(L):
+            I = np.flatnonzero(L == q); pos[I] = np.arange(len(I)); lo, hi = v[I].min(0), v[I].max(0); near = [b for a, z, b, _ in T if (lo < z).all() and (hi > a).all()]
+            for again in range(2 if near else 0):  # the smoothing lets a ridge through here and there: the second time finds it
+                c = np.c_[np.full(len(I), mid[0]), np.full(len(I), mid[1]), np.minimum(v[I, 2], mid[2])]; d = unit(v[I] - c); R = np.linalg.norm(v[I] - c, axis=1); J = np.flatnonzero((N[I] * d).sum(1) < .1); need = np.zeros(len(I)); kd = KDTree(max(1, len(J))); [kd.insert(Vector(v[I[j]]), k) for k, j in enumerate(J)]; kd.balance()
+                for j in J:
+                    p, w = Vector(c[j] + d[j] * 200), Vector(-d[j]); r = min((h for h in (b.ray_cast(p, w, 200)[3] for b in near) if h is not None), default=None)
+                    if r is not None: need[j] = np.clip(200 - r + gap - R[j], 0, most)
+                if len(J):                          # and the other way round: a ridge below may stand between two points of this piece
+                    me = BVHTree.FromPolygons(v[I].tolist(), [[int(pos[a]) for a in f] for f in own[q]])
+                    for w in [w[((w > lo - gap) & (w < hi + gap)).all(1)] for a, z, _, w in T if (lo < z).all() and (hi > a).all()]:
+                        for x in w: c1 = np.array([mid[0], mid[1], min(x[2], mid[2])]); g = x - c1; r = np.linalg.norm(g); h = me.ray_cast(Vector(c1), Vector(g / r), 300); f1 = h[3] if h[0] is not None else r + gap; k = kd.find(Vector(x))[1] if f1 < r + gap else 0; need[J[k]] = max(need[J[k]], min(r + gap - f1, most) if f1 < r + gap else 0)
+                for k in np.setdiff1d(np.arange(len(I)), J) if len(J) else (): need[k] = need[J[kd.find(Vector(v[I[k]]))[1]]]
+                need *= sm(.02, .22, far[I] / max(far[I].max(), 1e-6))         # roots may sink into each other, as they do at a parting
+                if need.max() > 0:
+                    E = pos[e[L[e[:, 0]] == q]]; a = need.copy(); cnt = np.bincount(E.ravel(), minlength=len(I)) + 1.; ease = lambda a: (a + np.bincount(E[:, 0], a[E[:, 1]], len(I)) + np.bincount(E[:, 1], a[E[:, 0]], len(I))) / cnt
+                    for _ in range(soft): a = np.maximum(ease(a), need)
+                    for _ in range(3 * (1 - again)): a = ease(a)
+                    v[I] += d * a[:, None]; up = max(up, a.max())
+            tree(v[I], [[int(pos[a]) for a in f] for f in own[q]])
+        place(o, v)
+    print(f'stack: the highest lift is {up:.1f}')
 def _joined(O):
     V, F, n = [], [], 0
     for o in O: v = verts(o); V.append(v); F += [[a + n for a in p.vertices] for p in o.data.polygons]; n += len(v)
@@ -435,7 +569,7 @@ def save(path):
     if path and bpy.app.background: bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(path), compress=True)
 def finish(path=None):
     """Bakes the shadows, adds a camera, and saves to path when headless. In an open Blender it saves nothing: that file is the person's."""
-    bake()
+    keys(); bake()
     if not SC.camera: SC.camera = camera(0)
     save(path)
     n = sum(len(o.data.polygons) for o in SC.objects if o.type == 'MESH'); print(NAME, len([o for o in SC.objects if o.type == 'MESH']), 'objects,', n, 'faces')

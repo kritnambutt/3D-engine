@@ -3,7 +3,7 @@
 For "make a 3D model of this character" with a design sheet, a turnaround or a single picture. You build it from tables of numbers with a script, measure it against the sheet, and **keep correcting by yourself until it is about 90% alike**. Read [cartoon-style.md](cartoon-style.md) first.
 
 ## Contents
-Where it runs · 1 Read the sheet · 2 Paint the face · 3 First build · 4 The loop to 90% · The last few units: `fit.py` · What to change for what you see · 5 Show it in Blender · 6 Report
+Where it runs · 1 Read the sheet · 2 The eyes and the mouth · 3 First build · Hair in locks · A body, and clothes that come off · 4 The loop to 90% · The last few units: `fit.py` · What to change for what you see · 5 Show it in Blender · Show how it is built · 6 Report
 
 ## Where it runs
 
@@ -15,7 +15,7 @@ python3 -m venv W/.venv && W/.venv/bin/pip install opencv-python-headless numpy 
 ```
 
 - `sheet.py` and `face_paint.py` need `cv2`. Blender's own Python doesn't have it, so run them with the venv. `fit.py` needs `bpy`, `cv2` and `scipy` together, so it runs only there. If `pip install bpy` finds nothing, the Python version is the wrong one: the page of `bpy` on PyPI names it.
-- `toon_kit.py`, `parts.py`, `swing.py` and `build.py` need only `bpy` and `numpy`. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
+- `toon_kit.py`, `parts.py`, `eyes.py`, `wear.py`, `apart.py` and `build.py` need only `bpy` and `numpy`, `swing.py` and `touch.py` also `scipy`. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
 - Do the rounds headless when you can: one takes 10 to 20 seconds, a rich character 15 to build and 30 to draw. Shadows are worked out on all cores (`TOON_ONE=1` for one). Put the result into the open Blender after the first build, then every few rounds, so the person can watch it.
 - No headless Blender? Run `build.py` through Blender MCP for every round. It writes the same `renders/`.
 - Add `.venv`, `work`, `renders`, `*.npz` and `ink.json` to an ignore file, or remove them at the end. The last two are measured from the sheet, so they stay as private as the sheet.
@@ -71,9 +71,20 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 
 **Only one picture?** Score that view, and design the rest in the same style. Say so in the report.
 
-## 2. Paint the face
+## 2. The eyes and the mouth
 
-`python face_paint.py job.json`, open `face/preview.png`, and compare the eye with the enlarged face of the sheet. All fields are at the top of the script (`iris_w`, `tilt`, `thick`, `tail`, `brow`, `lash`, three-colour `iris`). Repeat until the eyes read as the same person. `face.png` in `work/` shows sheet and model side by side after each score.
+**Eyes: `eyes.py`, flat layers behind a real opening in the face.** `starter.py` shows the three lines:
+
+```python
+E = JOB['face']['eye']                                      # x, z, w, h, iris (one colour, or three from top to bottom), and what you want to change
+f = k.Face(HEAD, NOSE, brow=549); f.build(SKIN, ..., eyes=eyes.Eye(E)); eyes.build(f, E, group='Eyes')
+```
+
+Each eye is 11 loose pieces: a white plate, the shadow of the lid, iris, pupil, two lights, a glow, the lash line with its corner, the crease, the brow. The iris is bigger than what you see of it, and the lids cover the rest. Half, closed, happy, angry, sad, surprised and the look to all sides are shape keys on the skin and the plates together, so they mix, and a blink is a movement. Compare the eye with the enlarged face of the sheet and change the numbers in `E` (`iris_w`, `iris_tall`, `tilt`, `thick`, `tail`, `crease`, `brow`, `lash`) until it reads as the same person.
+
+**Mouth:** `python face_paint.py job.json` paints it with all expressions, a picture that lies on the curve of the face. Open `face/preview.png`. (Its eyes are drawn with the same numbers. They serve as a quick preview of an eye, nothing uses them on the model.)
+
+`face.png` in `work/` shows sheet and model side by side after each score.
 
 ## 3. First build
 
@@ -82,21 +93,23 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 | Part | Tool in `toon_kit` | Numbers come from |
 |---|---|---|
 | Head | `Face(HEAD, NOSE, brow)` | front view for half widths, side view for front, back and nose line |
-| Eyes, mouth | `sheets(folder)`, `face.patch(...)` | step 2 |
-| Body, dress, coat, trousers | `shell(rows)` then `.rows()` | half width from the front, front and back y from the side |
+| Eyes | `eyes.Eye(E)`, `eyes.build(face, E)` | step 2 |
+| Mouth | `sheets(folder)`, `face.patch(...)` | step 2 |
+| The bare body | `wear.figure(FIGURE, skin, suit)` | front and side view, minus the thickness of the cloth |
+| Dress, coat, trousers | `shell(rows)` then `.rows()` | half width from the front, front and back y from the side |
 | Panels, overlays, collars, sashes | `shell.panel(left, right, lift)` | `trace` of that colour |
 | Folds at a hem | `.rows(..., wave=lambda a, u: ...)` | count the folds in the front view |
 | An ornament that lies on hair | `resting`, then `outside([...], over)` so nothing of it sinks in | front view |
 | Limbs, sleeves, socks read from two views | `rings(rows)`, rows `(z, left x, right x, front y, back y)` | `grid` |
 | The edge of a petal, a panel, a collar | `parts.curve(points, corner)`: smooth, sharp only where you say | `unroll`, `grid`: 6 to 12 points |
 | Trims, straps, piping, laces | `Mesh.tube(points, radius)` with points from the same shell, `h(angle, z, lift)` | `trace` or `pick` |
-| Hair on the skull | `scalp_lock(mesh, shell(SKULL), [(angle, z), ...], widths)` | root at the crown, tip where the sheet has it |
-| Free locks, tails, buns | `lock(mesh, points, widths, normals)`, `braid(...)` | front and side view together |
+| Hair on the skull | `scalp_clump(mesh, shell(SKULL), [(angle, z), ...], widths, n=strands)` | root at the crown, tip where the sheet has it. Next section |
+| Free locks, tails, buns | `clump(mesh, points, widths, normals, n=strands)`, `braid(...)` | front and side view together |
 | Arms, legs, sleeves | `Mesh.tube(points, radii)` | front and side |
 | Hands | `hand(mesh, wrist, knuckles, curl=...)` | front view |
 | Shoes | rings of `ring(half, front, back, z, x=...)` | side view |
 
-`parts.py` has the ones that come back in most designs: `hair_sheet` (all hair on the skull in one piece, with a drawn lower edge: use it when the fringe has clean corners or the hair is combed to a tail), `tail` and `tie`, `puff` sleeves, `pleats`, `frill`, `bow`, `shoe` with straps.
+`parts.py` has the ones that come back in most designs: `hair_sheet` (one piece over the skull with a drawn lower edge: only for hair that is combed flat under a tail or a hat, or as the dark layer below the locks. As a fringe it looks like one piece with paint on it), `tail` and `tie`, `puff` sleeves, `pleats`, `frill`, `bow`, `shoe` with straps.
 
 **Colours of a material.** The mesh has the lit colour. `shade=` and `deep=` multiply it in linear light, so don't type the shade you see: use `shade=k.ratio(lit, shade)` with the two tones from `sizes`. `at` says how much of the thing lies in shade: .45 to .65 for soft cloth, up to .85 when the sheet shows large shaded areas. Tails, buns and braids that hang get a `cloth` material in the colour of the hair: the band of light of `kind='hair'` belongs to the head only.
 
@@ -107,6 +120,33 @@ Colours are given as 0 to 255, and `begin()` and the materials must come first. 
 **Look past the edges.** A strip of dark cloth beside a petal, or a thin rim behind a panel, is a part of its own that continues underneath. Follow it round the body in the other views and build it. Two such pieces that were read as shade cost a skirt a whole round of the wrong fixes.
 
 Build **every** part in the first round, roughly. A missing ribbon costs more likeness than a slightly wrong sleeve.
+
+### Hair in locks
+
+Look at the hair of the sheet and count: which big locks, what lies on what, where single strands stray. Then one line of a table for each lock, **the lowest layer first**:
+
+```python
+h = shell(SKULL, 2.15); m = Mesh('Hair_Fringe', 'Hair', HAIR, group='Hair')
+#                path from the crown to the tip: (angle, height)                 half widths       lift    strands, for each cut of the lock
+k.scalp_clump(m, h, [(-.60, 596), (-.76, 576), (-.94, 548), (-1.04, 526)], [3, 9, 9.5, 5], lift=1.6, n=[5, 6, 4], split=.68)     # 15 strands
+k.scalp_clump(m, h, [(.14, 595), (.20, 576), (.24, 555), (.22, 541)], [1.2, 3, 3, 1.], lift=3.4, n=1)                          # one stray strand
+m.make()
+```
+
+- `n` is the number of strands. A list cuts the lock into thick strands first and each of those into thin ones, as real hair falls. `split` is where the cut begins (0 the root, 1 the tip), `fan` how far the strands spread, `uneven` how different their lengths are, `curl` how much the ends turn.
+- A front needs 12 to 20 locks in three to five layers, most of 13 to 24 strands and three to six of one or two. A tail needs 20 or more.
+- After the last change of shape, in `after()`: `k.stack(['Hair_Fringe'], ['Head', 'Hair_Cap', 'Hair_Back'])`. In the order you made them, it lifts every lock until it lies on the skin and on the locks below. Without it a push leaves locks sunk into each other, which shows as torn dark patches.
+- One lock is a closed piece with a back, so it can be seen from below when it swings.
+
+### A body, and clothes that come off
+
+`put` every part in its group: `Body`, `Head`, `Eyes`, `Hair`, `Ornaments`, `Outfit`, `Shoes` (the `group=` of a mesh). `wear.py` does the rest:
+
+- `wear.figure(FIGURE, skin, suit)` makes the whole body from a table: torso, chest, neck, arms, hands, legs, feet, in a plain inner suit. The chest is a table entry of its own, so a slider can change it. Every body made with it has the same points, and that is what lets clothes move from one to another.
+- In `after()`: `wear.note()` writes down on which body the clothes were made, `wear.cover([parts])` hides the skin that lies under cloth so that it can't come through. Call it before `k.rewash`, so the light of the sheet doesn't stain hidden skin. The skin is still there: `wear.uncover()`, or hide the group `Outfit`. Name for a limb only what is worn on it: `wear.cover(['Sleeves', 'Cuffs'], ['Arms'], rows=1)` after the call for the rest. An arm that is also hidden under the chest of a dress shows a cut edge at the shoulder as soon as it lifts. `rows` is how far the skin goes on under the hem: more where you can look into an opening (the leg in a wide boot: 5), 0 for a foot in a shoe.
+- `wear.save(folder, ['Outfit', 'Shoes', 'Hair'])` writes each group to a file. In the scene of another character `wear.take('Name-Outfit.blend')` puts it on: every point keeps its distance to the skin, so the dress stands out over a fuller chest and lies closer on a slim waist, trims stay on their cloth, and high heels put the feet on their toes. Hair, ornaments and eyes are fitted to the head in the same way.
+- `wear.become(FIGURE, bust=1.6, hips=1.1)` changes the body in the scene and refits all it wears. Sliders: `bust waist hips shoulders arms legs tall`.
+- Then shadows again (`k.bake()`), a look from the front and the side, and new bones: a rig belongs to one body.
 
 ## 4. The loop to 90%
 
@@ -172,18 +212,23 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | The eyebrow is hidden from the side | The hair beside the parting must come back to the skin there (cartoon-style.md, Hair) |
 | A flat ornament sinks into the hair or floats | `on = k.resting(['Hair_Fringe'], (x0, z0, x1, z1))`, then y = `on(x, z)`. After making it and again after `refit`: `k.outside(['Clip'], ['Hair_Fringe'])` |
 | Skin through the hair after a push | `"over": ["Head"]` in the group of the hair |
-| Speckles or a torn edge where two layers of hair lie on each other, in a close-up | In `after()`, behind `refit`: `k.apart(['Hair_Fringe'], ['Hair_Skull'])`, and `k.apart([...], ['Head'], rise=True)` for the edge of the hair on the skin |
+| Torn dark patches where two locks lie on each other, in a close-up | `k.stack([...], [what lies below])` in `after()`, behind `refit`. The lowest layer must be made first |
+| The cap or a sheet of hair cuts into the head | `k.apart(['Hair_Cap'], ['Head'], rise=True)` |
+| The hair looks like one piece with paint on it | It is one. Locks: `scalp_clump`, more layers, `split` lower, `fan` higher, a few strands that stray |
+| The hair looks like a comb or like noodles | All locks have the same width and length: big ones of 15 to 24 strands, few small ones, `uneven` .35 or more |
 | A gold trim breaks into dashes after a push | `layers` of that group higher, or more `lift` on the trim |
 | Scratches on plain cloth | Pen lines from another view: take the part out of `INK`, or raise `least` in `fit.py ink` |
 | A calf or a sleeve bulges to a corner after a push | Two views pose the part differently and pull at it from both sides: `"views": {"q": 0}` in its group |
 | The edge of a petal looks like a polygon | `parts.curve` |
-| Hair has no drawing in it | `strands=3` on `lock` or `scalp_lock`, `ink` .3 to .45: thin darker lines, not stripes |
+| A lock has no drawing in it | More thin strands in `n`, `dark` (the tone in the gaps) up to .25. No pen lines on hair: leave it out of `INK` |
 | Gold trims look pasted on | `outline=.9` on the trims, a dark line on both sides |
 | A piece is black or its light is reversed | `flip=True` on that `grid` (the outside is found by itself, a small open piece can fool it) |
 | Skin or a hole between locks | Wider locks, or the cap under them |
 | Hair looks striped | Same colour for all locks, lower `groove`, no colour per lock |
 | Hair too dark or too light all over | The mesh colour, then `at` of its material |
 | Eye not visible from the side | `x` of the eye further out, or a rounder front in `HEAD` |
+| A gap between the lid and the white of the eye | `deep` of `eyes.build` lower, `nz` of `Face.build` 100 or more |
+| Skin comes through a dress after `take` or `become` | The part is missing in `wear.cover`, or its cloth had no distance to the skin where it was made: .8 units or more |
 | Cloth looks flat, `tone` is low | `shade=k.ratio(...)`, `deep` and `at` of its material, more folds |
 | The highlight on the hair is too hard | `shine=` a light tone of the hair, `shine_k` lower, `shine_w` wider |
 | Skin cuts through the mouth | `gap` of its patch .6 to .8, `HEAD` front and `NOSE` equal at the lips |
@@ -207,6 +252,18 @@ p = '/abs/W/build.py'; exec(open(p).read(), {'__file__': p, '__name__': '__main_
 - A file made headless: `bpy.ops.wm.append` or `bpy.data.libraries.load` its scene. Don't open it over their session.
 
 A clay version is a good test of the shape: copy the scene, give everything one grey material, look again. Faults that colour hides show at once.
+
+### Show how it is built
+
+People who care about modelling ask for the triangles, not for a picture. `apart.py` draws them from a saved character:
+
+```sh
+python apart.py Name.blend out            # wire: every triangle, front, side, back · locks: one colour for each loose lock · hair: the locks pulled off the head
+python apart.py Name.blend out eyes       # the plates of an eye pulled apart, and the opening in the face
+python apart.py Name.blend out groups     # body, head, hair, outfit and shoes side by side
+```
+
+It is also your own check: a "lock" that shares its colour with its neighbour is one piece with it.
 
 Bones, movement and expressions come **after** the shape: [rigging.md](rigging.md).
 

@@ -1,12 +1,12 @@
 # Bones, swinging hair and cloth, idle, walk, run, expressions
 
-`scripts/swing.py`, after the shape is done. It reads the parts of a `toon_kit` character, adds a skeleton with Mixamo names, chains for everything that hangs, works out the swing and writes it as ordinary keys. So it plays in any Blender without a simulation.
+`scripts/swing.py`, after the shape is done. It reads the parts of a `toon_kit` character, adds a skeleton with Mixamo names, chains for everything that hangs, works out the swing and what touches what, and writes it as ordinary keys. So it plays in any Blender without a simulation.
 
 In `build.py`, the function `rig()` is a complete example. `python build.py rig` builds, rigs and saves `<name>-rig.blend`. Through Blender MCP, run the same file with `'RIG': True`. If the call times out, put the `r.act(...)` in separate calls.
 
 ## Keep parts apart
 
-One object per part that moves by itself: head, each eye, mouth, fringe, back hair, side locks, tails, ribbons, body, top, skirt, sleeves, hands, legs, shoes. That is how the kit builds them. Don't join them. One object takes **one** kind of chain: `fall` or `tail`, not both. So the curls beside the face are not in the fringe, and hanging ribbons are not in the ornament they hang from.
+One object per part that moves by itself: head, each eye, mouth, fringe, back hair, side locks, tails, ribbons, the bare body (torso, arms, legs, feet), top, skirt, sleeves, hands, shoes. That is how the kit builds them. Don't join them. One object takes **one** kind of chain: `fall` or `tail`, not both. So the curls beside the face are not in the fringe, and hanging ribbons are not in the ornament they hang from.
 
 ## Steps
 
@@ -26,9 +26,39 @@ One object per part that moves by itself: head, each eye, mouth, fringe, back ha
    `heights` go from where it starts to move down to the tips: three points for short hair, five or six for long.
 3. `r.bind({part: rule})` for the rest. A rule is a bone name (`'Head'`, `'Neck'`, `'Spine2'`) for stiff things, or `'body'`, `'torso'`, `'arms'`, `'legs'`, `'hand'`. It stops and names the parts you forgot.
    Pen lines (`Ink_<part>`) take the weights of the part they are drawn on. They need no rule.
-4. `r.act('Idle', r.idle())`, then the same for `Walk`, `Run`, `Smile`, `Laugh` and `Emotes`, then `r.done('Idle')`.
+4. `r.acts(Idle=r.idle(), Walk=r.walk(), Run=r.run(), Smile=r.smile(), Laugh=r.laugh(), Emotes=r.emotes())` works them all out side by side, then `r.done('Idle')`. In an open Blender call `r.act('Idle', r.idle())` one at a time.
+5. **Check that nothing passes through anything** (next section).
 
-The rig object has the face: `eye_L`, `eye_R` (0 open, 1 half, 2 closed, 3 happy, 4 angry, 5 sad, 6 surprised), `mouth` (0 smile, 1 laugh, 2 a, 3 o, 4 i, 5 frown, 6 closed grin, 7 gasp), `look_x`, `look_y`. For your own animation make a list of `r.pose(f, N, face, {bone: turn})` and use `swing.show(E, a, b, 'happy', 'laugh')`.
+The rig object has the face: `eye_L`, `eye_R` (0 open, 1 half, 2 closed, 3 happy, 4 angry, 5 sad, 6 surprised), `mouth` (0 smile, 1 laugh, 2 a, 3 o, 4 i, 5 frown, 6 closed grin, 7 gasp), `look_x`, `look_y`. The eyes are shape keys, so 1.5 is half way between half and closed. The mouth is a picture and takes whole numbers. For your own animation make a list of `r.pose(f, N, face, {bone: turn})` and use `swing.show(E, a, b, 'happy', 'laugh')`.
+
+## Nothing passes through anything
+
+`touch.py` makes solids of the finished parts: the body in its clothes, the head with its hair, the legs, cut into small cells and carried by the bones. A fuller chest is a fuller solid by itself. `act()` works in this order, because each one makes room for the next:
+
+1. The skirt swings on its springs, then the legs push it from inside, every fold of it and not only its bones.
+2. The arms are lifted aside by just as many degrees as the skirt needs, evenly over the loop. It prints how much, 26 at most.
+3. Wide sleeves hang on the arms and stay off the body and the skirt.
+4. The hair swings last and stays off the head, the shoulders, the chest, the sleeves and the skirt. A fringe never goes nearer to the forehead than it was made.
+
+The pushes are not used frame by frame. `settle()` spreads them over the frames before and after and over the neighbours, wide at first, narrow at the end. So a skirt opens before the knee arrives. Pushing every frame on its own took everything out of everything too, and made sleeves and hems jump by 60 units from one frame to the next. Stills looked fine. **So measure both, what goes through and what jumps:**
+
+```sh
+python touch.py Name-rig.blend Walk Run Idle       # or touch.check('Walk') and touch.calm('Walk') in the script
+```
+
+- For each pair (hair in the head, fringe in the face, hair in the body, hair in the skirt, arms in the skirt, sleeves in the skirt, legs through the skirt, arms in the body, skin through the cloth on it) it prints the share of frames where a point lies deeper than one unit (2.7 mm) inside, the deepest, and how many points. It uses the drawn meshes, not the solids, so it finds the solver's own mistakes too. What lay inside at rest (roots) and skin hidden by `cover()` don't count.
+- For each group of chains it prints the largest step from one frame to the next, and the jolt: how much a step differs from the one before it. In idle and laugh a jolt over 10 units is a twitch. In a walk hair and skirt stay under 15. In a run about 60 is the normal swing of a sleeve or a ribbon.
+
+**The goal is 0% in every action, with no twitch.** A few points of thousands, two or three units deep in a frame of the run, can't be seen. Before this check a character with a long tail, wide sleeves and a full skirt had her sleeves 27 units inside the skirt in every frame of the walk, and nobody had written it down.
+
+| It says | Change |
+|---|---|
+| sleeves or arms in the skirt | More room in the pose: `T['LeftArm']` further out. If the arms hang inside the skirt at rest, the shape is wrong, not the motion |
+| legs through the skirt | More angles in the `fall` of the skirt, a lower first height, a shorter step (`thigh` in `RUN`) |
+| hair in the head | The path of the `tail` begins too deep: start it at the tie or where the lock leaves the skull |
+| hair in the body | The hair goes through at rest already: move the lock out in `build.py`. Then more joints in its path |
+| skin through the cloth | Fewer `rows` in `wear.cover` for that limb, or more distance between cloth and skin. One or two points at a hem lie under its trim: look before you change anything |
+| a part is missing in the list | It has no chain and no rule in `bind()`, or the pair isn't in the roles: give `pairs={'cape in the legs': (['Cape'], ['Legs'])}` to `touch.check` |
 
 ## Walk and run
 
@@ -60,8 +90,7 @@ Say what you compared: the angles in the side view, not hair, cloth or the front
 
 | You see | Change |
 |---|---|
-| A knee comes through the skirt | `Rig(J, radii={'thigh': (30, 27), 'shin': (24, 16)})` |
-| Hair goes through the back | `radii` `chest`, `belly` |
+| Something goes through something | The table in the section before |
 | Hair stands up like a fan in the run | fewer degrees between `angles`, weight (third number) of that kind in `KIND` up |
 | The run is upright, or the feet slide | `lean` in `RUN`, and don't move `Hips` by hand: `gait()` plants the feet |
 | Too stiff, too wild | first number of the kind down or up, wind (fourth) |
@@ -69,6 +98,8 @@ Say what you compared: the angles in the side view, not hair, cloth or the front
 | A trim leaves its cloth | It is missing from the `parts` of that chain |
 | A jump where the loop starts again | "loop seam" above 1.5: `r.act(name, frames, loops=5)` |
 | Shoulders pinch | The `shoulder` joint is too low or too far in |
+
+A character that got another body, outfit or hair with `wear.py` needs its bones made again: the solids come from what she wears.
 
 Hair, skirt and ribbons should trail behind in the run and come to rest softly in idle. If they move like wood, it isn't done.
 
