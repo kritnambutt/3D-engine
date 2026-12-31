@@ -1,11 +1,48 @@
 ---
 name: making-3d-characters
-description: Use when building, dressing, animating, colouring or exporting a person with @kritnambutt/3d-engine-kit or inside the 3D-engine repo. Covers an anime, manga or cartoon character, facial expressions, sculpted anime eyes, nose and mouth, hair that swings or blows in the wind, cel shading that leaves ugly shadows on a face, adding a hairstyle, face or preset, and sculpting a character to match a reference picture. Also for Thai requests such as ทำตัวละคร, ตัวละครอนิเมะ, เบ้าตา, สีหน้า, ผมแกว่ง, เพิ่มทรงผม, ปั้นตามภาพ.
+description: Use when making, sculpting, dressing, rigging, animating, colouring or exporting a character, in Blender or with @kritnambutt/3d-engine-kit in the 3D-engine repo. Use it whenever someone gives a design sheet, turnaround or picture of a character and wants a 3D model of it, or says a model doesn't look like the design. Covers the cartoon style (Japanese anime, Honkai Star Rail look), sculpting through Blender MCP, measuring the model against the sheet and correcting it alone until it is about 90% alike, painted eyes and mouths, hair, hands, bones, hair and cloth that swing, idle, run, expressions, cel shading, new hairstyles, faces and presets. Also for Thai requests such as ปั้นตัวละคร, ปั้นโมเดล, สไตล์การ์ตูน, การ์ตูนญี่ปุ่น, ตัวละครอนิเมะ, ปั้นตามแบบ, ยังไม่เหมือนแบบ, ปั้นใน Blender, ใส่กระดูก, ผมพลิ้ว, สีหน้า, เบ้าตา, เพิ่มทรงผม.
 ---
 
 # Making 3D characters
 
-Characters are built from formulas. There are no model files. You pick parts by name, then drive one object, `c`.
+## Two ways: choose first
+
+| The person wants | Way |
+|---|---|
+| A model that looks like **their design**: a sheet, a turnaround, a picture, "ปั้นตามแบบ", anything in Blender | **Sculpt it in Blender.** Next section |
+| A character that lives in a page or a game made with this kit, put together from its parts | **The kit.** From "The kit" on |
+| A new hairstyle, face or preset in the 3D-engine repo | The kit, then [references/adding-parts.md](references/adding-parts.md) |
+
+If both could fit and there is a design to match, sculpt. The kit's parts are shared by all its people, so a kit character stops at "similar".
+
+"สไตล์การ์ตูน" or "cartoon style" means the Japanese anime look, not the kit's plain cartoon head.
+
+## Sculpting a design in Blender
+
+Read [references/cartoon-style.md](references/cartoon-style.md) (how it must look) and [references/blender.md](references/blender.md) (how to do it) before the first line. The scripts do the heavy work, so don't write your own versions of them:
+
+| Script | Does |
+|---|---|
+| `scripts/sheet.py` | Cuts the sheet into views at one scale, reads sizes and colours, **scores the model per view and says what to fix next** |
+| `scripts/face_paint.py` | Paints the eyes and the mouth with all expressions |
+| `scripts/toon_kit.py` | Head, hair, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
+| `scripts/parts.py` | Hair sheet, pony and twin tails, puffed sleeves, pleats, frills, bows, shoes |
+| `scripts/starter.py` | A whole simple character. Copy it and change its tables |
+| `scripts/swing.py` | Bones, swinging hair and cloth, idle, run, expressions |
+
+1. Look at the sheet, write `job.json`, run `sheet.py cut` and `sizes`, then read every part off `sheet.py grid` enlargements before you build. That saves more rounds than anything else.
+2. Paint the eyes and the mouth. Compare them with the sheet on their own.
+3. Build every part roughly from the numbers.
+4. **Build, score, look, fix, again**, until `score` says GOAL MET (90 or more in every view, and for the face and the eyes on their own) **and** the look-by-eye list at the end of cartoon-style.md is all yes. Do this alone. A first version is a start, not a result, and nobody wants to be asked after each round. blender.md says what to do when the number stops rising, and when stopping below 90 is right.
+5. Put it into the person's open Blender through Blender MCP, in a scene of its own. Never touch their scenes.
+6. Bones and movement, if they want it to move: [references/rigging.md](references/rigging.md).
+7. Report the real numbers of the last score, what still differs, and what you made up because the sheet didn't show it.
+
+What goes wrong most often: a face like an egg (the jaw needs its corner), eyes in sockets or round irises, lash spikes, a fringe that stands away from the forehead, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
+
+## The kit
+
+Kit characters are built from formulas. There are no model files. You pick parts by name, then drive one object, `c`.
 
 The anime look has two halves, and it needs both:
 
@@ -14,7 +51,7 @@ The anime look has two halves, and it needs both:
 
 `@kritnambutt/3d-engine-kit/<path>` is `src/<path>` in the 3D-engine repo.
 
-## A whole scene
+### A whole scene
 
 ```js
 import * as THREE from 'three';
@@ -60,7 +97,7 @@ renderer.setAnimationLoop(ms => {
 });
 ```
 
-## Parts
+### Parts
 
 | Field | Anime set | Notes |
 |---|---|---|
@@ -81,7 +118,7 @@ node --input-type=module -e "import { PARTS, options } from '@kritnambutt/3d-eng
 
 Other fields: `skin`, `hairC` and `eyeC` are hex colours. Eyebrows take a tone of the hair, and `browC` replaces it. `colors` holds `top`, `top2`, `bottom`, `outer`, `shoes`, `hat` and so on, where `2` is the second colour of that piece. `shape` holds sizes such as `{ h: 1.62 }` in metres. `tune` nudges a style from −1 to 1, such as `{ eyeSize: .4, hairLong: .5 }`.
 
-## Driving a character
+### Driving a character
 
 | To | Call |
 |---|---|
@@ -101,28 +138,28 @@ Emotions: `happy laugh sad cry angry surprised shy scared sleepy think wink smug
 
 Hair that hangs swings by itself, in every picture style. Emotions, blinking, speech and `dial` move the lids, eyeballs and mouth by themselves.
 
-## Changing the anime style
+### Changing the anime style
 
 `style.set({ ... })` changes these for the whole picture:
 
 - `face: 0` turns the always-lit face off. `1` is on.
 - `shade: { ...INKS.anime.shade, skin: 0xe8b0a0 }` changes the colour of the shade. The groups are `skin`, `hair`, `cloth`, `dark` (dark cloth) and `gear` (hard things). `INKS` is in `look/ink.js`.
 
-## More
+### More
 
-- **How the sculpted face works, and a new eye style:** [references/face-parts.md](references/face-parts.md)
-- **Making a character match a reference picture:** [references/matching-a-picture.md](references/matching-a-picture.md)
+- **How the sculpted kit face works, and a new eye style:** [references/face-parts.md](references/face-parts.md)
+- **Moving a kit character towards a reference picture:** [references/matching-a-picture.md](references/matching-a-picture.md)
 - **Anime shading on a model that isn't from this kit:** [references/own-models.md](references/own-models.md)
 - **A new hairstyle, eye, face or preset in the 3D-engine repo:** [references/adding-parts.md](references/adding-parts.md)
 - **Everything else** (body, muscles, scripts for several characters, GLB): the [Characters page](https://3d-engine.yoplayground.com/characters/), or `docs/characters.md` in the repo
 
-## Look before you finish
+### Look before you finish
 
 Take a picture from the front, from the side and from about 35°, with a calm face and two strong emotions, and look at each one. Most mistakes with characters are visible and raise no error.
 
 A browser without a GPU draws only a few frames a second. For each picture there, call `c.step(1 / 60)` 90 times and render once.
 
-## Common mistakes
+### Common mistakes with the kit
 
 | Mistake | What happens | Do this |
 |---|---|---|

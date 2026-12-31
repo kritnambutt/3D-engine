@@ -1,5 +1,7 @@
 # Matching a reference picture
 
+This is the ruler for a character made of the kit's parts. To sculpt a design in Blender, use [blender.md](blender.md) instead.
+
 Use the ruler in the 3D-engine repo (it is not in the npm package). It renders the character from the same camera as the picture and measures, with OpenCV, where each part is too big or too small. It never changes the model. You do, one part at a time.
 
 ```sh
