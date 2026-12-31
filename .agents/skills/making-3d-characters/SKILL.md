@@ -1,6 +1,6 @@
 ---
 name: making-3d-characters
-description: Use when making, sculpting, dressing, rigging, animating, colouring or exporting a character, in Blender or with @kritnambutt/3d-engine-kit in the 3D-engine repo. Use it whenever someone gives a design sheet, turnaround or picture of a character and wants a 3D model of it, or says a model doesn't look like the design. Covers the cartoon style (Japanese anime, Honkai Star Rail look), sculpting through Blender MCP, measuring the model against the sheet and correcting it alone until it is about 90% alike, painted eyes and mouths, hair, hands, bones, hair and cloth that swing, idle, run, expressions, cel shading, new hairstyles, faces and presets. Also for Thai requests such as ปั้นตัวละคร, ปั้นโมเดล, สไตล์การ์ตูน, การ์ตูนญี่ปุ่น, ตัวละครอนิเมะ, ปั้นตามแบบ, ยังไม่เหมือนแบบ, ปั้นใน Blender, ใส่กระดูก, ผมพลิ้ว, สีหน้า, เบ้าตา, เพิ่มทรงผม.
+description: Use when making, sculpting, dressing, rigging, animating, colouring or exporting a character, in Blender or with @kritnambutt/3d-engine-kit in the 3D-engine repo. Use it whenever someone gives a design sheet, turnaround or picture of a character and wants a 3D model of it, or says a model doesn't look like the design. Covers the cartoon style (Japanese anime, Honkai Star Rail look), sculpting through Blender MCP, measuring the model against the sheet and correcting it alone until it is about 90% alike, painted eyes and mouths, hair, hands, bones, hair and cloth that swing, idle, walk, run, smile, laugh, cel shading, new hairstyles, faces and presets. Also for Thai requests such as ปั้นตัวละคร, ปั้นโมเดล, สไตล์การ์ตูน, การ์ตูนญี่ปุ่น, ตัวละครอนิเมะ, ปั้นตามแบบ, ยังไม่เหมือนแบบ, ปั้นใน Blender, ใส่กระดูก, ผมพลิ้ว, สีหน้า, ท่าเดิน, ท่าวิ่ง, เบ้าตา, เพิ่มทรงผม.
 ---
 
 # Making 3D characters
@@ -29,7 +29,7 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 | `scripts/toon_kit.py` | Head, hair, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
 | `scripts/parts.py` | Hair sheet, pony and twin tails, puffed sleeves, pleats, frills, bows, shoes |
 | `scripts/starter.py` | A whole simple character. Copy it and change its tables |
-| `scripts/swing.py` | Bones, swinging hair and cloth, idle, run, expressions |
+| `scripts/swing.py` | Bones, swinging hair and cloth, idle, walk, run, smile, laugh, expressions; compares a gait with a reference clip |
 
 1. Look at the sheet, write `job.json`, run `sheet.py cut` and `sizes`, then read every part off `sheet.py grid` enlargements before you build. That saves more rounds than anything else.
 2. Paint the eyes and the mouth. Compare them with the sheet on their own.

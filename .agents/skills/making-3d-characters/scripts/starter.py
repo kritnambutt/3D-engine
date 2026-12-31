@@ -76,7 +76,7 @@ def rig():
     sys.modules.pop('swing', None); import swing; at = lambda p, part: tuple(k.moved(p, part, os.path.join(HERE, 'push.npz'))); r = swing.Rig(dict(shoulder=at(SHOULDER, 'Sleeves'), elbow=at(ELBOW, 'Sleeves'), wrist=at(WRIST, 'Hand_L'), knuckle=at(KNUCKLE, 'Hand_L'), knee=at(LEG[2][0], 'Legs')))
     r.fall('HairBack', 'Head', ['Hair_Back'], [545, 522, 497], range(108, 253, 24)); r.fall('Fringe', 'Head', ['Hair_Fringe'], [556, 540, 526], range(-60, 61, 30), 'fringe'); r.fall('Skirt', 'Hips', ['Skirt'], [366, 325, 285, 240, 198], kind='skirt', base='torso')
     r.bind(dict(Ears='Head', Hair_Cap='Head', Body='body', Top='body', Sleeves='arms', Legs='legs', Shoes='legs', Hand_L='hand', Hand_R='hand', Waist='torso'))
-    r.act('Idle', r.idle()); r.act('Run', r.run()); r.act('Emotes', r.emotes()); r.done('Idle')
+    [r.act(n.title(), getattr(r, n)()) for n in ('idle', 'walk', 'run', 'smile', 'laugh', 'emotes')]; r.done('Idle')
 if __name__ == '__main__':
     A = sys.argv[1:] if k.bpy.app.background else []; build(); k.finish(os.path.join(HERE, JOB['name'] + '.blend'))
     fr = os.path.join(HERE, 'work', 'frame.json')

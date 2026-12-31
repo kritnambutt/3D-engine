@@ -6,7 +6,7 @@
   r.tail('TwinL', 'Head', path, ['Twin_L'], kind='hair')                                                          one chain along a path
   r.sleeve('Sleeve', ['Sleeves'], lengths=[40, 70, 100])                                                          wide sleeves only
   r.bind({'Head': 'Head', 'Body': 'body', 'Sleeves': 'arms', 'Legs': 'legs', 'Shoes': 'legs', 'Hand_L': 'hand', 'Hand_R': 'hand', 'Waist': 'torso'})
-  r.act('Idle', r.idle()); r.act('Run', r.run()); r.act('Emotes', r.emotes()); r.done('Idle')
+  r.act('Idle', r.idle()); r.act('Walk', r.walk()); r.act('Run', r.run()); r.act('Smile', r.smile()); r.act('Laugh', r.laugh()); r.act('Emotes', r.emotes()); r.done('Idle')
 
 The movement of hair and cloth is worked out here and written as keys, so it plays anywhere. Change a number, run it again."""
 import bpy, json, numpy as np
@@ -18,7 +18,7 @@ FPS = 24
 JOINTS = dict(hips=(0, -14, 352), spine=(0, -15, 378), chest=(0, -16, 402), upper=(0, -17, 430), neck=(0, -11, 476), head=(0, -8, 503), top=(0, -4, 592), collar=(9, -8, 466), shoulder=(38, -4, 468),
               elbow=(66, -8, 404), wrist=(106, -6, 339), knuckle=(125, -7, 311), hip=(20, -6, 334), knee=(22, -7, 182), ankle=(17, 1, 36), ball=(17, -26, 8), toe=(17.5, -48, 7))
 #            pull back, drag, weight, wind, most degrees away from its shape in idle
-KIND = dict(hair=(1.15, .17, .8, .62, 34), front=(1.6, .17, .8, .7, 20), fringe=(3.4, .16, .35, .6, 20), skirt=(2.6, .13, .9, .34, 180), ribbon=(.9, .11, .6, 1.4, 180), sleeve=(2.8, .16, 1., .2, 180))
+KIND = dict(hair=(1.15, .17, .8, .62, 34), front=(1.6, .17, .8, .7, 20), fringe=(4.2, .18, .3, .5, 7), skirt=(2.6, .13, .9, .34, 180), ribbon=(.9, .11, .6, 1.4, 180), sleeve=(2.8, .16, 1., .2, 180))
 EYES = dict(open=0, half=1, closed=2, happy=3, angry=4, sad=5, surprised=6); MOUTHS = dict(smile=0, laugh=1, a=2, o=3, i=4, frown=5, grin=6, gasp=7); COL = dict(Body='THEME09', Fingers='THEME04', hair='THEME06', front='THEME06', fringe='THEME06', skirt='THEME03', sleeve='THEME01', ribbon='THEME11')
 def rot(ax, a): c, s = np.cos(np.radians(a)), np.sin(np.radians(a)); return np.array({'x': [[1, 0, 0], [0, c, -s], [0, s, c]], 'y': [[c, 0, s], [0, 1, 0], [-s, 0, c]], 'z': [[c, -s, 0], [s, c, 0], [0, 0, 1]]}[ax])
 rx, ry, rz = [lambda a, q=q: rot(q, a) for q in 'xyz']; I3 = np.eye(3)
@@ -235,14 +235,76 @@ class Rig:
             for sd, q in (('Left', 1), ('Right', -1)): T[sd + 'Shoulder'] = ry(-q * (4 * hp + 2 * an - 2 * sa + 6 * wo + 2 * wi)); T[sd + 'Arm'] = ry(-q * (3 * hp + 4 * wo)); T[sd + 'ForeArm'] = rx(-(9 * hp + 5 * an + 16 * wo + 6 * wi + 8 * tk))
             F.append(s.pose(f, N, E[f], T, -1.2 * sa + .6 * hp * np.sin(f * .55) - .4 * hp, .8))
         return F
-    def run(s, N=16, mouth='i'):
-        TH = [(0, 30), (.12, 6), (.30, -24), (.43, -16), (.60, 20), (.76, 47), (.90, 41)]; KN = [(0, 16), (.12, 36), (.30, 16), (.43, 66), (.58, 104), (.76, 74), (.90, 24)]; AN = [(0, 4), (.12, -12), (.30, 24), (.43, 34), (.65, 18), (.85, 0)]; F, Zs = [], []; j = s.J; sole = (('Foot', (j['ankle'][0], j['ankle'][1] + 15, 2.)), ('Foot', (*j['ball'][:2], 2.)), ('ToeBase', (*j['toe'][:2], 3.)))
-        for i in range(N):
-            p = i / N; hy = 9 * np.cos(2 * np.pi * (p - .86)); s2 = np.cos(4 * np.pi * (p - .41)); Q = dict(Hips=rz(-hy) @ rx(5) @ ry(3. * np.sin(2 * np.pi * (p - .12))), Spine=rz(hy * .9) @ rx(3.5 + 1.2 * s2), Spine1=rz(hy * .8) @ rx(2.5), Spine2=rz(hy * .55) @ rx(1.5 - s2), Neck=rz(-hy * .6) @ rx(-5), Head=rz(-hy * .6) @ rx(-5.5 + 1.4 * s2) @ ry(1.5 * np.sin(2 * np.pi * p)))
-            for sd, q, ph in (('Left', 1, p), ('Right', -1, p + .5)):
-                a = np.cos(2 * np.pi * (ph + .5 - .86)); Q.update({sd + 'UpLeg': rx(-cyc(TH, ph)) @ ry(-3 * q), sd + 'Leg': rx(cyc(KN, ph)), sd + 'Foot': rx(cyc(AN, ph)) @ ry(2 * q), sd + 'ToeBase': rx(-22 * float(np.exp(-((ph % 1 - .27) / .07) ** 2))), sd + 'Shoulder': rz(-5 * a * q) @ ry(2 * q), sd + 'Arm': rx(-(1 + 27 * a)) @ ry(6 * q), sd + 'ForeArm': rz(-q * (26 + 9 * a)) @ rx(-(84 + 10 * a)), sd + 'Hand': ry(6 * q) @ rx(-6), sd + 'HandThumb1': rz(-14 * q) @ rx(16), sd + 'HandThumb2': rx(22) @ rz(-10 * q)})
-            s.fingers(Q, 46); s.natural(Q, True); D = s.fk(Q, np.zeros(3)); Zs.append(-min((D[sd + b][0] @ (np.array(c) * [q, 1, 1]) + D[sd + b][1])[2] for sd, q in (('Left', 1), ('Right', -1)) for b, c in sole)); F.append(Q)
-        z = np.array(Zs); t = ((np.arange(N) / N - .30) % .5) / .20; z = z + np.sin(np.pi * np.clip(t, 0, 1)) * 9 * (t < 1); sm3 = lambda z: np.convolve(np.r_[z[-1], z, z[0]], (.25, .5, .25), 'valid'); z = sm3(np.maximum(z, sm3(z))); e = dict(eye_L=0, eye_R=0, mouth=MOUTHS[mouth], look_x=0., look_y=0.); return [(q, np.array([0, 0, h]), e) for q, h in zip(F, z)]
+    # Two gaits. One leg through its step: 0 is the heel meeting the ground, 1 the next time. Angles are what a side view shows, in degrees from straight down, forward is positive; foot: heel up is positive. arm and fore belong to the same side as the leg.
+    WALK = dict(N=28, on=.58, thigh=[(.05, 28), (.17, 19), (.29, 3), (.42, -11), (.56, -20), (.62, -14), (.70, 8), (.79, 25), (.87, 33), (.95, 29)], shin=[(.01, 20), (.08, 9), (.17, -1), (.29, -9), (.42, -21), (.55, -33), (.65, -47), (.71, -48), (.79, -29), (.85, -3), (.90, 16), (.95, 22)],
+                foot=[(0, -17), (.05, -4), (.11, 0), (.43, 0), (.55, 18), (.64, 60), (.71, 53), (.80, 18), (.88, -10), (.95, -21)], arm=[(.05, -19), (.20, -8), (.35, 4), (.47, 6), (.61, 2), (.75, -7), (.87, -18), (.95, -21)], fore=[(.07, -3), (.20, 11), (.33, 29), (.48, 44), (.61, 34), (.75, 15), (.87, 3), (.95, -4)],
+                lean=(3.5, .5, 0, 0, 0, -3), turn=5.5, tip=2.6, line=.45, out=20, bend=(6, 6), grip=9, flat=(.11, .43))
+    RUN = dict(N=16, on=.21, thigh=[(0, 34), (.10, 27), (.20, -9), (.29, -28), (.42, -19), (.50, -4), (.60, 22), (.70, 46), (.80, 55), (.90, 42)], shin=[(0, 6), (.05, -12), (.13, -34), (.24, -39), (.34, -58), (.42, -79), (.53, -102), (.62, -91), (.72, -48), (.80, -11), (.90, 18), (.95, 17)],
+               foot=[(0, -16), (.07, 0), (.15, 0), (.25, 46), (.34, 82), (.55, 122), (.66, 105), (.76, 43), (.85, -14), (.93, -27)], arm=[(0, -46), (.10, -32), (.20, -10), (.32, 1), (.45, 1), (.55, -18), (.66, -42), (.85, -46)], fore=[(0, 3), (.10, 55), (.18, 90), (.28, 108), (.42, 95), (.52, 76), (.60, 42), (.70, -3), (.80, -18), (.92, -12)],
+               lean=(17, 2.5, 3.5, 1, 0, -15), turn=9, tip=3, bob=(.027, .33), line=.25, out=22, bend=(-4, 22), grip=40, flat=(.07, .15))
+    def gait(s, K, mouth='smile', **change):
+        """One loop on the spot from a table such as WALK or RUN. The foot on the ground is planted: it moves back evenly, heel, flat, ball. The other joints follow the table."""
+        K = {**K, **change}; N, on, j = K['N'], K['on'], s.J; hp, ke, an, ba = [j[n] for n in ('hip', 'knee', 'ankle', 'ball')]; l1, l2 = np.linalg.norm(ke - hp), np.linalg.norm(an - ke); LL = hp[2] - an[2]; heel, ball, tip = np.array([an[0], an[1] + 11, 0]), np.array([ba[0], ba[1], 0]), np.array([*j['toe'][:2], 0]); C = lambda n, p: cyc(K[n], p); c2 = lambda p: np.array([np.cos(4 * np.pi * p), np.sin(4 * np.pi * p)]); side = (('Left', 1, 0.), ('Right', -1, .5)); down = np.array([0, 0, -1.])
+        def body(p):
+            c = lambda x, n=1: float(np.cos(2 * np.pi * n * (p - x))); hy, hr, l = K['turn'] * c(-.03), K['tip'] * c(.81), K['lean']; b = .6 if N > 20 else 1.2; Q = dict(Hips=rz(-hy) @ ry(hr) @ rx(l[0]), Spine=rz(hy * .8) @ ry(-hr * .7) @ rx(l[1] + b * c(.41, 2)), Spine1=rz(hy * .8) @ ry(-hr * .5) @ rx(l[2]), Spine2=rz(hy * .5) @ rx(l[3] - b * c(.41, 2)), Neck=rz(-hy * .6) @ ry(.1 * hr) @ rx(l[4]), Head=rz(-hy * .5) @ rx(l[5] + 1.3 * b * c(.45, 2)) @ ry(-1. * c(.4)))
+            for sd, q, o in side:
+                a, f = C('arm', p + o), C('fore', p + o); Q[sd + 'Shoulder'] = rz((a + 20) * -.14 * q); R = s.fk(Q, np.zeros(3))[sd + 'Shoulder'][0]; m = np.array([q, 1, 1.]); A = rx(-a) @ ry(-K['out'] * q) @ arc((j['elbow'] - j['shoulder']) * m, down)[0]; w = float(sm(10, 80, f)); B = rx(-f) @ ry(q * (K['bend'][0] * (1 - w) + K['bend'][1] * w - (1 - w) * K['out'] * .6)) @ arc((j['wrist'] - j['elbow']) * m, down)[0]; Q[sd + 'Arm'] = R.T @ A; Q[sd + 'ForeArm'] = A.T @ B
+            s.fingers(Q, K['grip']); return Q
+        def held(p): a = C('foot', p); a = 0. if K['flat'][0] < p < K['flat'][1] else a; b = max(a - 38, 0); return (a, heel + rx(a) @ (an - heel)) if a < 0 else (a, tip + rx(b) @ (ball - tip) + rx(a) @ (an - ball))              # the ankle while its foot stands at the origin
+        def free(D, p, q): m = np.array([q, 1, 1.]); a, b = np.radians([C('thigh', p), C('shin', p)]); H = D['Hips'][0] @ (hp * m) + D['Hips'][1]; return H, H + l1 * np.array([0, -np.sin(a), -np.cos(a)]) + l2 * np.array([0, -np.sin(b), -np.cos(b)])
+        P = np.arange(N) / N; Qs = [body(p) for p in P]; Ds = [s.fk(Q, np.zeros(3)) for Q in Qs]; bob = K.get('bob'); up = bob[0] * LL * np.cos(4 * np.pi * (P - bob[1])) if bob else P * 0; rows, rhs, hz = [], [], []
+        for i, p in enumerate(P):
+            for sd, q, o in side:
+                ph = (p + o) % 1
+                if ph <= on: _, g = held(ph); H, k_ = free(Ds[i], ph, q); rows.append([-1, ph, *-c2(p)]); rhs.append(k_[1] - g[1]); hz.append((p, g[2] - k_[2] - up[i]))
+        x = np.linalg.lstsq(np.array(rows, float), np.array(rhs), rcond=None)[0]; at = lambda ph: np.array([0, -x[0] + x[1] * ph, 0]); hz = np.array(hz); y = np.linalg.lstsq(np.c_[np.ones(len(hz)), c2(hz[:, 0]).T], hz[:, 1], rcond=None)[0]; up = up + (hz[:, 1].mean() if bob else y[0] + y[1:] @ c2(P)); top = up.copy()
+        for i, p in enumerate(P):                   # never higher than the standing leg can reach
+            for sd, q, o in side:
+                ph = (p + o) % 1
+                if ph <= on: g = held(ph)[1] + at(ph); H = free(Ds[i], ph, q)[0]; top[i] = min(top[i], g[2] - H[2] + np.sqrt(((l1 + l2) * .998) ** 2 - (g[1] - H[1] - c2(p) @ x[2:]) ** 2 - (an[0] * K['line'] - q * H[0]) ** 2))
+        z = top.copy()
+        for _ in range(3): z = (np.roll(z, 1) + 2 * z + np.roll(z, -1)) / 4
+        z -= max(0, (z - top).max()); root = np.array([[0, c2(p) @ x[2:], h] for p, h in zip(P, z)]); rt = lambda p: np.array([np.interp(p % 1, np.r_[P, 1], np.r_[root[:, i], root[0, i]]) for i in range(3)]); F = []; e = dict(eye_L=0, eye_R=0, mouth=MOUTHS[mouth], look_x=0., look_y=0.)
+        def miss(ph, q, o): p = (ph - o) % 1; D = s.fk(body(p), rt(p)); return held(ph % 1)[1] + at(ph % 1) - free(D, ph % 1, q)[1]
+        ends = {q: (miss(on, q, o), miss(0., q, o)) for _, q, o in side}
+        for i, p in enumerate(P):
+            Q = dict(Qs[i]); D = s.fk(Q, root[i])
+            for sd, q, o in side:
+                m = np.array([q, 1, 1.]); ph = (p + o) % 1; H, g = free(D, ph, q)
+                if ph <= on: a, g = held(ph); g = g + at(ph); toe = -.85 * max(a, 0)
+                else: t = (ph - on) / (1 - on); w = t * t * (3 - 2 * t); a = C('foot', ph); g = g + ends[q][0] * (1 - w) + ends[q][1] * w; toe = -.85 * max(a, 0) * max(0, 1 - (ph - on) / .10); low = min((g + rx(a) @ (v - an))[2] for v in (heel, ball, j['toe'] * [1, 1, 0])); g[2] += max(0, 2 * np.sin(np.pi * t) - low)
+                g[0] = q * an[0] * K['line']; d = g - H; L = min(np.linalg.norm(d), (l1 + l2) * .9995); u = unit(d); t = (l1 * l1 - l2 * l2 + L * L) / (2 * L); f = np.array([.04 * q, -1., 0]); f = unit(f - u * (f @ u)); kn = H + u * t + f * np.sqrt(max(l1 * l1 - t * t, 0)); Rh = D['Hips'][0]; R1 = arc((ke - hp) * m, kn - H)[0]; R2 = arc(R1 @ ((an - ke) * m), H + u * L - kn)[0] @ R1; Q[sd + 'UpLeg'] = Rh.T @ R1; Q[sd + 'Leg'] = R1.T @ R2; Q[sd + 'Foot'] = R2.T @ rx(a); Q[sd + 'ToeBase'] = rx(max(toe, -38))
+            F.append((Q, root[i], e))
+        return F
+    def walk(s, **change): return s.gait(s.WALK, **change)
+    def run(s, **change): return s.gait(s.RUN, **{'mouth': 'i', **change})
+    def side(s, F):
+        """The angles of WALK and RUN as the finished frames show them, side view, both sides: {part: [(phase, angle)]}; body is the line from the hips to the head, against how she stands."""
+        j, O = s.J, {}; ang = lambda v: float(np.degrees(np.arctan2(-v[1], -v[2]))); st = ang(j['hips'] - j['head']); parts = dict(thigh=('UpLeg', 'hip', 'knee'), shin=('Leg', 'knee', 'ankle'), arm=('Arm', 'shoulder', 'elbow'), fore=('ForeArm', 'elbow', 'wrist'))
+        for i, (Q, r, _) in enumerate(F):
+            D = s.fk(Q, r); p = i / len(F); at = lambda b, n: D[b][0] @ j[n] + D[b][1]; O.setdefault('body', []).append((p, st - ang(at('Hips', 'hips') - at('Head', 'head'))))
+            for sd, q, o in (('Left', 1, 0.), ('Right', -1, .5)):
+                m = np.array([q, 1, 1.]); [O.setdefault(n, []).append(((p + o) % 1, ang(D[sd + b][0] @ ((j[y] - j[x]) * m)))) for n, (b, x, y) in parts.items()]; f = D[sd + 'Foot'][0]; O.setdefault('foot', []).append(((p + o) % 1, float(np.degrees(np.arctan2(f[2, 1], f[1, 1])))))
+        return {n: sorted(v) for n, v in O.items()}
+    def match(s, F, ref, zero=45.):
+        """How close the frames are to angles read from a picture or a clip, {part: [(phase, angle)]}: 100 is the same, 0 is `zero` degrees off on average."""
+        S = s.side(F); out = {}
+        for n, v in ref.items(): a = np.array(S[n]); a[:, 1] = np.degrees(np.unwrap(np.radians(a[:, 1]))); out[n] = float(np.mean([abs((np.interp(p % 1, np.r_[a[:, 0] - 1, a[:, 0], a[:, 0] + 1], np.tile(a[:, 1], 3)) - x + 180) % 360 - 180) for p, x in v]))
+        t = float(np.mean(list(out.values()))); print('match', round(100 * (1 - t / zero), 1), '| mean', round(t, 1), 'degrees |', {n: round(e, 1) for n, e in out.items()}); return 100 * (1 - t / zero), out
+    def smile(s, N=96):
+        """Calm, a smile, then a big smile with closed eyes and a tilted head, and back."""
+        E = look(N); F = []; blink(E, 8); [E[f].update(mouth=MOUTHS['grin']) for f in range(18, N - 10)]; show(E, 34, N - 24, 'happy', 'grin')
+        for f in range(N): a, b = ease(f, 14, 26, N - 16, N - 3), ease(f, 30, 42, N - 28, N - 12); F.append(s.pose(f, N, E[f], {'Head': ry(-3 * a - 5 * b) @ rx(1.5 * a + 3 * b), 'Neck': rx(1.5 * b), 'Spine2': ry(-1.5 * b), 'LeftShoulder': ry(-3 * b), 'RightShoulder': ry(3 * b), 'LeftForeArm': rx(-6 * b), 'RightForeArm': rx(-6 * b)}, amp=.8))
+        return F
+    def laugh(s, N=108):
+        """Ha ha ha: closed eyes, the mouth opens and closes with the shoulders, first the head goes back, then forward."""
+        E = look(N); F = []; blink(E, 4); [E[f].update(mouth=MOUTHS['grin']) for f in (*range(8, 14), *range(N - 18, N - 6))]; show(E, 14, N - 18, 'happy', 'laugh'); beat = 6
+        for f in range(18, N - 24): E[f]['mouth'] = MOUTHS['laugh' if f % beat < 4 else 'a']
+        for f in range(N):
+            a, up, dn = ease(f, 10, 20, N - 24, N - 8), ease(f, 12, 22, 42, 56), ease(f, 44, 58, N - 26, N - 8); h = a * np.cos(2 * np.pi * f / beat); T = dict(Head=rx(-8 * up + 9 * dn + 1.8 * h) @ ry(-4 * a) @ rz(3 * dn), Neck=rx(-3 * up + 4 * dn), Spine2=rx(-3 * up + 4 * dn + .9 * h), Spine1=rx(-2 * up + 3 * dn))
+            for sd, q in (('Left', 1), ('Right', -1)): T[sd + 'Shoulder'] = ry(-q * a * (3 + 2 * np.cos(2 * np.pi * f / beat))); T[sd + 'Arm'] = ry(3 * q * dn); T[sd + 'ForeArm'] = rx(-(8 * a + 7 * dn + h))
+            F.append(s.pose(f, N, E[f], T, .5 * h, .6))
+        return F
 
     # ---------- swing ----------
     def air(s, a, moving):
@@ -259,13 +321,14 @@ class Rig:
         M = max(len(c['P']) for c in C); P = np.zeros((nc, M, 3)); on = np.zeros((nc, M), bool)
         for i, c in enumerate(C): P[i, :len(c['P'])] = c['P']; on[i, :len(c['P'])] = True
         d = np.zeros_like(P); d[:, 1:] = P[:, 1:] - P[:, :-1]; l = np.linalg.norm(d, axis=2); l[~on] = 1; u = d / np.maximum(l, 1e-9)[..., None]; kk, dr, gr, wi = [np.array([c[q] for c in C])[:, None] for q in ('k', 'drag', 'grav', 'wind')]; dt = 1 / (FPS * sub); is_ = lambda *g: np.array([c['grp'] in g for c in C]); skirt, hair = is_('skirt'), is_('hair', 'front', 'fringe'); G = {}
+        if not gentle: dr = np.where(skirt[:, None], dr * 1.9, np.where(is_('hair')[:, None], dr * 1.6, dr))      # a run throws cloth and hair about, so they feel more air
         for i, c in enumerate(C):
             if c['grp'] == 'skirt': G.setdefault(c['n'].rstrip('0123456789'), []).append(i)
         DD = [s.fk(Q, r) for Q, r, _ in F]; Rr = np.array([[D[c['par']][0] for c in C] for D in DD]); Tr = np.array([[D[c['par']][1] for c in C] for D in DD]); j, R = s.J, s.R; CAP = []; side = (('Left', np.array([1, 1, 1.])), ('Right', np.array([-1, 1, 1.])))
         for sd, m in side: CAP += [(sd + 'UpLeg', j['hip'] * m, j['knee'] * m, *R['thigh'], skirt, .42), (sd + 'Leg', j['knee'] * m, j['ankle'] * m, *R['shin'], skirt, .42), (sd + 'Arm', j['shoulder'] * m, j['elbow'] * m, *R['arm'], hair, 1.), (sd + 'ForeArm', j['elbow'] * m, j['wrist'] * m, *R['forearm'], np.array([c.get('ring') == sd for c in C]), 1.)]
         CAP += [('Spine1', j['chest'] - (0, 6, 17), j['upper'] - (0, 5, 5), R['belly'], R['belly'], hair, 1.), ('Spine2', j['upper'] + (-14, -7, 14), j['upper'] + (14, -7, 14), R['chest'], R['chest'], hair, 1.), ('Spine2', j['shoulder'] * [-.7, 1, 1] - (0, 0, 4), j['shoulder'] * [.7, 1, 1] - (0, 0, 4), R['collar'], R['collar'], hair, 1.)]
         def push(x, a, b, ra, rb, flat): e = b - a; t = np.clip((x - a) @ e / (e @ e), 0, 1); w = (x - (a + t[..., None] * e)) * [flat, 1, 1.]; return w * (1 if flat == 1 else np.array([0, 1, 1.])), np.linalg.norm(w, axis=-1), ra + (rb - ra) * t + 7      # flat < 1: cloth is wide, so it is pushed beside the leg too
-        lim = [np.minimum(0, (lambda q: q[1] - q[2] - .3)(push(P, a, b, ra, rb, f))) for _, a, b, ra, rb, _, f in CAP]; cm = np.radians([c['cap'] if gentle else 34. if c['grp'] == 'fringe' else 180. for c in C]); rings = [(sd, np.array([i for i, c in enumerate(C) if c.get('ring') == sd])) for sd, _ in side]; rings = [(sd, r, np.linalg.norm(P[r] - P[np.roll(r, -1)], axis=2) * 1.04, next(i for i, c in enumerate(CAP) if c[0] == sd + 'ForeArm')) for sd, r in rings if len(r)]
+        lim = [np.minimum(0, (lambda q: q[1] - q[2] - .3)(push(P, a, b, ra, rb, f))) for _, a, b, ra, rb, _, f in CAP]; cm = np.radians([c['cap'] if gentle else 14. if c['grp'] == 'fringe' else 180. for c in C]); rings = [(sd, np.array([i for i, c in enumerate(C) if c.get('ring') == sd])) for sd, _ in side]; rings = [(sd, r, np.linalg.norm(P[r] - P[np.roll(r, -1)], axis=2) * 1.04, next(i for i, c in enumerate(CAP) if c[0] == sd + 'ForeArm')) for sd, r in rings if len(r)]
         X = np.einsum('cij,cmj->cmi', Rr[0], P) + Tr[0][:, None]; V = X.copy(); out = np.zeros((N, nc, M, 3)); dn = np.array([0, 0, -1.])
         for lp in range(loops):
             for f in range(N):
@@ -289,7 +352,7 @@ class Rig:
                             for m in J_: w, ds, rr = push(nX[r, m], Rb @ a + Tb, Rb @ b + Tb, ra, rb, 1.); nX[r, m] += w / np.maximum(ds, 1e-6)[:, None] * np.maximum(0, rr + lim[ci][r, m] - ds)[:, None]
                         for m in J_: e = nX[r, m] - nX[r, m - 1]; le = l[r, m] * np.clip(np.linalg.norm(e, axis=1) / l[r, m], .8, 1); e = unit(e); g0 = unit(u[r, m] @ Rb.T); c = np.sum(e * g0, 1); am = np.radians(26 if m == 1 else 46); e = np.where((c < np.cos(am))[:, None], np.cos(am) * g0 + np.sin(am) * unit(e - c[:, None] * g0), e); nX[r, m] = nX[r, m - 1] + le[:, None] * e
                     V = X; X = nX
-                if lp == loops - 1: out[f] = X
+                if lp >= loops - 2: out[f] = X if lp < loops - 1 else X + (out[f] - X) * f / N        # the last loop fades into the one before it, so frame 0 always follows the last frame
         Q = []
         for f in range(N):
             cur = Rr[f]; q = {}
@@ -304,7 +367,7 @@ class Rig:
     # ---------- keys ----------
     def act(s, name, F, wind=None, running=None, loops=None):
         """Works out the swing for the frames F and writes one looping action, '<character> <name>'."""
-        run = name.lower().startswith('run') if running is None else running; Qs, seam = s.swing(F, s.air((.85 if run else .30) if wind is None else wind, run), loops or (5 if run else 2), gentle=not run); N = len(F); rig = s.rig; st = 1 if run else 3; full = f'{k.NAME} {name}'; old = bpy.data.actions.get(full)
+        run = name.lower().startswith(('run', 'walk')) if running is None else running; fast = name.lower().startswith('run'); Qs, seam = s.swing(F, s.air((.62 if fast else .30) if wind is None else wind, run), loops or (5 if run else 2), gentle=not fast); N = len(F); rig = s.rig; st = 1 if run else 3; full = f'{k.NAME} {name}'; old = bpy.data.actions.get(full)
         if old and old.get(k.TAG) == k.NAME: bpy.data.actions.remove(old)
         A = bpy.data.actions.new(full); A[k.TAG] = k.NAME; A.use_fake_user = True; rig.animation_data_create(); rig.animation_data.action = A; fr = np.unique(np.r_[np.arange(0, N, st), N])
         def curve(path, ix, t, v, how, grp): c = A.fcurve_ensure_for_datablock(rig, path, index=ix, group_name=grp); c.keyframe_points.add(len(t)); c.keyframe_points.foreach_set('co', np.c_[t, v].astype(float).ravel()); c.keyframe_points.foreach_set('interpolation', np.full(len(t), how, 'i4')); c.update()
