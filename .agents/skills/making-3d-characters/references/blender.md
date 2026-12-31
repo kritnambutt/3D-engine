@@ -160,7 +160,7 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 - **Two pushes.** The third brought 0.1.
 - **What it can do.** Tested on a sheet drawn from one known model, starting from wrong tables: 90 front, 90 in the 3/4 view, 93 side, 88 back before, 98, 98, 99 and 98 after two pushes. So when a view stays low after `fit.py`, a part is missing or far off, or the views of the sheet don't agree. More pushes are not the answer.
 - **Write `groups.json`** (the head of `fit.py` shows it) for anything with limbs and layers: left and right arm, left and right leg, head, hair, tail, ornament, torso, skirt, bow. `over: ["Head"]` keeps the hair outside of the head, `layers` higher (10 for a belt) keeps trims on top of their cloth, `views: {"q": 0}` takes a view out for a part that the sheet poses differently there (legs, a turned head). Leaving a view out of the push is fine. Leaving it out of the score is not.
-- **Look again, enlarged, at every seam.** The numbers rise even when a push goes wrong: skin through the fringe, a trim that sinks in dashes, a collar that waves, pen lines that lie across a view where the sheet has none. The table below has the cures.
+- **Look again, enlarged, at every seam**, in pictures of twice the size of the sheet (double `px` in a copy of `work/frame.json` and draw with that). The numbers rise even when a push goes wrong: skin through the fringe, a trim that sinks in dashes, a collar that waves, pen lines that lie across a view where the sheet has none. The table below has the cures.
 
 ### What to change for what you see
 
@@ -172,6 +172,7 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | The eyebrow is hidden from the side | The hair beside the parting must come back to the skin there (cartoon-style.md, Hair) |
 | A flat ornament sinks into the hair or floats | `on = k.resting(['Hair_Fringe'], (x0, z0, x1, z1))`, then y = `on(x, z)`. After making it and again after `refit`: `k.outside(['Clip'], ['Hair_Fringe'])` |
 | Skin through the hair after a push | `"over": ["Head"]` in the group of the hair |
+| Speckles or a torn edge where two layers of hair lie on each other, in a close-up | In `after()`, behind `refit`: `k.apart(['Hair_Fringe'], ['Hair_Skull'])`, and `k.apart([...], ['Head'], rise=True)` for the edge of the hair on the skin |
 | A gold trim breaks into dashes after a push | `layers` of that group higher, or more `lift` on the trim |
 | Scratches on plain cloth | Pen lines from another view: take the part out of `INK`, or raise `least` in `fit.py ink` |
 | A calf or a sleeve bulges to a corner after a push | Two views pose the part differently and pull at it from both sides: `"views": {"q": 0}` in its group |

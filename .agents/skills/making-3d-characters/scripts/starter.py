@@ -68,7 +68,7 @@ INK = ['Hair_*', 'Body', 'Legs', 'Top', 'Sleeves', 'Skirt', 'Shoes']      # part
 def after():
     """What fit.py found: the push towards the sheet, the light, the pen lines. RAW=1 builds the plain tables."""
     f = lambda n: os.path.join(HERE, n)
-    if not os.environ.get('RAW'): k.refit(f('push.npz')); k.rewash(f('tint.npz')); k.ink(f('ink.json'), INK)
+    if not os.environ.get('RAW'): k.refit(f('push.npz')); k.apart(['Hair_Fringe'], ['Hair_Cap']); k.rewash(f('tint.npz')); k.ink(f('ink.json'), INK)
 def build():
     k.begin(JOB['name'], JOB.get('height', 1.6), JOB.get('top', 600)); materials(); head(); hair(); body(); clothes(); after()
 def rig():

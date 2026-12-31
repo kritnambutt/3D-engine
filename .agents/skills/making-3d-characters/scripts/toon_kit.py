@@ -342,6 +342,32 @@ def outside(names, over, gap=.8, axis=(0., -4.), r=4.):
             if h is not None: need[i] = max(0., math.hypot(h[0] - c[0], h[1] - c[1]) + gap - R[i])
         if need.max() <= 0: continue
         t = KDTree(len(v)); [t.insert(Vector(x), i) for i, x in enumerate(v)]; t.balance(); most = np.array([max(need[j] * (1 - .5 * q / r) for _, j, q in t.find_range(Vector(x), r)) for x in v]); o.data.vertices.foreach_set('co', ((v + d * most[:, None]) * S).ravel()); o.data.update()
+def loose(o):
+    """Which loose piece of the mesh every point belongs to, and the edges."""
+    L = np.arange(len(o.data.vertices)); e = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
+    while True:
+        m = np.minimum(L[e[:, 0]], L[e[:, 1]]); M = L.copy(); np.minimum.at(M, e[:, 0], m); np.minimum.at(M, e[:, 1], m); M = M[M]
+        if (M == L).all(): return L, e
+        L = M
+def apart(names, under=(), gap=.8, rise=False, axis=(0., -4.)):
+    """Two layers that lie within a hair's breadth of each other flicker and tear in a close-up, mostly after refit(). This keeps every loose
+    piece (lock) of `names` at least gap away from the parts in `under` and from the pieces made before it: above where it mostly lies above,
+    below where it mostly lies below, so the two cross in one clean line. rise=True: always above, for hair on skin."""
+    c = np.array([*axis, 0.]); low = [BVHTree.FromPolygons(*(lambda V, F: (V[0].tolist(), F))(*_joined([part(n)]))) for n in under]
+    for o in [part(n) for n in names]:
+        v = verts(o); L, e = loose(o); d = v - c; d[:, 2] = 0; R = np.linalg.norm(d, axis=1); d /= np.maximum(R, 1e-6)[:, None]; out = (normals(o) * d).sum(1) > .15; P = np.array([list(p.vertices)[:4] if len(p.vertices) > 3 else [*p.vertices, p.vertices[2]] for p in o.data.polygons]); trees, moved_ = list(low), 0
+        for q in np.unique(L):
+            I = np.flatnonzero((L == q) & out); E = e[(L[e[:, 0]] == q) & out[e[:, 0]] & out[e[:, 1]]]
+            for T in trees:
+                s = np.full(len(v), np.nan)
+                for i in I:
+                    h = T.ray_cast(Vector(v[i] + d[i] * (260 - R[i])), Vector(-d[i]), 260)[0]
+                    if h is not None: s[i] = R[i] - math.hypot(h[0] - c[0], h[1] - c[1])
+                on = ~np.isnan(s); K = E[on[E[:, 0]] & on[E[:, 1]]]; a = np.where(on, np.clip(np.nan_to_num(s), -3 * gap, 3 * gap), 0.)
+                for _ in range(0 if rise else 14): b, n = a.copy(), np.ones(len(a)); np.add.at(b, K[:, 0], a[K[:, 1]]); np.add.at(b, K[:, 1], a[K[:, 0]]); np.add.at(n, K[:, 0], 1); np.add.at(n, K[:, 1], 1); a = b / n
+                w = np.where(a >= 0, 1., -1.) if not rise else 1.; go = on & (np.nan_to_num(s) * w < gap) & (np.nan_to_num(s) > (-.5 if rise else -2) * gap) & (np.nan_to_num(s) < 2 * gap); m = np.where(go, gap * w - np.nan_to_num(s), 0.); v += d * m[:, None]; R += m; moved_ += int(go.sum())
+            if not rise and len(names) and (L == q).sum() > 40: r = P[L[P[:, 0]] == q]; trees.append(BVHTree.FromPolygons(v.tolist(), r.tolist()))
+        o.data.vertices.foreach_set('co', (v * S).ravel()); o.data.update(); print(f"{o['part']}: {moved_} points kept apart")
 def _joined(O):
     V, F, n = [], [], 0
     for o in O: v = verts(o); V.append(v); F += [[a + n for a in p.vertices] for p in o.data.polygons]; n += len(v)

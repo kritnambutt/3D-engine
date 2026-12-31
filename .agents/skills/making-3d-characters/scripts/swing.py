@@ -25,13 +25,7 @@ rx, ry, rz = [lambda a, q=q: rot(q, a) for q in 'xyz']; I3 = np.eye(3)
 def arc(a, b):
     """The shortest turns that take the directions a to b."""
     a, b = np.atleast_2d(unit(a)), np.atleast_2d(unit(b)); v = np.cross(a, b); c = np.sum(a * b, -1); K = np.zeros((len(a), 3, 3)); K[:, 0, 1], K[:, 0, 2], K[:, 1, 0], K[:, 1, 2], K[:, 2, 0], K[:, 2, 1] = -v[:, 2], v[:, 1], v[:, 2], -v[:, 0], -v[:, 1], v[:, 0]; return I3 + K + K @ K / np.maximum(1 + c, 1e-4)[:, None, None]
-def pieces(o):
-    """Which loose piece of the mesh every point belongs to."""
-    L = np.arange(len(o.data.vertices)); e = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
-    while True:
-        m = np.minimum(L[e[:, 0]], L[e[:, 1]]); M = L.copy(); np.minimum.at(M, e[:, 0], m); np.minimum.at(M, e[:, 1], m); M = M[M]
-        if (M == L).all(): return L
-        L = M
+def pieces(o): return k.loose(o)[0]                 # which loose piece of the mesh every point belongs to
 def along(P, v):
     """Distance from points v to the path P, and where on it (0 .. number of segments)."""
     D, T = [], []
