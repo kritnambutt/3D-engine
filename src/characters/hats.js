@@ -32,7 +32,7 @@ const casual = o => ({ name: o.name, c: o.c, c2: o.c2, make(H) { const k = H.k, 
   if (o.band) parts.push({ mat: 'cloth2', f: band, box: [-.17 * k * W, y - .025 * k, cz - .175 * k, .17 * k * W, y + .045 * k, cz + .175 * k], s: .005 });
   if (o.btn) parts.push({ mat: o.mat || 'cloth', f: ball([0, m[1] + o.ry * k, m[2]], [.0125 * k, .0065 * k, .0125 * k]), box: [-.02 * k, m[1] + (o.ry - .02) * k, m[2] - .02 * k, .02 * k, m[1] + (o.ry + .015) * k, m[2] + .02 * k], s: .0036 });
   if (o.cord) { const n = 40, P = j => Array.from({ length: n }, (_, i) => { const a = (i / (n - 1) - .5) * 2.1, p = i * 1.35 + j * PI, z = cz + cos(a) * (.158 + .002 * sin(p)) * k; return [sin(a) * (.152 + .002 * sin(p)) * k * w, edge(z) + (.005 + .0026 * cos(p)) * k, z]; }), e = s => { const z = cz + cos(1.05) * .1585 * k; return ball([s * sin(1.05) * .1525 * k * w, edge(z) + .005 * k, z], .0068 * k); }; parts.push({ mat: 'cloth2', mesh: join([pipe(P(0), .0026 * k, 5), pipe(P(1), .0026 * k, 5)]) }, { mat: 'metal', f: (x, yy, z) => min(e(1)(x, yy, z), e(-1)(x, yy, z)), box: [-.16 * k * W, y - .03 * k, cz, .16 * k * W, y + .03 * k, cz + .15 * k], s: .0036 }); }
-  return { crush: (x, yy, z) => min(puff(x, yy, z) + .009 * k, yy - edge(z) + .012), parts }; } });
+  return { crush: (x, yy, z) => min(f(x, yy, z) + .007, yy - edge(z) + .012), parts }; } });
 
 // ---------- หมวกติดผมของผู้หญิง ----------
 // ตาข่ายคลุมหน้า: ตารางข้าวหลามตัดบนผิวโค้งที่ลอยห่างหน้า ริมล่างอยู่แถวปลายจมูก มีเม็ดกำมะหยี่ประปราย   a0 a1 = มุมซ้ายขวาที่คลุม

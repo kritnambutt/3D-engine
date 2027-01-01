@@ -54,7 +54,7 @@ Units are metres. x is the character's left, y is up, z is forward, and the orig
 | `color.js` | Continuous colours for skin, hair and anything else |
 | `marks.js` | Manga-style marks: lines on the face, sweat drops, anger marks, hearts and steam |
 | `hair.js`, `beard.js` | Hairstyles and facial hair |
-| `anime-hair.js`, `blades.js` | Anime hairstyles laid in sheets from the crown, and the code that cuts a sheet into pointed tips |
+| `anime-hair.js`, `blades.js` | Anime hairstyles laid in thick locks from the crown, and the code that shapes a lock |
 | `sway.js` | Swinging hair: ties hanging hair to chains of bones and works out how they move |
 | `eyes.js`, `lips.js` | Sculpted anime eyes and mouths: sockets, eyeballs, lids and lashes, then lips, the inside of the mouth, teeth and a tongue |
 | `head-mesh.js`, `face-grid.js`, `still-face.js` | The anime head as a grid of squares with openings for the eyes and mouth, the grid of skin that the muscles pull, and the same face for GLB files |
@@ -226,7 +226,7 @@ Three are ready to use: `praew` (a bob), `tawan` (the young hero) and `mook` (tw
 
 The same person in the same colours. The top row uses the parts the library had before, the bottom row the anime set:
 
-![Praew from the front, at an angle and from the side: ordinary parts on top, the anime set below](../../../../docs/images/characters-anime-parts.webp)
+![Front, three-quarter and side view, before and after the anime parts](../../../../docs/images/characters-anime-parts.webp)
 
 To build your own, use these parts. They are all in the library and work with every outfit, hat and pair of glasses. They fit each other best as a full set.
 
@@ -235,7 +235,7 @@ To build your own, use these parts. They are all in the library and work with ev
 | Face, `face` | `anime`: flat front, slim chin. `animeCool`: sharper and longer, for young men |
 | Eyes, `eyes` | `anime` and `animeCool`, both with real sockets and eyeballs |
 | Eyebrows, mouth, nose | `brows: 'anime'`, `mouth: 'anime'`, `nose: 'tiny'`. The mouth really opens on the `anime` and `animeCool` heads, and is a drawn line on others. Eyebrows take the hair colour, and a darker tone of it when the hair is light. Set `browC` for another colour |
-| Hair, `hair` | `layer` (bob), `flow` (long), `twin` (twin tails), `tousle` (short and messy). The hair is made of sheets in layers, every tip pointed and a piece of its own, and the `anime` style puts light on it |
+| Hair, `hair` | `layer` (bob), `flow` (long), `twin` (twin tails), `tousle` (short and messy). The hair is laid in thick locks from the crown, and the `anime` style puts light on each lock |
 | Body, `shape` | `{ anime: 1 }`: a narrow waist, slim limbs, real knees and calves. The muscle and fat sliders work on it too |
 | Clothes | `top: 'frill'` (a dress with full sleeves), `top: 'pinafore'` (a pleated pinafore dress), both with `bottom: null`, and `shoes: 'doll'` |
 
@@ -249,33 +249,13 @@ createCharacter({
 ```
 
 - **A face that is always lit:** in the `anime` style, no nose or hair shadow crosses anyone's face, and the shade on skin, hair and cloth has its own colour for each. Change it with `face` and `shade` in `look/ink.js`.
-
-### Hair in sheets, cut to points, laid in layers
-
-Hair is never one lump. Every anime hairstyle is sculpted in this order:
-
-1. **Lay a sheet first.** One wide curved panel follows the head from the crown down.
-2. **Cut it from the hem up.** The sheet splits into several tips. Each is a closed piece of its own, gets narrower until it is sharp, and has its own length and bend.
-3. **Lay the next sheet on top.** A dark inner layer, the long sheets, then shorter ones over the joints, and single thin strands at the end.
-
-![Praew, Mook and Tawan: the finished hair, each sheet in its own colour, and the sheets pulled off the head to show the low skull inside](../../../../docs/images/characters-anime-hair.webp)
-
-The top of the skull lies about a sixth of the head below the top of the hair. The hair makes the head big, not the skull.
-
-Add a new style to `anime-hair.js` with the tools that `comb(H)` returns:
-
-- **`panel(way, cuts, options)`** is one sheet. `way` is a list of `[height, angle round the head, half width in radians]` from the crown down.
-- **`cuts`** has one entry for each tip: `[width, where the cut begins, where the tip ends, turn, flick]`.
-- **`lvl`** is the layer: 0 lies on the scalp, 1 is the outline of the hair.
-- **`sides`** lays the same sheet on both sides, `strand` is a single thin strand, and `fringe()` is the shared front.
-
-A whole style to copy is in the `making-3d-characters` skill, in `references/adding-parts.md`.
+- **A new hairstyle:** add it to `anime-hair.js` with the tools that `comb(H)` returns. `sweep(angle at the crown, angle at the side, angle at the tip, height of the tip, width)` is one big lock, `strand` is a thin one that stands apart, and `BANGS()` is the shared fringe. `blades.js` works out the thickness, the grooves between locks and the pointed tips.
 
 ### Sculpted eyes, nose and mouth
 
 Nothing on an anime face is a picture. Every part is a mesh that moves on each frame.
 
-- **Eyes:** the face sinks into a socket, with an eyeball inside, about 4 mm behind the skin. The iris is a flat plate that faces forward, so from the side it is only a narrow sliver at the front edge of the eye, and the rest is white. The lids are skin that slides over the ball, so blinking, squinting, opening wide and looking around all move the model.
+- **Eyes:** the face sinks into a socket, with an eyeball inside, about 3.5 mm behind the skin. The lids are skin that slides over the ball, so blinking, squinting, opening wide and looking around all move the model.
 - **Nose:** it has a bridge and a tip that stand out from the face, so the side view has a real outline.
 - **Mouth:** closed, the upper edge meets the lower one. Open, they really part, and there is a mouth, teeth and a tongue behind them.
 

@@ -4,7 +4,7 @@ An anime face has no pictures on it. The head is a grid of squares with openings
 
 | Part | How it is made | File in `characters/` |
 |---|---|---|
-| Eyes | The skin sinks into a socket. An eyeball sits inside, about 4 mm behind the skin. The iris is a flat plate that faces forward: from the side only a narrow sliver shows at the front edge of the eye, white behind it. The lids are skin that slides over the ball, and the lashes grow from the edge of the lid | `eyes.js` |
+| Eyes | The skin sinks into a socket. An eyeball sits inside, about 3.5 mm behind the skin. The lids are skin that slides over the ball, and the lashes grow from the edge of the lid | `eyes.js` |
 | Mouth | Two edges that meet when it is closed and part when it opens, with lips, corners, a crease, the inside of the mouth, teeth and a tongue | `lips.js` |
 | Nose, cheeks, jaw | Part of the head's own formula. The nose has a bridge and a tip that show in the side view | `head.js`, `head-mesh.js` |
 | Skin that follows | Muscles pull the grid: jaw, cheeks, brow, nose, lips | `flex.js`, `face-grid.js` |
@@ -21,7 +21,7 @@ await c.set({ tune: { eyeSize: .4, eyeTall: -.2, eyeTilt: .3, irisSize: .2, lash
 
 ## A new eye style
 
-Add one entry to `EYES` in `characters/face.js`. Heads are measured from the chin at 0 to the top of the skull, .246 on an anime head. The hair on it reaches about .3.
+Add one entry to `EYES` in `characters/face.js`. Heads are measured from the chin at 0 to the top of the skull at .275.
 
 ```js
 animeSharp: { name: 'อนิเมะหางชี้', socket: 1, cu: .046, cv: .099, hw: .0226, hh: .011, sq: 2.2, iris: [.012, .0138], lash: .006, wing: .011, up: .22, glow: .3 },
