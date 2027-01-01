@@ -63,14 +63,15 @@ const TLD2 = M('-2628,967z -2647,969z 798,970 762,969 723,962 671,954');
 // </shapes>
 
 const mix = (a, b, t) => a + (b - a) * t, line = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)), rev = L => [...L].reverse(), no = L => L.filter(q => !q[2]);
-const fold = (on, A, w = .004, k = 'paint') => { const L = A.flatMap((a, i) => { const b = A[i + 1], n = b ? Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / .05) : 1; return Array.from({ length: n }, (_, j) => b ? [a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n] : a); }), N = L.map((_, i) => { const a = L[max(0, i - 1)], b = L[min(L.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]); return [(a[1] - b[1]) / l * w / 2, (b[0] - a[0]) / l * w / 2]; }), q = s => L.map((p, i) => [on === 'side' ? p[0] + s * N[i][0] : max(0, p[0] + s * N[i][0]), p[1] + s * N[i][1]]); return { on, k, lod: 0, snap: true, pts: [...q(1), ...q(-1).reverse()] }; };
-const C0 = (L, a) => [[0, a ?? L[0][1]], ...L.filter(q => q[0] > .004)], CC = L => [...C0(L), [0, L.at(-1)[1]]];
+export const fold = (on, A, w = .004, k = 'paint') => { const L = A.flatMap((a, i) => { const b = A[i + 1], n = b ? Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / .05) : 1; return Array.from({ length: n }, (_, j) => b ? [a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n] : a); }), N = L.map((_, i) => { const a = L[max(0, i - 1)], b = L[min(L.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]); return [(a[1] - b[1]) / l * w / 2, (b[0] - a[0]) / l * w / 2]; }), q = s => L.map((p, i) => [on === 'side' ? p[0] + s * N[i][0] : max(0, p[0] + s * N[i][0]), p[1] + s * N[i][1]]); return { on, k, lod: 0, snap: true, pts: [...q(1), ...q(-1).reverse()] }; };
+const C0 = (L, a) => [[0, a ?? L[0][1]], ...L.filter(q => q[0] > .004)];
+export const CC = L => [...C0(L), [0, L.at(-1)[1]]];
 const BSTEP = [[0, .772], [.7, .772], [.7, .745], [.46, .74], [.46, .45], [0, .45]];
 const BRK3 = [[0, 1.708], [.168, 1.708], [.176, 1.714], [.165, 1.734], [.15, 1.747], [0, 1.75]], BRKU = [[0, 1.731], [.155, 1.73], [.143, 1.743], [0, 1.745]], GAPB = M('-1094,1310 -1096,1240 -1060,1000 -1000,720 -926,480 -912,480 -985,720 -1044,1000 -1080,1240 -1078,1310');
 const CUP = [[.014, 1.143], [-.915, 1.18]];
 const V = s => s.split(' ').map(q => q.split(',').map(v => v / 1e3));
 // แท่งนูนหน้าตัดเหลี่ยม: แถวละ [x, ขอบบน, ขอบล่าง]  up = [ขอบบน, สัน, ขอบล่าง] ยกจากผิว
-const bar = (b, k, at, R, n, up = [.006, .02, .012], m = .45) => { const L = spread(R, n); return loft(b, k, L.map(([x, t, l]) => { const p = (y, h) => { const q = at(x, y); return q.p.map((v, i) => v + q.n[i] * h); }; return [p(t, -.02), p(t, up[0]), p(mix(t, l, m), up[1]), p(l, up[2]), p(l, -.02)]; }), { cut: [1, 2, 3], c: [0, .9, 2] }); };
+export const bar = (b, k, at, R, n, up = [.006, .02, .012], m = .45) => { const L = spread(R, n); return loft(b, k, L.map(([x, t, l]) => { const p = (y, h) => { const q = at(x, y); return q.p.map((v, i) => v + q.n[i] * h); }; return [p(t, -.02), p(t, up[0]), p(mix(t, l, m), up[1]), p(l, up[2]), p(l, -.02)]; }), { cut: [1, 2, 3], c: [0, .9, 2] }); };
 
 function front({ H, b, U, Z, lod }, v) { const hi = !lod, { P, at, path } = tools('front', { U, Z });
   // คานกระจังสองเส้นลอยเหนือช่อง p
