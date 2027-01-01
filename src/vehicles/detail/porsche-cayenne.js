@@ -1,7 +1,7 @@
 // Porsche Cayenne Electric 2568 สีขาว ล้อ 20 นิ้ว หน้า 255/55 หลัง 305/45 คิ้วซุ้มล้อและชายล่างเทาเข้ม
 // p = วัดจากภาพผู้ผลิต 6 มุม กล้องคลาด 1-5 มม.   m = ดูจากภาพคันจริง   e = ประมาณ   ไม่ใส่ตราและชื่อยี่ห้อ
 import { letters, dot, seam, bulb, trim, shellMirror, handle, hatch, edge, fil, spread, mm as M } from '../detail.js';
-import { tools, once, flap, P0, wells } from './porsche-kit.js';
+import { tools, once, flap, P0, frunk, wells } from './porsche-kit.js';
 const { abs, sign, PI, cos, sin } = Math;
 
 // รูปบนผิวทั้งหมดอ่านจากภาพแล้วฉายลงผิวโมเดล [x, y] [z, y]z หรือ [x, z] มม. p
@@ -149,7 +149,7 @@ export default {
     } },
   trim: { mir: true, handle: 'none', rails: 0, step: 0, fin: false, belt: false, spoiler: false, wiper: false, arch: 'trim' },
   face: { none: 1, intake: null, plateY: .6, plateZ: 2.46, fill: 'gap' }, back: { none: 1, low: -1, plateY: .687, plateOn: 'body' },
-  dressUp(k) { front(k); rear(k); side(k); },
+  dressUp(k) { front(k); rear(k); side(k); if (!k.lod) frunk(k.H, k, { at: 1.68, w: .44, l: .28, y: [.97, .8], cap: [.58, 1.92] }); } /* ห้องเก็บของหน้ารถ e จากวิดีโอ */,
   draw: [seam('side', SEMF), seam('side', SEMB),
     ...P0('top', ['glassF', CLEAR, 1], ['piano', WIND, -1, 'wind'], ['glass', RCLR, 1], ['piano', RGLASS, -1, 'rear']),
     ...P0('front', ['lamp', LAMP], ['plastic', fil(VENT, .008)], ['plastic', RADR, 0], ...FLAPS.map(f => ['plastic', f, 0]), ['intake', fil(INTK, .012), 1], ['trim', LOWF]),

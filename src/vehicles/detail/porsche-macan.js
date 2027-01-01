@@ -1,7 +1,7 @@
 // Porsche Macan ไฟฟ้า 2567 สีขาว ล้อ 20 นิ้ว หน้า 235/55 หลัง 285/45 คิ้วซุ้มล้อและชายล่างดำ
 // p = วัดจากภาพผู้ผลิต 6 มุม กล้องคลาด 2-7 มม.   m = ดูจากภาพคันจริง   e = ประมาณ   ไม่ใส่ตราและชื่อยี่ห้อ
 import { spread, letters, dot, seam, bulb, trim, shellMirror, handle, hatch, edge, fil, mm as M } from '../detail.js';
-import { tools, once, loop, flap, P0, wells, WHEEL5 } from './porsche-kit.js';
+import { tools, once, loop, flap, P0, frunk, wells, WHEEL5 } from './porsche-kit.js';
 const { abs, sign } = Math;
 
 // รูปบนผิวทั้งหมดอ่านจากภาพแล้วฉายลงผิวโมเดล [x, y] [z, y]z หรือ [x, z] มม. p
@@ -129,7 +129,7 @@ export default {
     } },
   trim: { mir: true, handle: 'none', rails: 0, step: 0, fin: false, belt: false, spoiler: false, wiper: false, arch: 'plastic' },
   face: { none: 1, intake: null, plateY: .35, plateZ: 2.3, fill: 'gap' }, back: { none: 1, low: -1, plateY: .54, plateOn: 'body' },
-  dressUp(k) { front(k); rear(k); side(k); },
+  dressUp(k) { front(k); rear(k); side(k); if (!k.lod) frunk(k.H, k, { at: 1.62, w: .43, l: .27, y: [.86, .7], cap: [.56, 1.84] }); } /* ห้องเก็บของหน้ารถ e จากวิดีโอ */,
   draw: [seam('side', SEAMB), seam('side', SEAMF),
     ...P0('top', ['glassF', CLEAR, 1], ['gloss', WIND, -1, 'wind'], ['glass', RCLEAR, 1], ['gloss', RGLASS, -1, 'rear']),
     ...P0('front', ['lamp', fil(LAMP, .012)], ['lamp', LENS, 1], ['plastic', fil(HOUSE, .012), 1], ['trim', RADAR, 0], ['intake', GBLOCK, 1], ['plastic', LOWF]),

@@ -1,7 +1,7 @@
 // Porsche 911 Carrera (992.2) สีขาว ล้อ 20 นิ้วหน้า 21 นิ้วหลัง เครื่องหกสูบนอนหลังเพลาหลัง ที่นั่ง 2+2
 // p = วัดจากภาพผู้ผลิต 6 มุม กล้องคลาด 2-7 มม.   m = ดูจากภาพคันจริง   e = ประมาณ   ไม่ใส่ตราและชื่อยี่ห้อ
 import { letters, dot, seam, bulb, loft, shellMirror, pad, hatch, edge, fil, mm as M } from '../detail.js';
-import { tools, once, P0, wells, arms } from './porsche-kit.js';
+import { tools, once, P0, frunk, wells, arms } from './porsche-kit.js';
 const { PI, abs, sign } = Math;
 
 // รูปบนผิวทั้งหมดอ่านจากภาพแล้วฉายลงผิวโมเดล [x, y] [z, y]z หรือ [x, z] มม. p
@@ -128,7 +128,7 @@ export default {
     } },
   trim: { mir: true, handle: 'none', rails: 0, step: 0, fin: false, belt: false, spoiler: false, wiper: false, arch: 'plastic' },
   face: { none: 1, intake: null, plateY: .3, plateZ: 2.24, fill: 'gap' }, back: { none: 1, low: -1, plateY: .532, plateZ: -2.268, plateOn: 'body' },
-  dressUp(k) { front(k); rear(k); side(k); },
+  dressUp(k) { front(k); rear(k); side(k); if (!k.lod) frunk(k.H, k, { at: 1.56, w: .33, l: .27, y: [.64, .36], cap: [.5, 1.42], drop: .022 }); } /* ห้องเก็บของหน้ารถ e จากวิดีโอ */,
   draw: [seam('side', DSEA), seam('side', SEMB), seam('front', SEMF),
     ...P0('top', ['lamp', LAMP], ['glassF', CLEAR, 1], ['gloss', WIND, -1, 'wind'], ['tail', BRK, 1], ['plastic', GRIL, 1], ['glass', RCLEAR, 1], ['gloss', RGLASS, -1, 'rear']),
     ...P0('front', ['paint', LIPW], ['intake', ISID, 1], ['intake', CENT, 1], ['plastic', LOWF]),

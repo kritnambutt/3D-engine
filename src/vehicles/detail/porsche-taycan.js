@@ -1,7 +1,7 @@
 // Porsche Taycan 4S รุ่นปรับโฉม 2567 สีขาว ล้อ 20 นิ้ว หน้า 225/55 หลัง 275/45
 // p = วัดจากภาพผู้ผลิต 6 มุม กล้องคลาด 2-5 มม.   m = ดูจากภาพคันจริง   e = ประมาณ   ไม่ใส่ตราและชื่อยี่ห้อ
 import { spread, letters, dot, seam, bulb, trim, shellMirror, hatch, mm as M } from '../detail.js';
-import { tools, once, loop, tow, flap, P0, wells, WHEEL5 } from './porsche-kit.js';
+import { tools, once, loop, tow, flap, P0, frunk, wells, WHEEL5 } from './porsche-kit.js';
 const { max, min, abs, sign } = Math;
 
 // รูปบนผิวทั้งหมดอ่านจากภาพแล้วฉายลงผิวโมเดล [x, y] [z, y]z หรือ [x, z] มม. p
@@ -72,7 +72,7 @@ export default {
   wheel: WHEEL5, caliper: 'caliper', caliperOut: 1, dark: 1, plate: 'dark', cab: ['leather', 'piano'],
   o: { // fit
     towerF: .385, beam: [.19, .2, .08, .08, .2], fo: .955, cb: .43, wl: .7, hh: .1, yN: .62, yC: .915, ry: .14, rq: 1.2, ty: .995, tail: .93, bf: .9, br: .995, rw: .352, wall: .084, tw: .245, gc: .13, arch: .055, sill: 0, fl: .016, fw: .063, led: .129, tum: .54, barrel: .01, gt: .115, gtF: .05, crease: .692, tilt: .174, sharp: .263, under: .023, hollow: .006, tf: .017, tr: -.06, wbow: .22, bbow: .613, rg: .1, wr: .122, rr: .054, rn: .03, ku: .096, crown: .011, rs: .15, hc: .092, lip: .2, sky: 0, tl: .12, kuR: .12, zDoor: .87, zBp: -.22, bpR: .02, zCp: -9, zRd: -1.04, doorY: .2, capT: .055, dloEnd: 1.2, hoodIn: .2, hoodR: .03, hoodF: .135,
-    crest: [{ on: 'top', at: [[.6, .85], [1.45, .875], [2.1, .674]], u: [.5, 1, 1.8, 2.25], a: .069, in: .05, out: .343 }, { on: 'top', at: [[-.9, .829], [-1.5, .809], [-2.2, .704]], u: [-2.5, -2.1, -1.3, -.6], a: .027, in: .363, out: .108 }],
+    crest: [{ on: 'top', at: [[.6, .85], [1.45, .875], [2.1, .674]], u: [.5, 1, 1.8, 2.25], a: .069, in: .12, out: .343 }, { on: 'top', at: [[-.9, .829], [-1.5, .809], [-2.2, .704]], u: [-2.5, -2.1, -1.3, -.6], a: .027, in: .363, out: .108 }],
     ridge: [{ at: [[2.3, .598], [1.45, .62], [.9, .599]], z: [2.3, 1.8, 1.1, .7], a: .055, up: .414, dn: .35 }, { at: [[-.7, .599], [-1.45, .638], [-2.3, .624]], z: [-.7, -1.2, -1.8, -2.3], a: .032, up: .16, dn: .221 }, { at: M('950,318 790,326 0,345 -850,366 -1050,372'), z: [.95, .75, -.85, -1.1], a: .018, up: .11, dn: .16, p: 1.15, cut: .004, x0: 0 }],
     dent: [{ on: 'front', pts: M('-200,490 490,492 603,505 701,521 822,531 870,520 880,345 780,330 660,345 560,372 350,380 -200,380'), d: .01, r: .05 }],
     gate: { x: [[.5, .47], [.6, .47], [.625, .488], [.66, .518], [.711, .538], [.764, .553], [.814, .57], [.857, .581], [.89, .588], [.928, .604], [.955, .618], [.978, .594], [1, .535], [1.02, .45], [1.04, .31], [1.056, .12]], y: .607, r: .03, wide: 9, z: [[.5, -1.6], [.95, -1.6], [.98, -1.7], [1, -1.79], [1.037, -1.812], [1.054, -1.87], [1.06, -1.885]] },
@@ -99,7 +99,7 @@ export default {
     } },
   trim: { mir: true, handle: 'none', rails: 0, step: 0, fin: false, belt: false, spoiler: false, wiper: false, arch: 'gap' },
   face: { none: 1, intake: null, plateY: .43, plateZ: 2.468, fill: 'gap' }, back: { none: 1, low: -1, plateY: .42, plateOn: 'body' },
-  dressUp(k) { front(k); rear(k); side(k); },
+  dressUp(k) { front(k); rear(k); side(k); if (!k.lod) frunk(k.H, k, { at: 1.6, w: .38, l: .27, y: [.72, .585], cap: [.5, 1.75] }); } /* ห้องเก็บของหน้ารถ e จากวิดีโอ */,
   draw: [seam('side', SEAMF), seam('side', M('1030,330 920,331 870,333')),
     ...P0('top', ['glassF', CLEAR, 1], ['gloss', WIND, -1, 'wind'], ['glass', RCLEAR, 1], ['gloss', RGLASS, -1, 'rear']),
     ...P0('front', ['lamp', LAMP], ['intake', VENT, 0], ['piano', VENT], ['intake', INT, 1], ['plastic', LOWF]),
