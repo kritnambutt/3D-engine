@@ -1,0 +1,75 @@
+"""Shows how a character is built, for someone who wants to check the modelling. Needs a saved character.
+
+  python apart.py Name.blend out              all pictures: wire, locks, hair, eyes, groups
+  python apart.py Name.blend out hair eyes    some of them
+
+wire    every triangle over grey clay, front, side and back
+locks   the hair, one colour for each loose piece, triangles drawn
+hair    the locks pulled away from the head, so the layers can be counted
+eyes    the plates of an eye pulled apart, seen from the side and from 3/4, and the opening in the face
+groups  body, head, eyes, hair, outfit and shoes side by side"""
+import sys, os, colorsys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import numpy as np, toon_kit as k, wear
+from toon_kit import verts, place, loose, part, unit
+
+def wire(colour=lambda part, i: None, size=.8, line=(40, 36, 48), clay=(214, 208, 212)):
+    """Every triangle drawn over clay. colour(part, number of the loose piece) gives a piece its own colour. Pen lines and outlines go."""
+    m = k.bpy.data.materials.new('Triangles'); m.use_nodes = True; m.node_tree.nodes.clear(); g = k.G(m); geo = g.n('NewGeometry').outputs; w = g.n('Wireframe'); w.use_pixel_size = True; w.inputs[0].default_value = size; lit = g.M('MULTIPLY_ADD', g.V('DOT_PRODUCT', geo['Normal'], (-.35, -.75, .56)), .40, .60); c = g.mix(1., g.attr('Piece')['Color'], g.comb(lit, lit, lit), 'MULTIPLY'); g.out(g.mix(w.outputs[0], c, (*[float(v) for v in k.lin(line)], 1.))); n = 0
+    for o in list(k.SC.objects):
+        if o.type != 'MESH': continue
+        p = o.get('part', '')
+        if p.startswith('Ink_'): o.hide_render = True; continue
+        L, _ = loose(o); u, inv = np.unique(L, return_inverse=True); C = np.stack([k.lin(q if (q := colour(p, i)) is not None else clay) for i in range(len(u))])[inv]; a = o.data.attributes.get('Piece') or o.data.attributes.new('Piece', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel())
+        for q in list(o.modifiers):
+            if q.name == 'Outline': o.modifiers.remove(q)
+        for i in range(len(o.data.materials)): o.data.materials[i] = m
+def rainbow(only=('Hair_',), skip=('Hair_Skull',)):
+    n = [0]; T = {}
+    def f(p, i):
+        if not p.startswith(tuple(only)) or p in skip: return None
+        if (p, i) not in T: T[p, i] = np.array(colorsys.hsv_to_rgb(n[0] * .381966 % 1, .48, .95)) * 255; n[0] += 1
+        return T[p, i]
+    return f
+def explode(far=.55, skip=('Hair_Skull',)):
+    """Moves every loose lock away from the middle of the head."""
+    H = part('Head'); c = verts(H); c = np.array([0, (c[:, 1].min() + c[:, 1].max()) / 2, np.percentile(c[:, 2], 70)]); n = 0
+    for o in [o for o in k.SC.objects if o.get('part', '').startswith('Hair_') and o['part'] not in skip]:
+        v = verts(o); L, _ = loose(o)
+        for u in np.unique(L):
+            m = L == u; q = v[m].mean(0) - c; tail = 'Tail' in o['part']; d = unit(q * [1, 1, .55]); v[m] += d * (14 + far * np.linalg.norm(q) * (.8 if tail else 1.)); n += 1
+        place(o, v)
+    return n
+def plates(gap=5.):
+    """Pulls the layers of the eyes forward, one after the other. Returns their number."""
+    for nm in ('Eye_L', 'Eye_R'):
+        o = part(nm); v = verts(o); L, _ = loose(o); U = np.unique(L)
+        for i, u in enumerate(sorted(U, key=lambda u: np.flatnonzero(L == u)[0])): v[L == u, 1] -= gap * i
+        place(o, v)
+    return len(U)
+def row(steps=(('Body', 'Head', 'Eyes'), ('Head', 'Eyes'), ('Hair', 'Ornaments'), ('Outfit',), ('Shoes',)), wide=(.40, .20, .36, .62, .22)):
+    """The groups side by side, each at its own height: the body as it is under the clothes, the head without hair, the hair, the outfit, the
+    shoes. wide: the width of each place in body heights. Returns the width of the row in units."""
+    C = {c['group']: c for c in k.SC.collection.children if c.get('group')}; x = 0.; wear.uncover(); wear.show([n for n in ('Body', 'Head', 'Eyes') if n in C]); k.bake()        # the body alone, without the shadow of the clothes; they keep theirs
+    for g, w in zip(steps, wide):
+        for n in g:
+            for o in [o for o in C[n].objects if o.type == 'MESH'] if n in C else []:
+                q = o.copy(); q.data = o.data.copy(); k.SC.collection.objects.link(q); q.location.x += (x + w / 2) * 600 * k.S; q.hide_render = False
+                for m in [m for m in q.modifiers if m.type == 'MASK']: q.modifiers.remove(m)        # skin that the clothes hide is there
+        x += w
+    for c in C.values(): c.hide_render = True
+    return x * 600
+def only(*names):
+    for o in k.SC.objects:
+        if o.type == 'MESH': o.hide_render = not any(o.get('part', '').startswith(n) for n in names)
+if __name__ == '__main__':
+    path, out = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]); do = sys.argv[3:] or ['wire', 'locks', 'hair', 'eyes', 'groups']; os.makedirs(out, exist_ok=True); shot = lambda f, az, box, px, **q: k.shoot(os.path.join(out, f + '.png'), az, box, px, 8, **q)
+    for d in do:
+        k.bpy.ops.wm.open_mainfile(filepath=path); k.use(next(q.name for q in k.bpy.data.scenes if 'unit' in q))
+        if d == 'wire': wire(rainbow()); [shot(f'wire_{n}', a, (-150, -8, 150, 612), (1200, 2480)) for n, a in (('front', 0), ('side', 90), ('back', 180))]
+        if d == 'locks': wire(rainbow()); only('Hair', 'Head', 'Eye', 'Mouth', 'Ears', 'Neck'); [shot(f'locks_{n}', a, (-85, 470, 85, 615), (1700, 1450)) for n, a in (('front', 0), ('q', 40), ('side', 90))]
+        if d == 'hair': n = explode(); print('loose locks', n); wire(rainbow()); only('Hair', 'Head', 'Eye', 'Mouth', 'Ears', 'Neck'); [shot(f'hair_{n}', a, (-160, 330, 160, 670), (1500, 1594)) for n, a in (('front', 0), ('side', 90), ('q', 40))]
+        if d == 'groups': w = row(); shot('groups', 0, (-15, -12, w + 15, 612), (2400, round(2400 * 624 / (w + 30))))
+        if d == 'eyes':
+            c = verts(part('Eye_L')).mean(0); near = lambda a, r, dx=0.: (lambda u: (u + dx - r, c[2] - r * .82, u + dx + r, c[2] + r * .82))(np.cos(np.radians(a)) * c[0] + np.sin(np.radians(a)) * c[1]); only('Head', 'Eye'); E = [part('Eye_L'), part('Eye_R')]
+            for f, h in (('eye_whole', False), ('eye_hole', True)): E[0].hide_render = E[1].hide_render = h; shot(f, 28, near(28, 19), (1300, 1066))
+            E[0].hide_render = False; print('plates', plates()); [shot(f'eye_{n}', a, near(a, 40, dx), (1300, 1066)) for n, a, dx in (('q', 50, -18), ('side', 88, -24))]; wire(lambda p, i: None if p == 'Head' else np.array(colorsys.hsv_to_rgb(i * .381966 % 1, .45, .97)) * 255); shot('eye_wire', 50, near(50, 40, -18), (1300, 1066))

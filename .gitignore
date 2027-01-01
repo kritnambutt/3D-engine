@@ -10,5 +10,17 @@ dist/
 # rebuild with: pnpm run export:cars / export:assets
 export/**/*.glb
 export/characters/sheets/
+# characters sculpted in Blender: the folders hold somebody's design sheet and large files
+/export/characters/**/work/
+/export/characters/**/renders/
+/export/characters/**/.venv/
+/export/characters/**/*.blend
+/export/characters/**/*.png
+/export/characters/**/*.webp
+/export/characters/**/*.jpg
+/export/characters/**/*.jpeg
+# what fit.py measured from the sheet
+/export/characters/**/*.npz
+/export/characters/**/ink.json
 # Local rendered contact sheet
 export/motorcycles/index.html

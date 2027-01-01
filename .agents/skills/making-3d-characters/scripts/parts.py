@@ -1,0 +1,59 @@
+"""Parts that many anime characters need, made from tables read off `sheet.py grid`. Import next to toon_kit. Each one adds to a Mesh
+that you made, so you choose the material and call .make(). Copy one into build.py and change it when the sheet has something else."""
+import numpy as np
+import toon_kit as k
+from toon_kit import sm, unit, spline, ring, rings, table, mixc, lock
+R = np.pi / 180
+def curve(P, *corners):
+    """A drawn edge from a few points (angle or x, height): smooth between them, sharp only at the corners you name by their first number.
+    For the edge of a petal, a panel or a collar. Straight pieces between read-off points show as a polygon, most of all under a gold trim."""
+    P = np.array(P, float); i = [0, *[int(np.argmin(np.abs(P[:, 0] - c))) for c in corners], len(P) - 1]; S = [spline(np.c_[P[a:b + 1] * (1.8, 1), np.zeros(b + 1 - a)], max(12, 7 * (b - a)))[:, :2] / (1.8, 1) for a, b in zip(i, i[1:])]; Q = np.vstack([S[0], *[q[1:] for q in S[1:]]]); return Q[np.r_[True, np.diff(np.maximum.accumulate(Q[:, 0])) > 1e-3]]
+def hair_sheet(mesh, hull, edge, top=None, cap=False, groove=13., deep=.22, lift=1.1, n=60):
+    """All the hair on the skull as one sheet with a drawn lower edge: a fringe with clean corners, a bob, hair combed to tails.
+    hull: shell(SKULL). edge: (degrees from the front, height of the edge) for one side, 0 .. 180, or -180 .. 180 when the sides differ.
+    Two rows with nearly the same angle make a sharp corner. groove: degrees between the combed lines."""
+    e = np.array(sorted(edge), float); two = e[0, 0] < 0; d = np.unique(np.r_[np.arange(0, 181, 2.5), np.abs(e[:, 0])]); a = np.r_[-d[::-1], d[1:-1]]; low = np.interp(a if two else np.abs(a), e[:, 0], e[:, 1]); top = hull.z1 if top is None else top; u = np.linspace(0, 1, n); q = np.abs(a) % groove; g = np.interp(q, [0, .9, groove - .9, groove], [1, 0, 0, 1]) * (np.abs(a) > 16)
+    P = np.stack([hull(a * R, low + (top - low) * (1 - (1 - v) ** 1.35), (lift - .8 * g) * np.clip((1 - v) * 3, 0, 1)) for v in u]); C = np.broadcast_to(mesh.color, P.shape) * (1 - deep * (g[None] * np.sin(np.pi * u[:, None]) ** .8)[..., None]); return mesh.grid(P, C, close=True, cap=cap)
+def tail(mesh, T, depth=1.1, ridges=7, ends=((-.25, 7, -45), (-.2, -3, -36), (-.12, 5, -28), (-.16, -4, -20), (-.22, 1, -52)), seed=0):
+    """A pony or twin tail. T: (x, y, z, half width) from the tie to the tip, 6 to 12 rows. ends: loose points near the tip, each
+    (where, back from the tip as a share of the length, x shift outwards, z shift)."""
+    Q = spline(np.array(T, float), 90); c = Q[:, :3]; r = np.maximum(Q[:, 3], .05); t = unit(np.gradient(c, axis=0)); A = unit(np.cross(t, np.broadcast_to([0., -1, 0], t.shape))); B = np.cross(A, t); w = np.linspace(0, 2 * np.pi, 108, endpoint=False); e = np.abs(np.sin(w * ridges / 2 + .4)); v = np.linspace(0, 1, 90)[:, None]
+    q = r[:, None] * (1 - .15 * (1 - e[None]) ** 3 * sm(0, .12, v)); mesh.grid(c[:, None] + (q * np.cos(w))[..., None] * A[:, None] + (q * depth * np.sin(w))[..., None] * B[:, None], mesh.color * (1 - .27 * ((1 - e[None]) ** 6 * sm(.03, .15, v))[..., None]), close=True, cap=True); s = np.sign(np.mean(np.array(T)[:, 0])) or 1.; g = np.random.default_rng(seed); m = r.max()
+    for f, dx, dz in ends:
+        i = int(np.clip(90 * (1 + f), 5, 88)); y = g.uniform(-.25, .25) * m; p = c[i] + (s * np.sign(dx) * .2 * r[i], y, 0); lock(mesh, [p + (0, 0, .9 * m), p, p + (s * (dx * .2 - 3), y * .3, dz * .45), p + (s * dx * .55, y * .2, dz * .8), p + (s * dx, 0, dz)], np.array([.1, .33, .23, .14, .005]) * m, [(0, np.sign(y) or 1, 0)] * 5, n=34)
+    return mesh
+def tie(mesh, T, r=2.9, size=1.15):
+    """A band round the root of a tail."""
+    p = np.array(T, float); a, d = p[0, :3] * .9 + p[1, :3] * .1, unit(p[1, :3] - p[0, :3]); s = unit(np.cross(d, (0, 1., 0))); o = np.cross(s, d); w = np.linspace(0, 2 * np.pi, 25); q = p[:2, 3].mean() * size; return mesh.tube([a + q * np.cos(x) * s + q * np.sin(x) * o for x in w], r, k=12, n=60, cap=False)
+def puff(mesh, rows, folds=11, tilt=.27, cuff=None):
+    """A puffed sleeve from rows (z, left x, right x, front y, back y). It gathers into `folds` creases at the lower end, which leans up to
+    the outside by tilt. cuff: another Mesh for the band."""
+    P = rings(rows, 40, 72); u = np.linspace(0, 1, 40); w = np.linspace(0, 2 * np.pi, 72, endpoint=False); mid = P.mean(1, keepdims=True); q = np.sign(mid[..., 0].mean()); low = np.exp(-u / .22); P = mid + (P - mid) * (1 + .035 * (np.cos(w * folds)[None] * low[:, None])[..., None] * [1, 1, 0]); P[..., 2] += (P[..., 0] - mid[..., 0]) * q * tilt * low[:, None]; mesh.grid(P, close=True, cap=True)
+    if cuff is not None: e = P[0]; o = e + unit(e - e.mean(0)) * 1.2; cuff.tube(np.vstack([o, o[:1]]), 2.1, k=10, n=110, cap=False)
+    return mesh
+def pleats(mesh, hull, z0, z1, n=24, depth=2.7, dark=.38, wave=None, width=.13):
+    """A pleated skirt on shell(SKIRT). dark, width: how dark and how wide the folds are drawn (.07 is a thin pen line). wave(angle) raises the hem."""
+    a = np.linspace(0, 2 * np.pi, n * 14, endpoint=False); f = np.exp(-(((a / (2 * np.pi) * n) % 1 - .5) / width) ** 2); u = np.linspace(0, 1, 70); P = []
+    for v in u: p = hull(a, np.full(len(a), z0 + (z1 - z0) * v), 1. * sm(.8, 1., v) - depth * f * sm(1., .6, v) * (1 - .35 * v)); p[:, 2] += (wave(a) if wave else 0.) * (1 - v) ** 2.2; P.append(p)
+    d = f[None] * (.25 + .75 * np.sin(np.pi * np.clip(1.08 - u, 0, 1)) ** .5 * sm(.97, .78, u))[:, None]; return mesh.grid(np.stack(P), mesh.color * (1 - dark * np.array([1.15, 1., .7]) * d[..., None]).clip(0, 1), close=True)
+def frill(mesh, hull, z, drop=11, out=8, waves=13, shade=.06, wave=None):
+    """A gathered edge below height z of a shell: hem, collar, cuff."""
+    a = np.linspace(0, 2 * np.pi, 320, endpoint=False); w = .8 * np.cos(a * waves) + .8 * np.sin(a * int(waves * 1.6)); P = []
+    for v in np.linspace(1, 0, 8): p = hull(a, np.full(len(a), float(z)), -.5 + out * v + w * v); p[:, 2] += (wave(a) if wave else 0.) - drop * v + w * v * .5; P.append(p)
+    return mesh.grid(np.stack(P), np.broadcast_to(mesh.color * (1 - shade * sm(.1, .9, .5 + .5 * np.sin(a * waves + .8)))[:, None], (8, 320, 3)), close=True)
+def bow(mesh, at, w=19, h=9, tails=26, dark=.76):
+    """A ribbon bow whose knot is at (x, y, z), w wide on each side, h half high. tails: length of the hanging ends, 0 for none."""
+    x0, y0, z0 = at; v = np.linspace(0, 1, 16); t = np.linspace(0, 2 * np.pi, 28, endpoint=False); H = np.interp(v, [0, .15, .6, .85, 1], np.array([.24, .37, .87, 1., .78]) * h); D = np.interp(v, [0, .3, .8, 1], np.array([.2, .4, .42, .16]) * h)
+    for q in (-1, 1):
+        mesh.grid(np.stack([np.stack([x0 + q * (1 + (w - 1) * s) + q * .13 * h * np.cos(2 * t) * s, y0 + .5 * h * s ** 1.5 - D[i] * np.cos(t), z0 + H[i] * np.sin(t) * (1 - .12 * np.cos(t) ** 2)], -1) for i, s in enumerate(v)]), close=True, cap=True)
+        for dz, l in ((.24, .55), (-.22, .45)): mesh.tube([(x0 + q * w * .16, y0 - .44 * h, z0 + dz * h * .5), (x0 + q * w * (.16 + l * .5), y0 - .40 * h, z0 + dz * h * .9), (x0 + q * w * (.16 + l), y0 - .18 * h, z0 + dz * h * 1.4)], np.array([.055, .05, .006]) * h, C=mesh.color * dark, k=6, n=14)
+        if tails: a = np.linspace(-1, 1, 7)[None]; s = np.linspace(0, 1, 16)[:, None]; hw = h * (.16 + .34 * s); mesh.grid(np.stack([x0 + q * h * (.15 + .75 * s ** 1.2) + a * hw, y0 + .12 * h + .1 * h * np.sin(3 * s) + 0 * a, z0 - h * .3 - tails * s + 0 * a - (s > .95) * h * .3 * np.abs(a)], -1))
+    mesh.tube([(x0, y0 - .3 * h, z0 + .5 * h), (x0, y0 - .42 * h, z0), (x0, y0 - .3 * h, z0 - .5 * h)], np.array([.31, .37, .31]) * h, k=16, n=14); return mesh
+def shoe(mesh, sole, at, half=16, toe=-43, heel=18, turn=0., sole_h=16, height=11, straps=((-15, 20),)):
+    """A low shoe on a platform sole, turned by `turn` degrees. at: (x, y) of the ankle. straps: (y, height above the shoe)."""
+    c, d = np.cos(turn * R), np.sin(turn * R); X = lambda P: np.stack([at[0] + P[..., 0] * c - P[..., 1] * d, at[1] + P[..., 0] * d + P[..., 1] * c, P[..., 2]], -1); z = sole_h; h = height / 11
+    sole.grid(X(np.stack([ring(half + g, toe - g, heel + g, q * z / 16, 48, 2.5) for q, g in ((0, -.6), (1, 0), (13, 0), (13.8, .8), (16, .8), (16.6, 0))])), close=True, cap=True); mesh.grid(X(np.stack([ring(half - w, toe + f, heel - b, z + q * h, 48, 2.4) for q, w, f, b in ((0, .8, .8, .8), (4, .8, 1.2, 1), (7, 2, 4.5, 1.6), (9.5, 3.6, 11, 2), (10.6, 5, 18, 3))])), close=True, cap=True)
+    w = np.linspace(np.pi * .62, np.pi * 1.38, 26); H = lambda q, g: np.stack([(half - 2.2 + g) * np.sin(w), -2 - (heel + .5 + g) * np.cos(w), q + 0 * w], -1); top = z + 10 * h + 14 * h * np.clip(-np.cos(w), 0, 1) ** 1.5; mesh.grid(X(np.concatenate([np.stack([H(z + 4 + (top - z - 4) * v, .6) for v in np.linspace(0, 1, 10)]), np.stack([H(top - 1, -1.4), H(top * 0 + z + 4, -1.6)])])))
+    for y, up in straps:
+        for q in (-1, 1): mesh.tube([X(np.array(p, float)) for p in ((q * (half - .6), y + 2, z + 3), (q * (half - 1.8), y + 1, z + .6 * up), (q * half * .5, y - .5, z + .92 * up), (0, y - 1.5, z + up))], 2.1, k=10, n=24)
+    return mesh
