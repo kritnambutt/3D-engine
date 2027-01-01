@@ -87,13 +87,13 @@ add('lexus-rx', 'Lexus', 'RX', 'coupe', 4890, 1920, 1705, 2850, 'awd', 'multi', 
 add('lexus-nx', 'Lexus', 'NX', 'suv', 4660, 1865, 1670, 2690, 'awd', 'five', f('grille', SP), f('bar'), 's', { hev: 1 });
 add('lexus-lm', 'Lexus', 'LM', 'mpv', 5125, 1890, 1955, 3000, 'awd', 'multi', f('grille', { ...SP, g0: .08, g1: .94, y: .84 }), f('bar'), 's', { hev: 1, rows: 3 });
 add('lexus-lbx', 'Lexus', 'LBX', 'hatch', 4190, 1840, 1560, 2580, 'fwd', 'five', f('grille', { ...SP, g0: .1, g1: .66 }), f('bar'), 's', { hev: 1, o: { yN: .88, yC: 1.03, bf: 1.0, br: 1.09, clad: .05 } });
-add('honda-avancier', 'Honda', 'Avancier', 'coupe', 4895, 1947, 1665, 2820, 'fwd', 'multi', f('honda', { g0: .3, g1: .86, frame: 'chrome' }), f('bar'), 'e', { exhaust: 1 });
+add('honda-avancier', 'Honda', 'Avancier', 'coupe', 4900, 1910, 1696, 2820, 'awd', 'multi', f('honda', { g0: .3, g1: .86, frame: 'chrome' }), f('bar'), 'e', { hev: 1, rows: 3 });
 add('honda-hrv', 'Honda', 'HR-V', 'coupe', 4385, 1790, 1590, 2610, 'fwd', 'five', f('honda'), f('bar'), 'e', { hev: 1 });
 add('honda-crv', 'Honda', 'CR-V', 'suv', 4694, 1864, 1692, 2701, 'awd', 'five', f('honda'), f('tall', { h: .2, li: .8 }), 'e', { hev: 1, t: SUV });
 add('honda-civic', 'Honda', 'Civic', 'sedan', 4674, 1802, 1415, 2735, 'fwd', 'five', f('honda', { g0: .34, g1: .74 }), f('pair', { li: .46, h0: .026, h1: .034 }), 'e', { hev: 1, o: { tb: .32 } });
-add('honda-city', 'Honda', 'City', 'sedan', 4553, 1748, 1489, 2600, 'fwd', 'five', f('honda', { frame: 'chrome' }), f('pair', { li: .5, h0: .036, h1: .042 }), 's', {});
-add('honda-stepwgn', 'Honda', 'Step WGN', 'van', 4830, 1750, 1855, 2890, 'fwd', 'split', f('grille', { y: .84, g0: .5, g1: .86, w0: .6, w1: .6 }), f('tall', { h: .3, li: .86 }), 's', { hev: 1, rows: 3 });
-add('honda-en2', 'Honda', 'e:N2', 'fast', 4787, 1838, 1570, 2735, 'evf', 'aero', f('ev', { bar: 1 }), f('bar'), 's', { o: { yN: .78, yC: .98, bf: .98, br: 1.06, tail: 1.08, ty: 1.1, clad: .05 } });
+add('honda-city', 'Honda', 'City', 'sedan', 4594, 1748, 1480, 2589, 'fwd', 'five', f('honda', { frame: 'chrome' }), f('pair', { li: .5, h0: .036, h1: .042 }), 's', { hev: 1 });
+add('honda-stepwgn', 'Honda', 'Step WGN', 'van', 4830, 1750, 1840, 2890, 'fwd', 'split', f('grille', { y: .84, g0: .5, g1: .86, w0: .6, w1: .6 }), f('tall', { h: .3, li: .86 }), 's', { hev: 1, rows: 3 });
+add('honda-en2', 'Honda', 'e:N2', 'fast', 4788, 1838, 1570, 2733, 'evf', 'aero', f('ev', { bar: 1 }), f('bar'), 's', {});
 add('nissan-elgrand', 'Nissan', 'Elgrand', 'mpv', 4995, 1895, 1975, 3000, 'awd', 'aero', f('grille', { y: .92, li: .4, h0: .014, h1: .03, g0: .26, g1: .84, w0: .8, w1: .8, bars: { n: 16, dir: 'v', w: .012 } }), f('bar'), 's', { hev: 1, rows: 3 });
 add('nissan-serena', 'Nissan', 'Serena', 'van', 4765, 1715, 1895, 2870, 'fwd', 'split', f('grille', { y: .84, h0: .04, h1: .05, g0: .3, g1: .92, w0: .52, w1: .62, bars: { n: 8, dir: 'h', k: 'chrome' } }), f('tall', { h: .26, li: .86 }), 's', { hev: 1, rows: 3 });
 add('nissan-kicks', 'Nissan', 'Kicks', 'suv', 4365, 1800, 1620, 2657, 'fwd', 'split', f('split', { y: .88, c: .56, d: .74, g: [.66, .94, .5, .54], bars: { n: 5, dir: 'h' } }), f('bar', { h1: .04 }), 's', { hev: 1, roof2: 1, t: { rails: 'gloss' }, o: { clad: .09 } });

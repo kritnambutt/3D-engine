@@ -18,14 +18,15 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 - **The Porsche 718 Cayman GT4** follows points measured from three studio images of one car. Its outlines are about 4 mm off those images on average, and 2 cm at the worst point. Its cabin follows one image of the interior, with the parts seen there placed to within about 2 cm. Neither has been checked against photos of a real car. The underside, the bays under the lids and the cabin parts outside that image (seat backs, clutch pedal, left air vent, mirror) are estimates.
 - **The Porsche 911, Taycan, Macan and Cayenne Electric** follow points measured from six studio images of each car, and walk-around videos were used to check the details. Their outlines are about 5–12 mm off those images on average. The worst points, 4–9 cm, are mostly along dark lower edges that blend into the shadow in the images.
 - **The Porsche 917 KH** follows points measured from photos of real cars. Its outlines are about 14–16 mm off five of them on average. A sixth photo, from behind, fits worse: about 6 cm. The cockpit floor and walls are estimates.
+- **Seven Honda models** (CR-V, Civic, HR-V, City, e:N2, Avancier and Step WGN) follow points measured from four to nine of the maker's own pictures of each car. Their outlines are about 4–8 mm off those pictures on average. The worst points, 3–6 cm, are at the front corners, the bonnet edge and the tail spoiler. Spoilers and other added parts are left out of that comparison. The cars have not been checked against photos of a car on the road.
 - **Lamps, creases and small parts** are simplified.
-- **Cabins** are generic, except the 718 Cayman GT4's, which is measured from one image, the 911, Taycan, Macan, Cayenne Electric, 917 KH and Alphard cabins, which are matched by eye to pictures and videos, and the Tesla-specific seat layout, central display and Cybercab controls.
+- **Cabins** are generic, except the 718 Cayman GT4's, which is measured from one image, the 911, Taycan, Macan, Cayenne Electric, 917 KH, Alphard and Honda cabins, which are matched by eye to pictures and videos, and the Tesla-specific seat layout, central display and Cybercab controls.
 - **Motorcycles** use published wheelbase, tyre and seat dimensions for 15 models. Hardware and bodywork are approximations based on photographs.
 - **Cars from the 1920s to 1940s** are generic shapes of the period, not real models. Their sizes are estimates.
 
 ## Physics
 
-Nineteen models use published engine, gearbox, tyre and weight figures, with their sources in `vehicles/specs.js`. The other models are estimates based on type and size. Steering wheel turns are published for 56 models. Springs, dampers and tyre grip are estimates for every car.
+Twenty models use published engine, gearbox, tyre and weight figures, with their sources in `vehicles/specs.js`. The other models are estimates based on type and size. Steering wheel turns are published for 56 models. Springs, dampers and tyre grip are estimates for every car.
 
 How the simulated cars compare with published results:
 
