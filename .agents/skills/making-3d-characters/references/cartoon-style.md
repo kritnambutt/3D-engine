@@ -36,9 +36,11 @@ More about the face:
 
 They decide whether it is the same person, so **compare the eyes on their own**, enlarged, next to the sheet, before anything else is polished.
 
-- The eye is built in **flat layers inside the hollow**, like a paper theatre: behind the opening lie flat meshes at different depths (white, shadow of the lid, iris, pupil, lights), and on the skin solid strips for the lash line and the crease. `eyes.py` makes all of it. Not one picture on the skin, and no ball.
+- The eye is built in **flat layers inside the hollow**, like a paper theatre: behind the opening lie flat meshes at different depths (white, shadow of the lid, iris, pupil, lights), and on the skin solid strips for the lash line and the crease. `eyes.py` makes all of it. Not one picture on the skin, and no whole ball in the socket.
 - **The eyebrow is a part of its own**, a solid strip that lies on the ridge and moves with the expression.
-- The layers follow the curve of the face and lie close behind the lid, the white 2 to 4 units deep. So the eye still shows from the side, narrower, and no gap opens between lid and white. It never bulges out.
+- **From the side, the iris is only at the front edge of the eye.** It is a narrow upright sliver there, about a fifth as wide as it is high, and all the rest of the eye is white, back to the corner of the lash. An iris that shows full and round from the side is the mistake that makes a profile look strange at once. It comes from laying the iris on the slope of the face.
+- So the **lids lie on an eyeball** and the iris looks straight ahead. Across the front of the eye the opening stays nearly flat, then it turns back round the ball to the outer corner (`ball` of `form`, in `head.py`). The iris is one flat plate just behind the front. The white follows the turn, 1 to 2 units behind the skin. From the front nothing changes: same outline, same iris.
+- The eye never bulges out of the face, and no gap opens between the lid and the white.
 - The iris is larger than what you see of it. The lids cover the rest, so it can look about without showing its edge.
 - The iris is **not a circle**. It is widest at the top, disappears under the upper lid, and narrows towards the bottom. Dark at the top, bright at the bottom.
 - The pupil is a clear upright oval that melts into the dark top of the iris, like mixed paint. If you can't see the pupil in the close-up, it is wrong.
@@ -101,7 +103,7 @@ Answer each with yes, from a picture you opened, before you call a character don
 
 0. **In grey, without eyes:** is it a face already? Brow, hollows, nose, lips, chin and ears, the jaw that runs into the neck, from the front, 35° and the side? From the side: a low skull, the bridge dipped in, nose and lips in front of the forehead, the lip line in sight?
 1. Eyes next to the sheet: same shape, same colour, pupil visible, no spikes, a tail only outside?
-2. From **both** sides: are the eye and the mouth still there, not sticking out and not behind the hair?
+2. From **both** sides: are the eye and the mouth still there, not sticking out and not behind the hair? Is the iris only a narrow sliver at the front edge of the eye, with white behind it? Look at 35°, 60° and 90°, also while she looks aside and blinks: a clean edge, nothing through the lid?
 3. Does the jaw have its corner? Does the fringe touch the forehead?
 4. Is the hair one tone, in real locks of different sizes that lie over each other, with a band of light and no stripes? Look at the triangles too (`apart.py`): every lock its own piece?
 5. Does every cloth have a soft change of tone and its trims?

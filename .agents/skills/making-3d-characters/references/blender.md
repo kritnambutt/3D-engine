@@ -88,14 +88,14 @@ EYE, LIPS = JOB['face']['eye'], {**JOB['face']['mouth'], 'nose': z under the nos
 HEAD = head.cartoon(EYE, LIPS, chin=500.6, crown=585, front=-41.4,     # heights, and the y of the forehead. crown: the top of the SKULL, about 1/6 of the head below the top of the hair
                     face=[(z, half width), ...],                       # 8 to 12 rows of the face in the front view, from the chin up to the eyes
                     wide=29.4, nose=1, muzzle=1,                       # half width of the skull (.37 of its height), how far nose and mouth stand out
-                    ears=dict(y=3, z=527, size=16.5, out=1), form=dict(brow=1, hollow=1, cheek=1, lips=1, chin=1))
+                    ears=dict(y=3, z=527, size=16.5, out=1), form=dict(brow=1, hollow=1, ball=1, cheek=1, lips=1, chin=1))
 ```
 
 - **Never read the crown off the sheet:** it only shows the hair. A skull that fills the hair looks like a long forehead with a thin cap. Put `crown` low and let the hair stand off it.
 - The jaw gets its corner in the rows of `face` at the height of the mouth. Rows at the chin stand close together (1 to 3 units), or it is pointed.
 - Compare with the side view of the sheet: nose, lips and chin within 2 units. Shorter or longer: `nose` and `muzzle`, .8 to 1.2. **The lip line must show from the side.**
 - It returns plain tables, and any of them can be replaced: `rows` (z, half width, front y, back y, y of the widest place), `nose` (the middle line of the face from the side) and `muzzle` (the same line without the nose). For a head that isn't a cartoon, write them by hand.
-- `form` says how strong each form is: `brow` the ridge that carries the eyebrow, `hollow` the dip the eye lies in and the deeper one beside the nose, `cheek`, `lips`, `chin`. 1 is a soft young face. 1.5 in `brow` and `hollow` gives a stronger one, .5 a doll.
+- `form` says how strong each form is: `brow` the ridge that carries the eyebrow, `hollow` the dip the eye lies in and the deeper one beside the nose, `ball` the eyeball under the lids (leave it at 1), `cheek`, `lips`, `chin`. 1 is a soft young face. 1.5 in `brow` and `hollow` gives a stronger one, .5 a doll.
 - The eye is an opening with a real socket behind it, the mouth a cut between two lips with a pocket behind it. Loops of faces run round each of them, so they open and close without creases.
 - The neck ends inside the head: the last rows of `neck` go on behind the jaw to about the height of the ear hole. Under the chin both melt into each other.
 - Every head made with `head.py` has the same points in the same order. So eyes, mouth and hair of one character fit another one.
@@ -113,7 +113,7 @@ B = wear.figure(FIGURE, SKIN, LINE, look=LOOK)
 eyes.build(B.head, HEAD['eye'], move=B.move); mouth.build(B.head, HEAD['mouth'], move=B.move)
 ```
 
-- `eyes.py` lays flat meshes into the socket: a white plate, the shadow of the lid, iris, pupil, two lights, a glow, then the lash line with its corner and the crease on the lid. The iris is bigger than what you see of it, and the lids cover the rest. The brows are parts of their own, `Brow_L` and `Brow_R`, and lie on the ridge.
+- `eyes.py` lays flat meshes into the socket: a white plate, the shadow of the lid, iris, pupil, two lights, a glow, then the lash line with its corner and the crease on the lid. The iris is bigger than what you see of it, and the lids cover the rest. It is one flat plate that looks straight ahead and never bends. The white follows the eyeball that `head.py` puts under the lids (`ball`), so from the side you see a sliver of iris in front and white behind it. Where a glance or a blink needs more room behind the lids, every layer goes back by the same amount, so their order never changes. The brows are parts of their own, `Brow_L` and `Brow_R`, and lie on the ridge.
 - `mouth.py` makes the lip line, teeth, tongue and the dark inside, behind the cut.
 - Half, closed, happy, angry, sad, surprised, the look to all sides and the mouths `smile laugh a o i frown grin gasp` are shape keys on the skin and the plates together. They mix, so a blink is a movement. Try them without bones: `k.feel('happy', mouth='laugh')`.
 - Compare the eye with the enlarged face of the sheet and change its numbers (`iris_w`, `iris_tall`, `tilt`, `thick`, `tail`, `crease`, `brow`, `lash`) until it reads as the same person. `work/face.png` shows sheet and model side by side after each score. For a quick look before the first build, `python face_paint.py job.json` draws eyes and mouth from the same numbers (`face/preview.png`). Nothing of that drawing goes on the model.
@@ -283,6 +283,8 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | Skin or a hole between locks | Wider locks, or the cap under them |
 | Hair looks striped | Same colour for all locks, lower `groove`, no colour per lock |
 | Hair too dark or too light all over | The mesh colour, then `at` of its material |
+| From the side the whole iris shows, or there is no white behind it | The lids lie on the slope of the face: `ball` of `form` back to 1, and the iris on the flat plate of `eyes.build`, not on the skin |
+| The iris comes through the lid, or its edge has a step, in a glance or a blink | The plate lies too near to the lid, or two depths are mixed in one layer. Keep it flat and move all layers back together (`need` and `push` in `eyes.py`) |
 | Eye not visible from the side | `x` of the eye further out, or a rounder front in `HEAD` |
 | A gap between the lid and the white of the eye | `deep` of `eyes.build` lower |
 | The skin looks dirty or has two shades on top of each other | Shade was painted into the skin picture. It belongs in the material |
