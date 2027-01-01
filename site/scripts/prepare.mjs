@@ -26,7 +26,7 @@ const write = (slug, source, title, body, description) => {
     title: title.replace(/ \(?`.*$/, ''), // without the file name
     ...(description && { description }),
     editUrl: `${REPO}/edit/main/docs/${source}.md`,
-    ...(body.includes('<!-- component: CarParts') && { tableOfContents: false }), // the car needs the width
+    ...(/<!-- component: (CarParts|Apart) /.test(body) && { tableOfContents: false }), // the car and the layers need the width
   };
   const front = Object.entries(head).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n');
   // <!-- component: Name prop="value" --> ... <!-- /component --> shows src/components/Name.astro in place of the picture GitHub shows.

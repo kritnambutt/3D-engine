@@ -1,0 +1,270 @@
+---
+// Luna, taken apart: pick a part, pull its layers apart with the slider, press a layer to see it alone.
+// Every layer is a picture from one fixed camera in Blender (assets/luna, sizes and places in layers.json), so no model is loaded.
+import data from '../assets/luna/layers.json';
+const files = import.meta.glob<string>('../assets/luna/*.webp', { eager: true, query: '?url&no-inline', import: 'default' });
+const url = Object.fromEntries(Object.entries(files).map(([path, src]) => [path.split('/').pop()!.replace('.webp', ''), src]));
+const th = Astro.currentLocale === 'th';
+const words = th
+  ? { tabs: 'ส่วนของตัวละคร', whole: 'ประกอบ', apart: 'แยก', slide: 'แยกหรือประกอบชั้น', look: 'ภาพ', skin: 'สีจริง', wire: 'สามเหลี่ยม', pieces: 'ชิ้น', tris: 'สามเหลี่ยม', stage: 'Luna แยกเป็นชั้น' }
+  : { tabs: 'Part of the character', whole: 'Together', apart: 'Apart', slide: 'Take the layers apart or put them together', look: 'Picture', skin: 'Colour', wire: 'Triangles', pieces: 'pieces', tris: 'triangles', stage: 'Luna in layers' };
+// tab: [name, line above the list, { layer: [name, what it is] }], in the order in which the layers are built
+type Tab = [string, string, Record<string, [string, string]>];
+const text: Record<string, Tab> = th ? {
+  all: ['ทั้งตัว', 'กดที่ส่วนไหนเพื่อดูชั้นข้างในของส่วนนั้น', {
+    body: ['ตัว', ''], head: ['หน้า', ''], eyes: ['ตา', ''], hair: ['ผม', ''], pin: ['เครื่องประดับ', ''], outfit: ['ชุด', ''], shoes: ['รองเท้า', ''],
+  }],
+  body: ['ตัว', 'หุ่นเรียบในชุดรองพื้น ปั้นครบทั้งตัวแม้อยู่ใต้ชุด จึงเปลี่ยนชุดได้', {
+    torso: ['ลำตัว', 'ปรับอก เอว และสะโพกได้ ชุดจะเข้ารูปตาม'], neck: ['คอ', 'สอดเข้าไปในหัวและลำตัว จึงไม่มีรอยแยกตอนหันหน้า'], arms: ['แขน', 'ต้นแขนถึงข้อมือ'], hands: ['มือ', 'ฝ่ามือกับนิ้วห้านิ้ว ข้างละหกชิ้น'], legs: ['ขา', 'เอวถึงข้อเท้า'], feet: ['เท้า', 'อยู่ในรองเท้าบูต'],
+  }],
+  head: ['หน้า', 'ผิวหน้าเจาะช่องตาไว้ ส่วนของตาที่เหลือวางเป็นแผ่นอยู่ข้างหลังและข้างหน้าช่อง', {
+    skin: ['ผิวหน้า', 'ผิวชิ้นเดียว มีสันจมูก แก้ม และคาง เจาะช่องตาสองช่อง'], ears: ['หู', ''], white: ['ตาขาว', 'แผ่นแบนหลังช่องตา มีเงาของเปลือกตาทับอยู่'], iris: ['ม่านตา', 'ม่านตา รูม่านตา และประกายตา'], lash: ['ขนตา', 'เส้นขนตากับเส้นชั้นตา วางบนผิวหน้า'], brow: ['คิ้ว', ''], mouth: ['ปาก', 'ภาพวาดบนแผ่นที่โค้งตามใบหน้า เปลี่ยนภาพตอนยิ้มและหัวเราะ รวมเงาจมูก'],
+  }],
+  eye: ['ตา', 'ตาข้างหนึ่งเป็นแผ่นแบน 11 แผ่นซ้อนกัน จากหลังสุดมาหน้าสุด', {
+    white: ['ตาขาว', 'กว้างกว่าช่องตา จึงไม่เห็นขอบ'], lid: ['เงาเปลือกตา', ''], iris: ['ม่านตา', 'ใหญ่กว่าที่เห็น เปลือกตาบังส่วนที่เหลือไว้ ตาจึงกลอกได้'], pupil: ['รูม่านตา', ''], glow: ['แสงสะท้อนด้านล่าง', ''], light: ['ประกายตา', 'สองจุด อยู่หน้าสุดของแผ่นหลังช่องตา'], skin: ['ช่องตาบนผิวหน้า', 'หกชั้นแรกอยู่หลังช่องนี้ ขอบช่องพับเข้าไปข้างใน มองจากข้างจึงไม่เห็นรอยโหว่'], lash: ['ขนตา', 'เส้นบนกับหางตา'], crease: ['เส้นชั้นตา', ''], brow: ['คิ้ว', ''],
+  }],
+  hair: ['ผม', 'ผม 97 ชิ้นวางทับกันจากชั้นในออกมาชั้นนอก ช่อใหญ่มี 16 ถึง 24 เส้น ช่อเล็กมี 1 ถึง 2 เส้น', {
+    base: ['ผมชั้นล่างสุด', 'แผ่นบางสีเข้มแนบหัว ไม่ให้เห็นหนังศีรษะระหว่างช่อ'], back: ['ผมที่รวบขึ้น', 'หวีจากท้ายทอย ข้างหู และหน้าผากขึ้นไปที่ห่วงรัด'], core: ['แกนหางม้า', 'ช่อที่พันกันลงมา ทำให้หางม้าหนาทุกมุม'], tail: ['ช่อใหญ่ของหางม้า', 'วางทับแกน เป็นคลื่นตามแบบ'], curls: ['ปอยของหางม้า', 'เส้นที่หลุดออกมาจากช่อใหญ่'], tie: ['ห่วงรัดผม', ''], under: ['หน้าม้าชั้นล่าง', 'สีเข้มกว่าชั้นบน รวมช่อหน้าหู'], fringe: ['หน้าม้าช่อใหญ่', 'ปัดออกสองข้างจากรอยแสก'], fine: ['เส้นเล็กบนหน้าม้า', 'ช่อละ 1 ถึง 2 เส้น อยู่บนสุด'], side: ['ปอยข้างแก้ม', ''], moth: ['กิ๊บผีเสื้อกลางคืน', 'ปีกสีงาช้างกับขอบทอง ถอดจากผมได้'], ribbon: ['ริบบิ้นทอง', ''],
+  }],
+  outfit: ['ชุด', 'กระโปรงห้าชั้น ตัวเสื้อ แขน เข็มขัด และโบ วัดระยะจากผิวทุกจุดจึงใส่กับตัวอื่นได้', {
+    frill: ['ระบายชายกระโปรง', 'ชั้นในสุด โผล่ใต้กระโปรงจีบ'], pleats: ['กระโปรงจีบ', ''], lining: ['กลีบชั้นใน', 'สีม่วงอ่อน ซ้อนเหลื่อมกันเหนือกระโปรงจีบ'], petals: ['กลีบปีกผีเสื้อ', 'สีกรมท่า ซ้อนเหลื่อมกันรอบเอว'], trim: ['ขอบทองของกระโปรง', 'ขอบกลีบ พระจันทร์ และกลุ่มดาว เป็นเส้นนูนจริง'], bodice: ['ตัวเสื้อ', ''], yoke: ['คอเสื้อ', 'คอตั้งกับผ้าคลุมไหล่'], collar: ['ขอบทองของเสื้อ', 'เส้นขอบ จี้คอ และพลอยสีอำพัน'], sleeves: ['แขนเสื้อ', ''], cuffs: ['ปลายแขนบาน', 'มีผ้าด้านในแยกอีกชั้น'], lace: ['ขอบทองของแขน', 'ขอบปลายแขนกับกลุ่มดาว'], belt: ['เข็มขัด', 'หัวเข็มขัดเป็นพระจันทร์เสี้ยว'], bow: ['โบหลัง', ''],
+  }],
+  shoe: ['รองเท้า', 'บูตข้างขวา ถอดเป็นคู่แล้วให้ตัวละครอื่นใส่ได้', {
+    boot: ['ตัวบูต', 'ผ้าชิ้นเดียวจากปลายเท้าถึงน่อง'], sole: ['พื้นหน้าเท้า', ''], heel: ['ส้นทอง', ''], seams: ['แถบทองข้างเท้า', ''], rim: ['ขอบทองด้านบน', ''], moon: ['พระจันทร์', ''],
+  }],
+} : {
+  all: ['Whole', 'Press a part to see the layers inside it', {
+    body: ['Body', ''], head: ['Face', ''], eyes: ['Eyes', ''], hair: ['Hair', ''], pin: ['Ornaments', ''], outfit: ['Outfit', ''], shoes: ['Boots', ''],
+  }],
+  body: ['Body', 'A plain figure in an undersuit. It is complete under the clothes, so the clothes can change', {
+    torso: ['Torso', 'Chest, waist and hips can be changed, and the clothes follow'], neck: ['Neck', 'Reaches into the head and the torso, so no gap opens when she turns her head'], arms: ['Arms', 'Shoulder to wrist'], hands: ['Hands', 'A palm and five fingers, six pieces each'], legs: ['Legs', 'Waist to ankle'], feet: ['Feet', 'Inside the boots'],
+  }],
+  head: ['Face', 'The skin has openings for the eyes. The rest of each eye lies as flat plates behind and in front of them', {
+    skin: ['Skin', 'One surface with a nose, cheeks and a chin, and two openings for the eyes'], ears: ['Ears', ''], white: ['White of the eye', 'A flat plate behind the opening, with the shadow of the lid on it'], iris: ['Iris', 'Iris, pupil and the lights in the eye'], lash: ['Lashes', 'The lash line and the crease, on top of the skin'], brow: ['Eyebrows', ''], mouth: ['Mouth', 'A picture on a patch that follows the face. It changes when she smiles and laughs. The shadow of the nose is on it too'],
+  }],
+  eye: ['Eye', 'One eye is 11 flat plates, one on top of the other, from the back to the front', {
+    white: ['White', 'Wider than the opening, so its edge never shows'], lid: ['Shadow of the lid', ''], iris: ['Iris', 'Bigger than what you see. The lids cover the rest, so the eye can look around'], pupil: ['Pupil', ''], glow: ['Glow at the bottom', ''], light: ['Lights', 'Two dots, in front of every other plate behind the opening'], skin: ['Opening in the face', 'The first six layers lie behind it. Its edge folds inwards, so no gap shows from the side'], lash: ['Lashes', 'The upper line and the corner'], crease: ['Crease', ''], brow: ['Eyebrow', ''],
+  }],
+  hair: ['Hair', '97 pieces of hair laid over each other from the inside out. A big lock has 16 to 24 strands, a small one has 1 or 2', {
+    base: ['Lowest layer', 'A thin dark sheet on the head, so no scalp shows between the locks'], back: ['Hair combed up', 'From the neck, the ears and the forehead to the tie'], core: ['Core of the ponytail', 'Locks that wind round each other and make the tail full from every side'], tail: ['Big locks of the ponytail', 'Laid over the core, in the waves of the sheet'], curls: ['Strays of the ponytail', 'Strands that leave the big locks'], tie: ['Hair tie', ''], under: ['Lower fringe', 'Darker than the top layer, with the locks in front of the ears'], fringe: ['Big locks of the fringe', 'Swept to both sides from the parting'], fine: ['Fine strands on the fringe', '1 or 2 strands each, on top of everything'], side: ['Strands beside the cheeks', ''], moth: ['Moth clasp', 'Ivory wings with gold edges. It comes off the hair'], ribbon: ['Gold ribbons', ''],
+  }],
+  outfit: ['Outfit', 'Five layers of skirt, then bodice, sleeves, belt and bow. Every point knows its distance to the skin, so another body can wear it', {
+    frill: ['Frill at the hem', 'The innermost layer. It shows below the pleats'], pleats: ['Pleated skirt', ''], lining: ['Inner petals', 'Pale violet, overlapping, over the pleats'], petals: ['Moth wing petals', 'Navy, overlapping all round the waist'], trim: ['Gold of the skirt', 'Edges, moons and constellations, all raised lines'], bodice: ['Bodice', ''], yoke: ['Yoke', 'A high neck and the cloth over the shoulders'], collar: ['Gold of the top', 'Edges, pendant and the amber gem'], sleeves: ['Sleeves', ''], cuffs: ['Flared cuffs', 'With a separate layer of cloth inside'], lace: ['Gold of the sleeves', 'Edges of the cuffs and constellations'], belt: ['Belt', 'The buckle is a crescent'], bow: ['Bow at the back', ''],
+  }],
+  shoe: ['Boots', 'The right boot. The pair comes off and fits another character', {
+    boot: ['Boot', 'One piece of cloth from toe to calf'], sole: ['Sole', ''], heel: ['Gold heel', ''], seams: ['Gold bands at the side', ''], rim: ['Gold top edge', ''], moon: ['Moon', ''],
+  }],
+};
+const go: Record<string, string[]> = { body: ['body'], head: ['head'], eyes: ['eye'], hair: ['hair'], pin: ['hair', 'moth'], outfit: ['outfit'], shoes: ['shoe'] };
+const num = (n: number) => n.toLocaleString('en');
+const tabs = Object.entries(text);
+---
+<div class="apart not-content" data-tab="all" data-set={JSON.stringify({ data, url })}>
+  <fieldset class="tabs">
+    <legend>{words.tabs}</legend>
+    {tabs.map(([id, [name]], i) => <label><input type="radio" name="apart-tab" value={id} checked={i === 0} autocomplete="off" /><span>{name}</span></label>)}
+  </fieldset>
+  <div class="stage">
+    <canvas width="960" height="800" role="img" aria-label={words.stage}></canvas>
+    <output class="tip" hidden></output>
+  </div>
+  <div class="bar">
+    <label class="slide"><span>{words.whole}</span><input type="range" min="0" max="1000" value="0" aria-label={words.slide} autocomplete="off" /><span>{words.apart}</span></label>
+    <fieldset class="how">
+      <legend>{words.look}</legend>
+      <label><input type="radio" name="apart-how" value="skin" checked autocomplete="off" /><span>{words.skin}</span></label>
+      <label><input type="radio" name="apart-how" value="wire" autocomplete="off" /><span>{words.wire}</span></label>
+    </fieldset>
+  </div>
+  <div class="lists">
+    {tabs.map(([id, [, line, layers]]) => (
+      <div class="list" data-tab={id} hidden={id !== 'all'}>
+        <p>{line}</p>
+        <ol>
+          {Object.entries(layers).map(([key, [name, sub]], i) => {
+            const q = (data as any)[id].layers[key];
+            return <li><button type="button" data-layer={key} data-go={id === 'all' ? go[key].join(' ') : undefined} aria-pressed={id === 'all' ? undefined : 'false'}><i>{i + 1}</i><b>{name}</b><small>{num(q.pieces)} {!th && q.pieces === 1 ? 'piece' : words.pieces}</small><span>{sub && <>{sub}<br /></>}{num(q.tris)} {words.tris}</span></button></li>;
+          })}
+        </ol>
+      </div>
+    ))}
+  </div>
+</div>
+<script>
+  type Layer = { at: number[]; size: number[]; to: number[]; z: number; pieces: number; tris: number; tag?: number[] };
+  type Tab = { size: number[]; stage: number[]; layers: Record<string, Layer> };
+  type Pic = { img: HTMLImageElement; ok: boolean; a?: Uint8ClampedArray; w: number; h: number; top: number[] };
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const clamp = (t: number) => Math.min(1, Math.max(0, t));
+  for (const box of document.querySelectorAll<HTMLElement>('.apart')) {
+    const { data, url } = JSON.parse(box.dataset.set!) as { data: Record<string, Tab>; url: Record<string, string> };
+    box.removeAttribute('data-set');
+    const canvas = box.querySelector('canvas')!, c = canvas.getContext('2d')!, tip = box.querySelector<HTMLElement>('.tip')!;
+    const slide = box.querySelector<HTMLInputElement>('[type=range]')!;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pics = new Map<string, Pic>();
+    let tab = 'all', how = 'skin', t = 0, goal = 0, pick = '', over = '', shade = 0, last = 0, frame = 0;
+
+    const pic = (name: string): Pic => {
+      let p = pics.get(name);
+      if (!p) {
+        const q: Pic = p = { img: new Image(), ok: false, w: 0, h: 0, top: [0, 0] };
+        pics.set(name, q);
+        q.img.onload = () => {
+          // a small copy, to know what the pointer is on
+          const k = Math.min(1, 140 / Math.max(q.img.width, q.img.height)), s = new OffscreenCanvas(Math.max(1, Math.round(q.img.width * k)), Math.max(1, Math.round(q.img.height * k))), g = s.getContext('2d')!;
+          g.drawImage(q.img, 0, 0, s.width, s.height);
+          q.a = g.getImageData(0, 0, s.width, s.height).data; q.w = s.width; q.h = s.height;
+          for (let i = 0; i < q.w * q.h; i++) if (q.a[i * 4 + 3] > 90) { q.top = [(i % q.w) / q.w, Math.floor(i / q.w) / q.h]; break; }
+          q.ok = true; draw();
+        };
+        q.img.src = url[name];
+      }
+      return p;
+    };
+    const names = () => ['whole', ...Object.keys(data[tab].layers)].map(n => `${tab}-${n}${how === 'wire' ? '-wire' : ''}`);
+    const ready = () => names().every(n => pic(n).ok);
+
+    // where a layer is now: the outer layers leave first
+    const place = () => {
+      const T = data[tab], keys = Object.keys(T.layers), n = keys.length, W = canvas.width, H = canvas.height;
+      const s0 = Math.min(W / (T.size[0] * 1.1), H / (T.size[1] * 1.06)), s1 = Math.min(W / T.stage[0], H / T.stage[1]), s = s0 * (s1 / s0) ** ease(t);
+      return keys.map((key, i) => {
+        const L = T.layers[key], k = ease(clamp(t * 1.5 - (n - 1 - i) / Math.max(1, n - 1) * .5)), x = L.at[0] + (L.to[0] - L.at[0]) * k, y = L.at[1] + (L.to[1] - L.at[1]) * k;
+        return { key, i, z: L.z, x: W / 2 + (x - L.size[0] / 2) * s, y: H / 2 - (y + L.size[1] / 2) * s, w: L.size[0] * s, h: L.size[1] * s, s };
+      }).sort((a, b) => a.z - b.z);
+    };
+    const draw = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    const paint = (now: number) => {
+      frame = 0;
+      const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+      const on = pick || over, want = on ? 1 : 0;
+      if (ready()) {
+        if (t !== goal) { t = still ? goal : goal > t ? Math.min(goal, t + dt / 1.5) : Math.max(goal, t - dt / 1.1); slide.value = String(Math.round(t * 1000)); }
+        shade = still ? want : shade + Math.sign(want - shade) * Math.min(Math.abs(want - shade), dt * 7);
+      }
+      const W = canvas.width, H = canvas.height, tag = how === 'wire' ? '-wire' : '', list = place();
+      c.clearRect(0, 0, W, H);
+      const faint = 1 - .84 * shade;
+      const put = (q: (typeof list)[0], a: number) => { const p = pic(`${tab}-${q.key}${tag}`); if (p.ok && a > .003) { c.globalAlpha = a; c.drawImage(p.img, q.x, q.y, q.w, q.h); } };
+      const near = clamp(1 - t / .05), T = data[tab], all = pic(`${tab}-whole${tag}`);
+      if (near < 1) for (const q of list) if (q.key !== on) put(q, faint);
+      if (near > 0 && all.ok) { const s = list[0].s; c.globalAlpha = near * faint; c.drawImage(all.img, W / 2 - T.size[0] / 2 * s, H / 2 - T.size[1] / 2 * s, T.size[0] * s, T.size[1] * s); }
+      for (const q of list) if (q.key === on && (pick || t > .05)) put(q, 1);
+      // the numbers of the list
+      const show = clamp((t - .8) / .2), r = Math.max(9, W / 74), px = W / canvas.clientWidth;
+      if (show > 0) for (const q of list) {
+        const p = pic(`${tab}-${q.key}${tag}`); if (!p.ok) continue;
+        const rr = Math.max(r, 8.5 * px), top = T.layers[q.key].tag || p.top, x = Math.min(W - rr - 2, Math.max(rr + 2, q.x + top[0] * q.w)), y = Math.max(rr + 2, q.y + top[1] * q.h - rr * 1.25);
+        c.globalAlpha = show * (on && q.key !== on ? .35 : 1);
+        c.fillStyle = q.key === on ? '#c8371f' : '#12242d'; c.beginPath(); c.arc(x, y, rr, 0, 7); c.fill();
+        c.fillStyle = '#fff'; c.font = `600 ${rr * 1.15}px 'Bai Jamjuree', sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(q.i + 1), x, y + rr * .06);
+      }
+      c.globalAlpha = 1;
+      if (ready() && (t !== goal || shade !== want)) draw();
+    };
+    const hit = (e: MouseEvent) => {
+      const b = canvas.getBoundingClientRect(), k = canvas.width / b.width, x = (e.clientX - b.left) * k, y = (e.clientY - b.top) * k, tag = how === 'wire' ? '-wire' : '';
+      for (const grow of [0, 10 * k]) for (const q of place().reverse()) {
+        const p = pic(`${tab}-${q.key}${tag}`); if (!p.ok) continue;
+        if (grow) { if (Math.max(q.w, q.h) < 60 * k && x > q.x - grow && x < q.x + q.w + grow && y > q.y - grow && y < q.y + q.h + grow) return q.key; continue; }
+        const u = Math.floor((x - q.x) / q.w * p.w), v = Math.floor((y - q.y) / q.h * p.h);
+        if (u >= 0 && v >= 0 && u < p.w && v < p.h && p.a![(v * p.w + u) * 4 + 3] > 60) return q.key;
+      }
+      return '';
+    };
+    const button = (key: string) => box.querySelector<HTMLButtonElement>(`.list[data-tab="${tab}"] [data-layer="${key}"]`);
+    const mark = () => { for (const b of box.querySelectorAll<HTMLElement>('[data-layer][aria-pressed]')) b.setAttribute('aria-pressed', String(!b.closest<HTMLElement>('.list')!.hidden && b.dataset.layer === pick)); };
+    const choose = (key: string, bring = false) => {
+      const to = key && button(key)?.dataset.go?.split(' ');
+      if (to) return open(to[0], to[1]);
+      pick = pick === key ? '' : key; over = ''; tip.hidden = true; mark(); draw();
+      if (bring && pick) { const b = button(pick)!, l = b.closest<HTMLElement>('.list')!; l.scrollTo({ top: b.offsetTop - l.clientHeight / 3, behavior: 'smooth' }); }
+    };
+    const open = (id: string, key = '') => {
+      box.querySelector<HTMLInputElement>(`[name=apart-tab][value="${id}"]`)!.checked = true;
+      tab = id; pick = key; over = ''; shade = 0; t = 0; goal = 1; slide.value = '0'; tip.hidden = true;
+      for (const l of box.querySelectorAll<HTMLElement>('.list')) l.hidden = l.dataset.tab !== id;
+      mark(); names().forEach(pic); draw();
+    };
+    const size = () => { const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w / 1.2); draw(); } };
+    new ResizeObserver(size).observe(canvas); size();
+
+    box.querySelector('.tabs')!.addEventListener('change', e => open((e.target as HTMLInputElement).value));
+    box.querySelector('.how')!.addEventListener('change', e => { how = (e.target as HTMLInputElement).value; names().forEach(pic); draw(); });
+    slide.addEventListener('input', () => { t = goal = Number(slide.value) / 1000; draw(); });
+    box.querySelector('.lists')!.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-layer]'); if (b) choose(b.dataset.layer!); });
+    for (const b of box.querySelectorAll<HTMLElement>('[data-layer]')) {
+      b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !pick) { over = b.dataset.layer!; draw(); } });
+      b.addEventListener('pointerleave', () => { if (over) { over = ''; draw(); } });
+    }
+    canvas.addEventListener('click', e => choose(hit(e), true));
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const key = hit(e), b = canvas.getBoundingClientRect(); canvas.style.cursor = key ? 'pointer' : '';
+      tip.hidden = !key; if (key) { tip.textContent = button(key)!.querySelector('b')!.textContent; tip.style.left = `${e.clientX - b.left}px`; tip.style.top = `${e.clientY - b.top}px`; }
+    });
+    canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
+    // comes apart by itself the first time it is seen
+    const see = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; see.disconnect(); names().forEach(pic); setTimeout(() => { if (tab === 'all' && t === 0) { goal = 1; draw(); } }, 900); }, { threshold: .35 });
+    see.observe(canvas);
+    new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); pic('all-whole'); } }, { rootMargin: '600px' }).observe(canvas);
+  }
+</script>
+<style is:global>
+  /* The stage needs the width, the text does not. */
+  :root:has(.apart) { --sl-content-width: 72rem; }
+  .sl-markdown-content:has(> .apart) > :is(p:not(:has(> img)), ul, ol, h2, h3, table, details, .sl-heading-wrapper, .expressive-code) { max-width: 50rem; }
+  .sl-markdown-content:has(> .apart) > p > img { width: auto; max-height: min(46rem, 90vh); }
+  .sl-markdown-content:has(> .apart) > p:has(> img + img) { display: flex; gap: 1rem; }
+  .sl-markdown-content:has(> .apart) > p:has(> img + img) > img { flex: 0 1 auto; min-width: 0; height: auto; object-fit: contain; }
+  .sl-markdown-content:has(> .apart) > p > img + img { margin-top: 0; }
+</style>
+<style>
+  .apart { display: grid; grid-template: 'tabs tabs' auto 'stage lists' auto 'bar lists' auto / minmax(0, 1fr) 20rem; gap: 0.75rem 1.5rem; margin-block: 1.5rem; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabs { grid-area: tabs; display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  .tabs label, .how label { position: relative; cursor: pointer; }
+  .tabs label { padding: 0.35rem 0; border-bottom: 3px solid transparent; color: var(--sl-color-gray-3); font: 600 1rem/1.5 var(--display); white-space: nowrap; }
+  .tabs label:hover { color: var(--sl-color-white); }
+  .tabs label:has(:checked) { border-color: var(--sl-color-text-accent); color: var(--sl-color-white); }
+  .tabs input, .how input { position: absolute; opacity: 0; pointer-events: none; }
+  label:has([type=radio]:focus-visible), button:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+
+  /* the clothes are dark, so the stage stays light at night too */
+  .stage { grid-area: stage; position: relative; align-self: start; border-radius: 0.375rem; background: #dfe9ee; overflow: hidden; }
+  :global([data-theme='dark']) .stage { background: #c0d0d8; }
+  canvas { display: block; width: 100%; height: auto; aspect-ratio: 6 / 5; touch-action: manipulation; }
+  .tip { position: absolute; translate: 0.9rem 0.9rem; padding: 0.15rem 0.6rem; border-radius: 0.25rem; background: #12242de6; color: #fff; font: 600 0.875rem/1.5 var(--display); white-space: nowrap; pointer-events: none; }
+
+  .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+  .slide { flex: 1 1 16rem; display: flex; align-items: center; gap: 0.75rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; }
+  .slide input { flex: 1; min-width: 0; height: 2rem; margin: 0; accent-color: var(--sl-color-text-accent); cursor: ew-resize; }
+  .how { display: flex; padding: 0.2rem; border-radius: 0.375rem; background: var(--sl-color-gray-6); }
+  .how label { padding: 0.2rem 0.75rem; border-radius: 0.25rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; line-height: 1.6; }
+  .how label:has(:checked) { background: var(--sl-color-text-accent); color: var(--sl-color-black); font-weight: 600; }
+
+  .lists { grid-area: lists; position: relative; min-height: 0; }
+  .list { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: thin; }
+  .list[hidden] { display: none; }
+  .list p { margin: 0 0 0.6rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; line-height: 1.6; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  button { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: baseline; gap: 0 0.6rem; width: 100%; padding: 0.4rem 0.6rem 0.4rem 0.4rem; border: 0; border-radius: 0.3rem; background: none; color: var(--sl-color-gray-2); font: inherit; text-align: start; cursor: pointer; }
+  button:hover { background: var(--sl-color-gray-6); }
+  button i { width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--sl-color-gray-5); color: var(--sl-color-white); font: 600 0.8125rem/1.45rem var(--display); text-align: center; }
+  button b { color: var(--sl-color-white); font: 600 1rem/1.5 var(--display); }
+  button small { color: var(--sl-color-gray-3); font-size: 0.8125rem; }
+  button[data-go] small::after { content: '›'; margin-inline-start: 0.5rem; color: var(--sl-color-text-accent); font-size: 1.1rem; line-height: 1; }
+  button span { display: none; grid-column: 2 / -1; font-size: 0.875rem; line-height: 1.55; }
+  button[aria-pressed='true'] { background: var(--sl-color-gray-6); }
+  button[aria-pressed='true'] i { background: #c8371f; color: #fff; }
+  button[aria-pressed='true'] span { display: block; }
+
+  @media (max-width: 60rem) {
+    .apart { grid-template: 'tabs' auto 'stage' auto 'bar' auto 'lists' auto / minmax(0, 1fr); }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); padding-inline: var(--sl-content-pad-x, 1rem); scrollbar-width: none; }
+    .stage { margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); border-radius: 0; }
+    .list { position: static; overflow: visible; }
+  }
+</style>
