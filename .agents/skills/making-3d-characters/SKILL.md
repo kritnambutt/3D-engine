@@ -26,7 +26,7 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 | `scripts/sheet.py` | Cuts the sheet into views at one scale, reads sizes and colours, says how far the sheet can be followed at all, **scores the model per view and says what to fix next** |
 | `scripts/fit.py` | The last few units: pushes the finished shape towards all views at once, adds the missing pen lines and the soft light. Not a replacement for the tables |
 | `scripts/toon_kit.py` | Hair in locks, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
-| `scripts/head.py` | The head from a table: brow ridge, eye hollows with sockets, nose, lips, chin, ears, and how lids and lips move |
+| `scripts/head.py` | The head with the proportions of a cartoon head (`head.cartoon`): low skull, brow ridge, eye hollows with sockets, a nose and lips that stand out, chin, ears, and how lids and lips move |
 | `scripts/body.py` | The bare body with that head as one mesh, from tables: no seams between head, neck, trunk, arms, hands, legs and feet |
 | `scripts/eyes.py`, `scripts/mouth.py` | Eyes in flat layers inside the sockets, brows, lip line, teeth and tongue, all expressions as shape keys |
 | `scripts/skin.py` | The skin: lays the sculpt out flat and paints a picture on it, one per character. Save it, paint over it, load it |
@@ -40,14 +40,14 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 
 0. No sheet yet, only an idea? [references/sheet-prompt.md](references/sheet-prompt.md) has a prompt for an image model that makes a sheet whose views agree with each other. That decides how far the likeness can go.
 1. Look at the sheet, write `job.json`, run `sheet.py cut` and `sizes`, then read every part off `sheet.py grid` enlargements before you build. That saves more rounds than anything else.
-2. **Sculpt in plain grey first: head, neck and body as one mesh.** Real hollows for the eyes under a brow ridge, nose, lips, chin. Look at it from the front, 35° and the side, with and without triangles (`python build.py clay`), until the grey face is a face without any eyes in it.
+2. **Sculpt in plain grey first: head, neck and body as one mesh.** Real hollows for the eyes under a brow ridge, a pointed nose, lips on a muzzle so the mouth shows from the side, chin. **The skull is low: the hair makes the head big** (`head.cartoon`). Look at it from the front, 35° and the side, with and without triangles (`python build.py clay`), until the grey face is a face without any eyes in it.
 3. Set the numbers of the eyes and the mouth and compare them with the sheet on their own. **Then the skin, as a picture of its own** (`skin.LOOK`): the same sculpt can wear another one. Then the clothes, measured from that body (`wear.Drape`), the hair lock by lock, each part in its group.
 4. **Build, score, look, fix, again**, until `score` says GOAL MET (90 or more in every view, and for the face and the eyes on their own) **and** the look-by-eye list at the end of cartoon-style.md is all yes. Do this alone. A first version is a start, not a result, and nobody wants to be asked after each round. When every part is in its place, run `fit.py all`, then look at every seam enlarged. blender.md says what to do when the number stops rising, and when stopping below 90 is right.
 5. Put it into the person's open Blender through Blender MCP, in a scene of its own. Never touch their scenes.
 6. Bones and movement, if they want it to move: [references/rigging.md](references/rigging.md). It is done when `touch.py` finds nothing that passes through and nothing that jumps, in every action.
 7. Report the real numbers of the last score, what still differs, and what you made up because the sheet didn't show it.
 
-What goes wrong most often: a face like an egg (the jaw needs its corner), a smooth face with holes for eyes (no brow, no hollows: look at it in grey), a head set on the neck like a ball, a body put together from tubes, round irises, lash spikes, a fringe that stands away from the forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
+What goes wrong most often: a tall skull with thin hair on it, a profile as flat as a real face, a face like an egg (the jaw needs its corner), a smooth face with holes for eyes (no brow, no hollows: look at it in grey), a head set on the neck like a ball, a body put together from tubes, round irises, lash spikes, empty air between fringe and forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
 
 ## The kit
 

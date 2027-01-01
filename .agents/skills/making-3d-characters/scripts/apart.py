@@ -24,14 +24,14 @@ def wire(colour=lambda part, i: None, size=.8, line=(40, 36, 48), clay=(200, 200
         for q in list(o.modifiers):
             if q.name == 'Outline': o.modifiers.remove(q)
         for i in range(len(o.data.materials)): o.data.materials[i] = m
-def rainbow(only=('Hair_',), skip=('Hair_Skull',)):
+def rainbow(only=('Hair_',), skip=('Hair_Skull', 'Hair_Inside')):
     n = [0]; T = {}
     def f(p, i):
         if not p.startswith(tuple(only)) or p in skip: return None
         if (p, i) not in T: T[p, i] = np.array(colorsys.hsv_to_rgb(n[0] * .381966 % 1, .48, .95)) * 255; n[0] += 1
         return T[p, i]
     return f
-def explode(far=.55, skip=('Hair_Skull',)):
+def explode(far=.55, skip=('Hair_Skull', 'Hair_Inside')):
     """Moves every loose lock away from the middle of the head."""
     c = k.points('Head'); c = np.array([0, (c[:, 1].min() + c[:, 1].max()) / 2, np.percentile(c[:, 2], 70)]); n = 0
     for o in [o for o in k.SC.objects if o.get('part', '').startswith('Hair_') and o['part'] not in skip]:

@@ -24,11 +24,11 @@ An image model made this sheet from a prompt. It is the only thing the agent was
 
 ![Five views of the sheet, and below them the same five views of the finished model](../../../../docs/images/luna-compare.webp)
 
-Above is the sheet, below the model in Blender. It took 51 rounds of building, measuring and correcting. Out of 100, with 90 as the goal:
+Above is the sheet, below the model in Blender. It took more than 50 rounds of building, measuring and correcting. Out of 100, with 90 as the goal:
 
 | | Front | Face | Eyes | Back | Left side | Right side | Three-quarter |
 |---|---|---|---|---|---|---|---|
-| Luna | **90.7** | **90.5** | **92.1** | 87.1 | 86.3 | 86.3 | 83.2 |
+| Luna | **90.7** | **90.4** | **91.3** | 87.1 | 86.3 | 86.3 | 83.2 |
 
 The front, the face and the eyes reached the goal. The other views didn't, because the sheet contradicts itself: the front and the mirrored back agree in only 85% of their outline. One model can't follow both, so the front came first.
 
@@ -50,7 +50,13 @@ This page uses a reduced model of 420,000 triangles. The numbers in the list are
 
 ![Above, Luna's face sculpted in grey clay from the front, at an angle and from the side, and its net of four-sided faces. Below, the same face with its skin painted, with the eyes in, and with two other skins](../../../../docs/images/luna-face.webp)
 
-Every character starts in one plain grey, because colour can hide a bad shape and grey shows every bump. The face has a brow ridge. Under it the face goes in to make the **eye hollows**, deepest beside the nose, and comes out again as the cheek. It has to read as a face before there are any eyes in it. The net runs in loops round the eyes and the mouth, so the skin doesn't crease when they close and open.
+Every character starts in one plain grey, because colour can hide a bad shape and grey shows every bump.
+
+A cartoon head is not a small real head. **The skull is low and round, and the hair makes the head big**: it stands off the skull in front, on top and behind. From the side, the bridge of the nose dips in between the eyes, then **the nose juts out to a point**, and the lips stand in front of the cheeks, so the mouth shows from the side too.
+
+![Luna's head from the side: in grey clay without hair, with see-through hair that shows the skull inside it, finished, and at an angle](../../../../docs/images/luna-head.webp)
+
+The face has a brow ridge. Under it the face goes in to make the **eye hollows**, deepest beside the nose, and comes out again as the cheek. It has to read as a face before there are any eyes in it. The net runs in loops round the eyes and the mouth, so the skin doesn't crease when they close and open.
 
 Only then comes the **skin**. It is a picture of its own, separate from the shape, one for each character. All four pictures below show the same sculpt: with its skin painted, with the eyes and brows in, and with two other skins. Light and shade are not in that picture, so they turn with her.
 
@@ -75,7 +81,7 @@ The clothes are refitted to the body that wears them. Every point keeps its dist
 
 She has six animations: Idle, Walk, Run, Smile, Laugh and Emotes. The walk is nearly upright, and the run leans forward about 20 degrees. Hair, skirt and ribbons hang on springs and trail behind.
 
-Nothing should pass through anything else, so the skirt makes room for the legs, the arms make room for the skirt, and the hair stays off the shoulders. Measured in every frame of the walk and the run and in 32 frames of the others, arms, sleeves and legs pass through nothing in Idle, Walk, Smile and Laugh, and no skin comes through the cloth in any of the six. Still left: in 6% of the frames of the run the sleeves touch the skirt, about 7 mm deep, in 3% of Laugh and Emotes one lock of hair does, and the root of the ponytail moves up to 6 mm into the hair tie.
+Nothing should pass through anything else, so the skirt makes room for the legs, the arms make room for the skirt, and the hair stays off the shoulders. Measured in every frame of the walk and the run and in 32 frames of the others, arms, sleeves and legs pass through nothing in Idle, Walk, Smile and Laugh, and no skin comes through the cloth in any of the six. Still left: in 6% of the frames of the run the sleeves touch the skirt, about 7 mm deep, in one frame of the run a small lock sinks 3 mm into the head, in 3% of Laugh and Emotes one lock of hair does, and the root of the ponytail moves up to 6 mm into the hair tie.
 
 ## A better prompt for your own sheet
 

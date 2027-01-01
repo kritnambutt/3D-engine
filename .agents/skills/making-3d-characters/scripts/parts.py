@@ -14,6 +14,12 @@ def hair_sheet(mesh, hull, edge, top=None, cap=False, groove=13., deep=.22, lift
     Two rows with nearly the same angle make a sharp corner. groove: degrees between the combed lines."""
     e = np.array(sorted(edge), float); two = e[0, 0] < 0; d = np.unique(np.r_[np.arange(0, 181, 2.5), np.abs(e[:, 0])]); a = np.r_[-d[::-1], d[1:-1]]; low = np.interp(a if two else np.abs(a), e[:, 0], e[:, 1]); top = hull.z1 if top is None else top; u = np.linspace(0, 1, n); q = np.abs(a) % groove; g = np.interp(q, [0, .9, groove - .9, groove], [1, 0, 0, 1]) * (np.abs(a) > 16)
     P = np.stack([hull(a * R, low + (top - low) * (1 - (1 - v) ** 1.35), (lift - .8 * g) * np.clip((1 - v) * 3, 0, 1)) for v in u]); C = np.broadcast_to(mesh.color, P.shape) * (1 - deep * (g[None] * np.sin(np.pi * u[:, None]) ** .8)[..., None]); return mesh.grid(P, C, close=True, cap=cap)
+def hair_inside(mesh, sheet, head, rise=2.5, n=7, gap=.5, dark=.6):
+    """The inside of the hair: from the lower edge of the finished part `sheet` (made with hair_sheet) back to the skin. The hair stands well off the skull, and this closes
+    the gap, so that from below and from the side its thickness shows and never a hole. Call it after refit(). head: body.Body(T).head. rise: how much higher it meets the skin."""
+    o = k.part(sheet); v = k.verts(o); q = list(o.data.polygons[0].vertices); b = max(abs(q[i] - q[j]) for i in range(4) for j in range(i)) ; b = b if b > 2 else len(v) // 60; b -= (b * (len(v) // b) != len(v)); P = v[:b]
+    S = head.on(P + (0, 0, rise), gap); far = lambda X: np.hypot(X[:, 0], X[:, 1] + 5); S = np.where((far(P) < far(S) + .6)[:, None], P + (0, 0, .6), S); t = np.linspace(0, 1, n)[:, None, None]; G = P[None] * (1 - t) + S[None] * t; G[..., 2] = P[None, :, 2] + (S[None, :, 2] - P[None, :, 2]) * np.sin(t[..., 0] * np.pi / 2)
+    return mesh.grid(G, np.broadcast_to(mesh.color * dark, G.shape) * (1 - .25 * t), close=True, flip=True)
 def tail(mesh, T, depth=1.1, ridges=7, ends=((-.25, 7, -45), (-.2, -3, -36), (-.12, 5, -28), (-.16, -4, -20), (-.22, 1, -52)), seed=0):
     """A pony or twin tail. T: (x, y, z, half width) from the tie to the tip, 6 to 12 rows. ends: loose points near the tip, each
     (where, back from the tip as a share of the length, x shift outwards, z shift)."""

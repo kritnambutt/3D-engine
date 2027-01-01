@@ -12,14 +12,24 @@ Grey first, skin last · Face · Eyes · Mouth · Hair · Clothes and colour · 
 - **Sculpt in one plain grey.** No skin, no eyes, no outline. Colour hides a bad shape, grey shows every bump, and the triangles can be read on it. Judge the face and the body like that, from the front, 35° and the side, until they are right (`python build.py clay`).
 - **The skin is a picture that is painted on afterwards**, a file of its own for each character. The sculpt has no colour in it, so the same sculpt can wear a pale, a tanned or a freckled skin, and a new character gets a new picture, not a new sculpt.
 
-## Face
+## Head and face
+
+A cartoon head is **not a small real head**. These are the proportions that make it one, measured from the side, with the chin at 0 and the top of the skull at 1:
+
+- **The skull is low, the hair makes the head big.** The top of the skull lies about 1/6 of the head below the top of the hair, and the hair stands 9 to 15 units off it in front, on top and behind. The mistake in one line: a tall skull with a long forehead and a thin cap of hair on it.
+- The skull is round and deep, about .8 of its height from the forehead to the back, and widest behind the ear.
+- The middle of the eyes lies at .41. There the **bridge of the nose dips in**, a little behind the forehead.
+- **The nose juts out at once below the eyes**, to a small point at .32 that stands .08 to .09 in front of the forehead.
+- **The lips stand on a muzzle**, a soft block in front of the cheeks: the upper lip .05 in front of the forehead, the lower lip .02. The cheeks beside it lie .03 behind the forehead. Under the lips a dent, then a round chin right under the forehead.
+- **The mouth shows from the side.** The lip line runs back round the muzzle, so the side view has a short dark line behind the lips. If it isn't there, the face is too flat: no muzzle, or the mouth is too narrow.
+
+More about the face:
 
 - **The jaw has a corner.** From the front, the cheek runs down to a clear corner at about the height of the mouth, then turns towards a small chin. One smooth taper from the ear to the chin looks like an egg and is the most common mistake.
-- From the side: a gentle forehead, a soft ridge at the brow, a dip at the root of the nose, a small pointed nose that turns up slightly, two small lips with a dent under them, a round chin a little behind the nose.
 - **The eyes lie in real hollows.** The brow is a soft ridge, under it the face goes in, deepest beside the nose, and the cheek comes out again below. The eye itself is a clean almond-shaped opening with a socket behind it. In grey, without eyes, it must look like a face already: you can see where the eyes will sit and which way she looks. The mistake in one line: a smooth egg with two holes, or with eyes drawn on it.
-- Soft, not a skull: the ridge stands out by about 1 unit and the hollow goes in by 1 to 3, of a head that is 90 units high. A heavy brow makes her old or angry. The painted light evens it out again, so it shows in grey and from the side more than in colour.
+- Soft, not a skull: the ridge stands out by about 1.5 units and the hollow goes in by 2 to 4, of a head that is 90 units high. A heavy brow makes her old or angry. The painted light evens it out again, so it shows in grey and from the side more than in colour.
 - **Head, ears, neck and body are one skin.** No seam under the chin and no head that sits on the neck like a ball on a stick: the jaw runs into the throat in one curve.
-- The nose is nearly nothing from the front: one small soft shadow.
+- From the front the nose is nearly nothing, one small soft shadow, however far it stands out from the side.
 - Skin stays bright. Cheeks get a faint blush, never two hard circles.
 
 ## Eyes
@@ -41,7 +51,8 @@ Two small lips, sculpted, with a real cut between them. In colour they are hardl
 
 ## Hair
 
-- **The fringe lies on the forehead.** A gap between fringe and forehead makes a pompadour. The hair adds about 6 to 10 units to the skull, not 20. With a parting, the side with the open forehead lies closest: subclass `shell` and add to y for the x of that side, so the eyebrow still shows from the side.
+- **The hair is a thick shape of its own, not a skin on the skull.** First a cap that stands well off a low skull (9 to 15 units), then the locks on it. Close the gap under its lower edge (`parts.hair_inside`), or you look into an empty bowl from below.
+- **The inside of the fringe lies on the forehead** at the hairline. Empty air between them makes a pompadour. With a parting, the side with the open forehead lies closest: subclass `shell` and add to y for the x of that side, so the eyebrow still shows from the side.
 - **Real locks in layers, never one shell with lines drawn on it.** The mistake in one line: it looks like one piece with paint on it. Every lock is a loose closed piece with thickness. Its lower part is cut into strands that are really apart, with pointed tips.
 - **Mix the sizes.** Thick locks of 15 to 30 strands carry the shape, a few of 4 to 8 lie over them, and one or two single strands stray: between the eyes, at the cheek, out of the outline. All the same size looks like a comb.
 - Three to five layers at the front: a dark under layer on the skin, the inner sweep, the outer sweep, the locks between the eyes, the strays. Each starts nearer to the parting or the crown and ends at another height, so the edges show.
@@ -88,7 +99,7 @@ Body, eyes, mouth, hair, ornaments, outfit and shoes are separate groups, and so
 
 Answer each with yes, from a picture you opened, before you call a character done (`python build.py look` draws the other angles and the clay):
 
-0. **In grey, without eyes:** is it a face already? Brow, hollows, nose, lips, chin and ears, the jaw that runs into the neck, from the front, 35° and the side?
+0. **In grey, without eyes:** is it a face already? Brow, hollows, nose, lips, chin and ears, the jaw that runs into the neck, from the front, 35° and the side? From the side: a low skull, the bridge dipped in, nose and lips in front of the forehead, the lip line in sight?
 1. Eyes next to the sheet: same shape, same colour, pupil visible, no spikes, a tail only outside?
 2. From **both** sides: are the eye and the mouth still there, not sticking out and not behind the hair?
 3. Does the jaw have its corner? Does the fringe touch the forehead?

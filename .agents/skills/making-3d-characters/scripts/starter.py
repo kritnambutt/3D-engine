@@ -9,18 +9,18 @@ Every table is in units: 0 the ground, 600 the top of the head, x to the charact
 import sys, os, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.environ.get('TOON_KIT', HERE)      # the folder of toon_kit.py
 sys.path.insert(0, KIT); sys.modules.pop('toon_kit', None)
-[sys.modules.pop(m, None) for m in ('head', 'mouth', 'eyes', 'body', 'skin', 'wear')]; import toon_kit as k, eyes, mouth, wear
+[sys.modules.pop(m, None) for m in ('head', 'mouth', 'eyes', 'body', 'skin', 'wear')]; import toon_kit as k, head, eyes, mouth, wear
 from toon_kit import np, sm, unit, mixc, Mesh, shell, ring, spline
 JOB = json.load(open(os.path.join(HERE, 'job.json'))) if os.path.exists(os.path.join(HERE, 'job.json')) else dict(name='Starter')
 RIG = globals().get('RIG', False)
 SKIN, HAIR, WHITE, MAIN, TRIM, SHOE = (252, 226, 213), (196, 150, 128), (246, 243, 246), (92, 128, 176), (232, 196, 112), (96, 72, 78)
 
 # ---------- tables: this is where most of the matching happens ----------
-# the head, on the same skin as the body: (z, half width, front, back, y of the widest place) from the chin up. The jaw has a corner (here z 515) before
-# it runs to the chin. This is only the oval: the brow, the hollows of the eyes, the cheeks and the lips are laid on by head.py, as strong as `form` says
-HEAD = dict(rows=[(500.6, 1.6, -35, -28.5, -31.5), (502, 4, -37.4, -22, -28), (504, 8, -38.6, -15.5, -23), (507, 13.4, -39.8, -7, -17), (511, 18.8, -41, 2, -12), (516, 23, -42, 11, -8.5), (521, 25.4, -42.3, 19, -7), (527, 27, -42.2, 26, -6), (534, 28.4, -41.8, 31, -5), (542, 29.2, -41.4, 33.4, -4.6), (550, 29.2, -40.8, 33.6, -4.2), (558, 28.6, -39.8, 32.4, -4), (566, 27, -37.6, 29.8, -3.8), (573, 24.4, -34, 26, -3.6), (579, 20.8, -29, 21, -3.4), (584, 16, -22.8, 14.6, -3.2), (587.4, 11, -16.6, 8.4, -3), (589.6, 6, -10.2, 2.8, -3), (590.6, 1, -4.2, -2, -3)],
-            nose=[(500.6, -35.2), (502, -37.6), (505, -39.4), (509, -40.6), (514, -41.8), (518, -43), (519.8, -45), (521.6, -47.2), (523.4, -46.6), (527, -43.8), (531, -41.4), (535, -40.4), (541, -40.8), (550, -40.8), (590.6, -4)],      # the middle line of the face from the side, without lips
-            eye=JOB.get('face', {}).get('eye') or dict(x=16.2, z=531.7, w=15.5, h=11, iris=[56, 150, 98]), mouth={'nose': 520.4, **(JOB.get('face', {}).get('mouth') or dict(z=512.4, w=13.6))}, ears=dict(y=3, z=527, size=16.5))      # eye and mouth: the same numbers as in job.json
+# the head, on the same skin as the body. head.cartoon knows the proportions of a cartoon head from the side: a low round skull, the bridge dips in between the eyes, the nose juts
+# out below them, the lips stand on a muzzle. It needs the heights and the outline of the face from the front view. The jaw has a corner (here z 516) before it runs to the chin
+EYE = JOB.get('face', {}).get('eye') or dict(x=16.2, z=531.7, w=15.5, h=11, iris=[56, 150, 98]); LIPS = {'nose': 521.2, **(JOB.get('face', {}).get('mouth') or dict(z=512.4, w=13.6))}      # the same numbers as in job.json
+HEAD = head.cartoon(EYE, LIPS, chin=500.6, crown=584, front=-41.4, wide=29.4,       # crown: the top of the SKULL, about 1/6 of the head below the top of the hair. The hair makes the head big
+                    face=[(500.6, 1.6), (502, 4), (504, 8), (507, 13.4), (511, 18.8), (516, 23), (521, 25.4), (527, 27), (534, 28.4)], ears=dict(y=3, z=527, size=16.5))
 LOOK = dict(blush=(250, 200, 188), lips=.28, nose=.8)       # the skin, painted as a picture when the sculpt is finished: see skin.LOOK. Another look makes another skin for the same body
 SKULL = [(500, 30, -30, 42), (520, 33.5, -38.5, 45), (534, 36.6, -46, 47), (548, 38.4, -52.5, 48.5), (564, 37.2, -52, 47.5), (580, 29, -40, 40.5), (589, 20.5, -28.5, 32), (595, 12, -16, 23), (598.4, 5, -5, 14), (599.2, 1, 1, 7)]       # the surface the hair lies on
 SKIRT = [(196, 104, -96, 88), (240, 92, -88, 80), (290, 72, -70, 60), (340, 47, -55, 34), (366, 32.5, -47.5, 14), (384, 27, -45, 4.5)]

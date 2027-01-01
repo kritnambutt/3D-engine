@@ -81,16 +81,20 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 python build.py clay        # clay/: the whole body and the head close, 0, 35 and 90 degrees, each with and without its triangles
 ```
 
-**The head** is a table and a line, and the face is laid on by formulas that follow the numbers of the eyes and the mouth:
+**The head** needs a few heights and the outline of the face from the front view. `head.cartoon` knows the rest: the proportions of a cartoon head from the side (cartoon-style.md, Head and face).
 
 ```python
-HEAD = dict(rows=[(z, half width, front y, back y, y of the widest place), ...],   # 15 to 30 rows from the chin to the crown: the plain oval, without nose and lips
-            nose=[(z, y), ...],                                                    # the middle line of the face from the side: chin, a smooth line past the lips, nose, root of the nose, forehead
-            eye=JOB['face']['eye'], mouth={**JOB['face']['mouth'], 'nose': z under the nose},
-            ears=dict(y=3, z=527, size=16.5, out=1), form=dict(brow=1, hollow=1, cheek=1, lips=1, chin=1))
+EYE, LIPS = JOB['face']['eye'], {**JOB['face']['mouth'], 'nose': z under the nose}
+HEAD = head.cartoon(EYE, LIPS, chin=500.6, crown=585, front=-41.4,     # heights, and the y of the forehead. crown: the top of the SKULL, about 1/6 of the head below the top of the hair
+                    face=[(z, half width), ...],                       # 8 to 12 rows of the face in the front view, from the chin up to the eyes
+                    wide=29.4, nose=1, muzzle=1,                       # half width of the skull (.37 of its height), how far nose and mouth stand out
+                    ears=dict(y=3, z=527, size=16.5, out=1), form=dict(brow=1, hollow=1, cheek=1, lips=1, chin=1))
 ```
 
-- The half widths come from the front view, front, back and nose line from the side view. The jaw gets its corner in the rows at the height of the mouth. Rows at the chin and the crown stand close together (1 to 3 units), or the end is pointed.
+- **Never read the crown off the sheet:** it only shows the hair. A skull that fills the hair looks like a long forehead with a thin cap. Put `crown` low and let the hair stand off it.
+- The jaw gets its corner in the rows of `face` at the height of the mouth. Rows at the chin stand close together (1 to 3 units), or it is pointed.
+- Compare with the side view of the sheet: nose, lips and chin within 2 units. Shorter or longer: `nose` and `muzzle`, .8 to 1.2. **The lip line must show from the side.**
+- It returns plain tables, and any of them can be replaced: `rows` (z, half width, front y, back y, y of the widest place), `nose` (the middle line of the face from the side) and `muzzle` (the same line without the nose). For a head that isn't a cartoon, write them by hand.
 - `form` says how strong each form is: `brow` the ridge that carries the eyebrow, `hollow` the dip the eye lies in and the deeper one beside the nose, `cheek`, `lips`, `chin`. 1 is a soft young face. 1.5 in `brow` and `hollow` gives a stronger one, .5 a doll.
 - The eye is an opening with a real socket behind it, the mouth a cut between two lips with a pocket behind it. Loops of faces run round each of them, so they open and close without creases.
 - The neck ends inside the head: the last rows of `neck` go on behind the jaw to about the height of the ear hole. Under the chin both melt into each other.
@@ -99,7 +103,7 @@ HEAD = dict(rows=[(z, half width, front y, back y, y of the widest place), ...],
 **The body**, in the same way: the tables are the body without a chest (`torso`), the chest (`bust`, so a slider can change it), paths with radii for neck, arm, leg and foot, and muscles and bones laid on with `add` (seat, knee, heel, collar bone) or cut in with `cut` (the spine). Give legs and arms their real outline: a thigh that tapers to the knee, a calf, an ankle. A path may not run back on itself, so the leg ends where the foot begins. Measure a little inside the clothes of the sheet.
 
 - Never put a body together from tubes stuck into each other, or set a head on a neck: shoulders, hips and throat look like a jointed doll, and clothes measured on it have no shape to follow. `body.py` melts the volumes of the tables into one surface and lays an even net of four-sided faces on it, with loops round the eyes, the mouth, each chest, the shoulder, the armpit, the hip and each finger.
-- That is how sculptors block a figure out by hand too, and what to keep if you model one in an open Blender: start with one ring round the rib cage, mirrored. Keep the faces large and four-sided until the outline is right. **Pull the arm, the neck with the head, and the leg out of openings in the trunk** and never add them as separate pieces. Put the loops round the eyes and the mouth in early, push the sockets in, then raise the brow and the cheek round them. Compare the front and the side by turns after every change. Subdivide, and only then smooth. Ears, collar bones and other small forms come last.
+- That is how sculptors block a figure out by hand too, and what to keep if you model one in an open Blender: start with one ring round the rib cage, mirrored. Keep the faces large and four-sided until the outline is right. **Pull the arm, the neck with the head, and the leg out of openings in the trunk** and never add them as separate pieces. For the face: a ring of faces round each eye, drawn on the front view and then set back in the side view. A strip down the middle line, laid on the profile: bridge, nose, lips, chin. Rings round the mouth. Then fill the cheek between them, the jaw, the forehead and the back of the skull, and pull the neck out of the head. Compare the front and the side by turns after every change. Subdivide, and only then smooth. Ears, collar bones and other small forms come last.
 - **Turn the grey figure round before you go on.** Flat spots, a step at the throat, a hollow shoulder or a face that isn't one yet will show in colour and in the clothes later. It is a clay mannequin: one colour, smooth, no inner suit and no anatomical detail. For a character who is, or might be, a minor leave a plain base layer on and don't show the bare body.
 
 ### The eyes, the brows and the mouth
@@ -253,11 +257,14 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 |---|---|
 | Egg-shaped face | Widen the row of `HEAD` at mouth height, narrow the one below it |
 | A smooth egg with eyes on it, no hollows in the grey picture | `form` of `HEAD`: `brow` and `hollow` up to 1.5. Still flat: the nose line has no dip at its root |
+| A long forehead, or hair as thin as a bathing cap | `crown` of `head.cartoon` lower, and leave the hair (`SKULL`) where the sheet has it |
+| From the side the face is flat, the mouth can't be seen | `muzzle` and `nose` up to 1.2, `w` of the mouth wider. No `muzzle` in hand-written tables: the lips have nothing to stand on |
+| You look into an empty bowl under the hair | `parts.hair_inside(mesh, name, wear.bare(FIGURE).head).make()` in `after()`, behind `refit`. `name`: the part that was made with `hair_sheet` |
 | A heavy or angry brow, a tired look | `brow` and `hollow` of `form` down to .6 |
 | The head sits on the neck like a ball, or a fold under the chin | The `neck` ends too low or too thin: its last rows go on inside the head up to the ear hole, and its front y lies behind the chin |
 | The crown or the chin is pointed | More rows there, 1 to 3 units apart, the half width growing like a circle |
 | A crease at the corner of an eye or the mouth in one expression | Two edges cross there: `tilt`, `w` or `tail` of the eye a little smaller, then look again with `python build.py clay` and `k.feel(...)` |
-| Fringe stands off the forehead | Bring the front y in `SKULL` below z 560 nearer to the front y of `HEAD`, `lift` 1.5 to 3 |
+| Empty air between fringe and forehead | Bring the front y in `SKULL` at the hairline nearer to the forehead, `lift` 1.5 to 3, a dark layer below |
 | The eye is hidden from the side on the full side of the parting | The sweep hangs right in the front view but stands too far out. Read its lower edge in the side view, pull `SKULL` back there by up to 14 units, lower edge above the eye |
 | The eyebrow is hidden from the side | The hair beside the parting must come back to the skin there (cartoon-style.md, Hair) |
 | A flat ornament sinks into the hair or floats | `on = k.resting(['Hair_Fringe'], (x0, z0, x1, z1))`, then y = `on(x, z)`. After making it and again after `refit`: `k.outside(['Clip'], ['Hair_Fringe'])` |
