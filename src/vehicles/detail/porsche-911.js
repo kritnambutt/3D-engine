@@ -2,6 +2,7 @@
 // p = วัดจากภาพผู้ผลิต 6 มุม กล้องคลาด 2-7 มม.   m = ดูจากภาพคันจริง   e = ประมาณ   ไม่ใส่ตราและชื่อยี่ห้อ
 import { letters, dot, seam, bulb, loft, shellMirror, pad, hatch, edge, fil, mm as M } from '../detail.js';
 import { tools, once, P0, frunk, wells, arms } from './porsche-kit.js';
+import { cockpit } from './porsche-cabin.js';
 const { PI, abs, sign } = Math;
 
 // รูปบนผิวทั้งหมดอ่านจากภาพแล้วฉายลงผิวโมเดล [x, y] [z, y]z หรือ [x, z] มม. p
@@ -98,12 +99,13 @@ const WHEEL = { hub: 'small', hubR: .038, nuts: 5, nutAt: 0, pocket: [.062, .012
   { n: 5, at: PI / 2, k: 'gloss', dx: .0035, dp: .006, lod: 1, rows: [[[.165, -.05], [.165, .05]], [[.235, -.088], [.235, .088]], [[.315, -.045], [.315, .045]]] }] };
 
 export default {
+  cockpit: cockpit({ kind: '911', yC: .896, zD: .473 }), // ห้องโดยสารร่วมของ Porsche รุ่นถนน
   wheel: WHEEL, caliper: 'gloss', caliperOut: -1, disc: [.175, 'grey', 'rimD', 1], dark: 1, plate: 'dark', mid: 2, exhaust: 0, pipes: 2, cyl: 6, rows: 2, cab: ['leather', 'piano'],
   o: { // fit
     doors: 2, fo: 1.104, cb: .312, wl: .685, hh: .065, yN: .5, yC: .896, bf: .86, br: .91, ry: .078, rq: 1.385, ty: .9, tail: .82, rw: .348, wall: .071, tw: .26, gc: .14, trackR: 1.57, arch: .035, sill: 0, clad: 0, fl: .051, fw: .177, led: .151, tum: .203, barrel: .395, gt: .056, gtF: -.08, gtMax: 2.2, crease: .855, tilt: .287, sharp: .136, under: .064, hollow: .011, tf: -.03, tr: .016, wbow: .645, bbow: .539, rg: .185, tl: .004, wr: .044, rr: .01, rn: .03, ku: .083, crown: .05, rs: .14, hc: .125, lip: .2, sky: 0, kuR: 0, zDoor: .67, zBp: -.56, doorCut: .24, doorY: .243, capT: .045, hoodR: .03,
     crest: [{ on: 'top', at: [[1.6, .61], [1.85, .61], [2.05, .61]], u: [1.5, 1.78, 1.95, 2.15], a: -.034, in: .12, out: .15 }, { on: 'top', at: [[.7, .736], [1.3, .747], [1.9, .777]], u: [.5, .9, 1.7, 2.15], a: .062, in: .189, out: .584 }, { on: 'top', at: [[-.8, .75], [-1.3, .746], [-1.9, .7]], u: [-2.15, -1.7, -1.1, -.6], a: -.045, in: .115, out: .27 }],
     ridge: [{ at: [[2.1, .484], [1.45, .7], [.8, .775]], z: [2.05, 1.6, 1.1, .5], a: .039, up: .05, dn: .69 }, { at: [[-.5, .709], [-1.225, .8], [-2.1, .792]], z: [-.4, -1, -1.75, -2.15], a: -.044, up: .086, dn: .317 }, { at: [[-.6, .483], [-1.225, .738], [-2, .528]], z: [-.3, -.95, -1.8, -2.15], a: .061, up: .103, dn: .39 }],
-    lay: { y: .1, z2: -.94, yF: .7 },
+    lay: { y: .1, z2: -.94, yF: .7, zF: -1.19 },
     beam: [.17, .225, .1, .08, .3],
     gate: { x: [[.6, .7], [.785, .701], [.815, .683], [.849, .621], [.884, .543], [.908, .49], [.925, .479], [1.1, .474]], y: .806, r: .03, wide: 9, z: [[.7, -1.6], [1.1, -1.6]], hinge: [1, -1.62] },
     P: {

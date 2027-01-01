@@ -2,6 +2,7 @@
 // p = วัดจากภาพผู้ผลิต 6 มุม กล้องคลาด 2-5 มม.   m = ดูจากภาพคันจริง   e = ประมาณ   ไม่ใส่ตราและชื่อยี่ห้อ
 import { spread, letters, dot, seam, bulb, trim, shellMirror, hatch, mm as M } from '../detail.js';
 import { tools, once, loop, tow, flap, P0, frunk, wells, WHEEL5 } from './porsche-kit.js';
+import { cockpit } from './porsche-cabin.js';
 const { max, min, abs, sign } = Math;
 
 // รูปบนผิวทั้งหมดอ่านจากภาพแล้วฉายลงผิวโมเดล [x, y] [z, y]z หรือ [x, z] มม. p
@@ -69,9 +70,10 @@ function side({ H, U, S, Z, lod, line }) { const hi = !lod, b = H.body, A = (z, 
 }
 
 export default {
+  cockpit: cockpit({ kind: 'taycan', yC: .915, zD: .58 }), // ห้องโดยสารร่วมของ Porsche รุ่นถนน
   wheel: WHEEL5, caliper: 'caliper', caliperOut: 1, dark: 1, plate: 'dark', cab: ['leather', 'piano'],
   o: { // fit
-    towerF: .385, beam: [.19, .2, .08, .08, .2], fo: .955, cb: .43, wl: .7, hh: .1, yN: .62, yC: .915, ry: .14, rq: 1.2, ty: .995, tail: .93, bf: .9, br: .995, rw: .352, wall: .084, tw: .245, gc: .13, arch: .055, sill: 0, fl: .016, fw: .063, led: .129, tum: .54, barrel: .01, gt: .115, gtF: .05, crease: .692, tilt: .174, sharp: .263, under: .023, hollow: .006, tf: .017, tr: -.06, wbow: .22, bbow: .613, rg: .1, wr: .122, rr: .054, rn: .03, ku: .096, crown: .011, rs: .15, hc: .092, lip: .2, sky: 0, tl: .12, kuR: .12, zDoor: .87, zBp: -.22, bpR: .02, zCp: -9, zRd: -1.04, doorY: .2, capT: .055, dloEnd: 1.2, hoodIn: .2, hoodR: .03, hoodF: .135,
+    towerF: .385, beam: [.19, .2, .08, .08, .2], fo: .955, cb: .43, wl: .7, hh: .1, yN: .62, yC: .915, ry: .14, rq: 1.2, ty: .995, tail: .93, bf: .9, br: .995, rw: .352, wall: .084, tw: .245, gc: .13, arch: .055, sill: 0, fl: .016, fw: .063, led: .129, tum: .54, barrel: .01, gt: .115, gtF: .05, crease: .692, tilt: .174, sharp: .263, under: .023, hollow: .006, tf: .017, tr: -.06, wbow: .22, bbow: .613, rg: .1, wr: .122, rr: .054, rn: .03, ku: .096, crown: .011, rs: .15, hc: .092, lip: .2, sky: 0, lay: { zF: -1.19 }, tl: .12, kuR: .12, zDoor: .87, zBp: -.22, bpR: .02, zCp: -9, zRd: -1.04, doorY: .2, capT: .055, dloEnd: 1.2, hoodIn: .2, hoodR: .03, hoodF: .135,
     crest: [{ on: 'top', at: [[.6, .85], [1.45, .875], [2.1, .674]], u: [.5, 1, 1.8, 2.25], a: .069, in: .12, out: .343 }, { on: 'top', at: [[-.9, .829], [-1.5, .809], [-2.2, .704]], u: [-2.5, -2.1, -1.3, -.6], a: .027, in: .363, out: .108 }],
     ridge: [{ at: [[2.3, .598], [1.45, .62], [.9, .599]], z: [2.3, 1.8, 1.1, .7], a: .055, up: .414, dn: .35 }, { at: [[-.7, .599], [-1.45, .638], [-2.3, .624]], z: [-.7, -1.2, -1.8, -2.3], a: .032, up: .16, dn: .221 }, { at: M('950,318 790,326 0,345 -850,366 -1050,372'), z: [.95, .75, -.85, -1.1], a: .018, up: .11, dn: .16, p: 1.15, cut: .004, x0: 0 }],
     dent: [{ on: 'front', pts: M('-200,490 490,492 603,505 701,521 822,531 870,520 880,345 780,330 660,345 560,372 350,380 -200,380'), d: .01, r: .05 }],
