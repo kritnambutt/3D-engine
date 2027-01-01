@@ -150,7 +150,8 @@ skin.save('skin.png'); skin.guide(B, 'guide.png'); skin.load('skin.png')        
 | Limbs, sleeves, socks read from two views | `rings(rows)`, rows `(z, left x, right x, front y, back y)` | `grid` |
 | The edge of a petal, a panel, a collar | `parts.curve(points, corner)`: smooth, sharp only where you say | `unroll`, `grid`: 6 to 12 points |
 | Trims, straps, piping, laces | `Mesh.tube(points, radius)` with points from the same shell, `h(angle, z, lift)` | `trace` or `pick` |
-| Hair on the skull | `scalp_clump(mesh, shell(SKULL), [(angle, z), ...], widths, n=strands)` | root at the crown, tip where the sheet has it. Next section |
+| Hair on the skull | `parts.panel(mesh, shell(SKULL), way, cuts, lift)`: a wide sheet, its hem cut into pointed tips | root at the crown, tips where the design sheet has them. Next section |
+| A single lock or a stray strand | `scalp_clump(mesh, shell(SKULL), [(angle, z), ...], widths, n=strands)` | the same |
 | Free locks, tails, buns | `clump(mesh, points, widths, normals, n=strands)`, `braid(...)` | front and side view together |
 | Arms, legs, sleeves | `Mesh.tube(points, radii)` | front and side |
 | Hands | `hand(mesh, wrist, knuckles, curl=...)` | front view |
@@ -168,9 +169,27 @@ Colours are given as 0 to 255, and `begin()` and the materials must come first. 
 
 Build **every** part in the first round, roughly. A missing ribbon costs more likeness than a slightly wrong sleeve.
 
-### Hair in locks
+### Hair: sheets, cut to points, in layers
 
-Look at the hair of the sheet and count: which big locks, what lies on what, where single strands stray. Then one line of a table for each lock, **the lowest layer first**:
+Hair is never one lump. Look at the hair of the design and count: which big pieces, what lies on what, where single strands stray. Then work like a modeller with paper: **lay a wide sheet, cut its hem into pointed tips, lay the next one on top.** One row of a table for each sheet, **the lowest layer first**:
+
+```python
+h = shell(SKULL, 2.15); m = Mesh('Hair_Fringe', 'Hair', HAIR, group='Hair')
+#   the way down: (angle, height, half width in radians), from the crown to the hem
+way = [(-.34, 599, .9), (-.32, 586, .6), (-.3, 565, .38), (-.32, 547, .3), (-.38, 537, .27)]
+#   the cuts: (share of the width, where the cut begins, where the tip ends, turn, flick)
+cuts = [(1, .6, .9, -.36, 1.), (1.5, .54, 1.04, -.28, .8)]
+parts.panel(m, h, way, cuts, lift=2.6)
+```
+
+- Where a cut begins runs from 0 at the root to 1 at the hem: .55 to .75. Where a tip ends: .85 to 1.08, and no two neighbours alike. `turn` bends the tip sideways, 1 is half the sheet. `flick` is how far it stands off the head at the end, below 0 it rolls in.
+- Two or three cuts for a sheet at the side or the back, five to seven for a fringe. Tips of one width and one length look like a comb.
+- A short haircut is 15 to 20 sheets: a dark inner one behind each ear, the long ones with `lift` 1 to 1.5, then short ones with `lift` 3 over the joints. Three to five single strands last, with `scalp_clump(..., n=1)` or `n=2`.
+- All sheets start at the same height at the crown, or the cap shows when the head nods.
+- Look at it with `python apart.py Name.blend out locks hair`: every sheet in its own colour, then pulled off the head. One big patch of one colour is a lump: cut it or split it.
+- `starter.py` has a whole haircut made this way.
+
+**Locks of fine strands.** Where the design draws the strands inside a lock, or for a tail, one line for each lock:
 
 ```python
 h = shell(SKULL, 2.15); m = Mesh('Hair_Fringe', 'Hair', HAIR, group='Hair')
@@ -181,7 +200,7 @@ m.make()
 ```
 
 - `n` is the number of strands. A list cuts the lock into thick strands first and each of those into thin ones, as real hair falls. `split` is where the cut begins (0 the root, 1 the tip), `fan` how far the strands spread, `uneven` how different their lengths are, `curl` how much the ends turn.
-- A front needs 12 to 20 locks in three to five layers, most of 13 to 24 strands and three to six of one or two. A tail needs 20 or more.
+- A front made of such locks needs 12 to 20 of them in three to five layers, most of 13 to 24 strands and three to six of one or two. A tail needs 20 or more.
 - After the last change of shape, in `after()`: `k.stack(['Hair_Fringe'], ['Head', 'Hair_Cap', 'Hair_Back'])`. In the order you made them, it lifts every lock until it lies on the skin and on the locks below. Without it a push leaves locks sunk into each other, which shows as torn dark patches.
 - One lock is a closed piece with a back, so it can be seen from below when it swings.
 
@@ -271,7 +290,8 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | Skin through the hair after a push | `"over": ["Head"]` in the group of the hair |
 | Torn dark patches where two locks lie on each other, in a close-up | `k.stack([...], [what lies below])` in `after()`, behind `refit`. The lowest layer must be made first |
 | The cap or a sheet of hair cuts into the head | `k.apart(['Hair_Cap'], ['Head'], rise=True)` |
-| The hair looks like one piece with paint on it | It is one. Locks: `scalp_clump`, more layers, `split` lower, `fan` higher, a few strands that stray |
+| The hair looks like one piece with paint on it | It is one. Sheets in layers with `parts.panel`, cuts that begin higher, tips of different lengths, a few strands that stray |
+| The tips look blunt, or like one saw edge | Cuts begin too low or all tips end alike: cut from .55 to .7, ends from .85 to 1.08, neighbours with another `turn` |
 | The hair looks like a comb or like noodles | All locks have the same width and length: big ones of 15 to 24 strands, few small ones, `uneven` .35 or more |
 | A gold trim breaks into dashes after a push | `layers` of that group higher, or more `lift` on the trim |
 | Scratches on plain cloth | Pen lines from another view: take the part out of `INK`, or raise `least` in `fit.py ink` |

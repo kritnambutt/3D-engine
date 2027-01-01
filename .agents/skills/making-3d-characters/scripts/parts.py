@@ -8,6 +8,38 @@ def curve(P, *corners):
     """A drawn edge from a few points (angle or x, height): smooth between them, sharp only at the corners you name by their first number.
     For the edge of a petal, a panel or a collar. Straight pieces between read-off points show as a polygon, most of all under a gold trim."""
     P = np.array(P, float); i = [0, *[int(np.argmin(np.abs(P[:, 0] - c))) for c in corners], len(P) - 1]; S = [spline(np.c_[P[a:b + 1] * (1.8, 1), np.zeros(b + 1 - a)], max(12, 7 * (b - a)))[:, :2] / (1.8, 1) for a, b in zip(i, i[1:])]; Q = np.vstack([S[0], *[q[1:] for q in S[1:]]]); return Q[np.r_[True, np.diff(np.maximum.accumulate(Q[:, 0])) > 1e-3]]
+def panel(mesh, hull, way, cuts, lift=1.5, th=2.2, ridge=.3, cup=.3, rows=12, tips=10, cols=4, dark=.16):
+    """Hair the way anime modellers lay it: first one wide curved sheet on the head, then cut from the hem up, and every cut end is its own pointed tip.
+    hull: shell(SKULL). way: (angle, height, half width in radians) of the sheet from the crown to the hem. cuts: the tips from one side of the sheet to
+    the other, each (share of the width, cut, end, turn, flick): cut = where along the sheet the cut begins (0 the root, 1 the hem), end = where the tip
+    ends (a little under or over 1, no two neighbours alike), turn = how far the tip bends sideways (1 = half the sheet), flick = how far it stands off
+    the head (below 0 rolls in). lift: one number, or one per row of way. th: thickness, ridge: how early the grooves between the tips show, 0 .. 1.
+    One closed piece. Lay the long inner sheets first, then shorter ones over the joints, then single strands with scalp_clump(n=1)."""
+    Q = spline(np.c_[np.array(way, float), np.broadcast_to(np.asarray(lift, float), (len(way),))], 120); mid = hull(Q[:, 0], Q[:, 1], Q[:, 3]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(mid, axis=0), axis=1))]; t /= t[-1]; slope = (Q[-1] - Q[-9]) / (t[-1] - t[-9]); base = mesh.color
+    row = lambda s: Q[-1] + slope * (s - 1) if s > 1 else np.array([np.interp(max(s, 0), t, Q[:, i]) for i in range(4)])
+    def at(c, s): a, z, h, l = row(s); return hull(a + c * h, z, l)
+    def look(c, s):
+        p = at(c, s); n = np.cross(at(c + .03, s) - at(c - .03, s), at(c, s + .012) - at(c, max(0, s - .012))); n = n / max(np.linalg.norm(n), 1e-9); return p, n * (1 if np.dot(n, p - (0, mid[:, 1].mean() * .1, min(p[2], hull.z1 - 45))) > 0 else -1)
+    share = np.cumsum([0] + [c[0] for c in cuts]); edge = share / share[-1] * 2 - 1; c0 = min(c[1] for c in cuts); V, C, F, key, m = [], [], [], {}, cols
+    def put(k, p, shade): key.setdefault(k, len(V)); V.append(p) if key[k] == len(V) else None; C.append(base * (1 - np.array([1, 1.25, .9]) * dark * shade)) if len(C) < len(V) else None; return key[k]
+    def ring_(g, i, s, across, q, size, off):
+        """One row of one tip: the front points, then the back points. In the whole sheet the neighbours share the points between them."""
+        top, low = [], []
+        for j in range(m + 1):
+            x = np.sin((j / m - .5) * np.pi); c = across(x); p, n = look(c, s); H = th * size * min(1, .3 + s * 3); e = 1 - min(1, abs(c)); own = max(0, 1 - abs(x) ** 2.3) ** .6; up = H * ((1 - q) * (1 - min(1, abs(c)) ** 2.6) ** .55 + q * own); down = -cup * H * ((1 - q) * max(0, 1 - c * c) + q * (1 - x * x)); K = ('s', (g * m + j), i) if i <= rows else (g, j, i); thin = j in (0, m) and (i > rows or (g + j // m) in (0, len(cuts))); shade = .25 * max(0, 1 - s / .2) + .65 * ((1 - q) * abs(c) + q * abs(x)) ** 4
+            top.append(put(K + ('f',), p + n * (up + off), shade)); low.append(top[-1] if thin else put(K + ('k',), p + n * (min(down, up - .12 * th) + off), 1.))
+        return top, low
+    for g, (w, cut, end, turn, flick) in enumerate(cuts):
+        a, b = edge[g], edge[g + 1]; mc, hc = (a + b) / 2, (b - a) / 2; A = []
+        for i in range(rows + 1): s = c0 * i / rows; A.append(ring_(g, i, s, lambda x: mc + hc * x, max(ridge * min(1, s * 3), np.clip((s - c0 + .34) / .34, 0, 1) ** 2), 1, 0))
+        for i in range(1, tips):
+            s = c0 + (end - c0) * i / tips; u = max(0, (s - cut) / (end - cut)); z = (1 - u ** 1.9) ** .9; A.append(ring_(g, rows + i, s, lambda x: mc + hc * x * z * (1 - .04 * min(1, i / 2)) + turn * u ** 1.9, 1, z ** .6, flick * u ** 2.1))
+        p, n = look(mc + turn, end); e = put((g, 'tip'), p + n * flick, .3)
+        for i in range(len(A) - 1):
+            (f0, k0), (f1, k1) = A[i], A[i + 1]; F += [[f0[j], f0[j + 1], f1[j + 1], f1[j]] for j in range(m)] + [[k0[j + 1], k0[j], k1[j], k1[j + 1]] for j in range(m)]
+            if i == rows: F += [[k0[0], f0[0], f1[0]]] * (k0[0] != f0[0]) + [[f0[m], k0[m], f1[m]]] * (k0[m] != f0[m])
+        F += [[A[-1][0][j], A[-1][0][j + 1], e] for j in range(m)] + [[A[-1][1][j + 1], A[-1][1][j], e] for j in range(m)] + [A[0][0][::-1] + [q for q in A[0][1] if q not in A[0][0]]]
+    return mesh.add(V, [f for f in (list(dict.fromkeys(f)) for f in F) if len(f) > 2], C, c=mid)
 def hair_sheet(mesh, hull, edge, top=None, cap=False, groove=13., deep=.22, lift=1.1, n=60):
     """All the hair on the skull as one sheet with a drawn lower edge: a fringe with clean corners, a bob, hair combed to tails.
     hull: shell(SKULL). edge: (degrees from the front, height of the edge) for one side, 0 .. 180, or -180 .. 180 when the sides differ.

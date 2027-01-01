@@ -9,7 +9,7 @@ Every table is in units: 0 the ground, 600 the top of the head, x to the charact
 import sys, os, json, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.environ.get('TOON_KIT', HERE)      # the folder of toon_kit.py
 sys.path.insert(0, KIT); sys.modules.pop('toon_kit', None)
-[sys.modules.pop(m, None) for m in ('head', 'mouth', 'eyes', 'body', 'skin', 'wear')]; import toon_kit as k, head, eyes, mouth, wear
+[sys.modules.pop(m, None) for m in ('head', 'mouth', 'eyes', 'body', 'skin', 'wear', 'parts')]; import toon_kit as k, head, eyes, mouth, wear, parts
 from toon_kit import np, sm, unit, mixc, Mesh, shell, ring, spline
 JOB = json.load(open(os.path.join(HERE, 'job.json'))) if os.path.exists(os.path.join(HERE, 'job.json')) else dict(name='Starter')
 RIG = globals().get('RIG', False)
@@ -34,11 +34,20 @@ FIGURE = dict(head=HEAD, torso=[(312, 15, -23, 9), (318, 24, -29, 13.5), (328, 3
               leg=LEG, foot=FOOT, wrist=WRIST, knuckle=KNUCKLE, hand=dict(size=.95),
               add=[((17, 3.4, 327), (16, 15.5, 17.5), 9.), ((17.3, 4, 34.5), (7.4, 10, 11), 10.), ((21, -14.4, 184), (6.4, 4.4, 8.6), 7.), ([((4.5, -25, 464.6), 1.7), ((17, -24.4, 468), 1.8), ((26, -19.6, 468.6), 1.4), ((31, -15, 467), .9)], 5.)],      # the seat, the heel, the knee, the collar bone
               cut=[([((0, 14.6, 470), 1.5), ((0, 16.6, 456), 2.8), ((0, 12.4, 426), 3), ((0, 4, 398), 3), ((0, 5.4, 372), 2.4), ((0, 14.6, 350), 1.)], 5.)])      # the line of the spine
-#          path of (angle at the crown .. tip, height), half widths, lift, strands. The lowest layer first: stack() lays the next one on top
-FRINGE = [([(-1.1, 596), (-1.42, 578), (-1.56, 548), (-1.60, 512)], [4, 10, 11, 5], .8, [5, 6, 5]), ([(1.1, 596), (1.42, 578), (1.56, 548), (1.60, 512)], [4, 10, 11, 5], .8, [5, 6, 5]), ([(-.20, 596), (-.34, 576), (-.44, 552), (-.52, 533)], [3, 9, 9.5, 5], .8, [4, 5, 4]), ([(.24, 596), (.36, 576), (.44, 552), (.50, 534)], [3, 9, 9.5, 5], .8, [4, 5, 4]), ([(0., 597), (.02, 577), (0., 554), (-.04, 536)], [3, 8, 8.5, 4], 1., [4, 5, 3]),
-          ([(-.60, 596), (-.76, 576), (-.94, 548), (-1.04, 526)], [3, 9, 9.5, 5], 1.6, [5, 6, 4]), ([(.60, 596), (.76, 576), (.94, 548), (1.02, 527)], [3, 9, 9.5, 5], 1.6, [5, 6, 4]), ([(-.95, 594), (-1.18, 568), (-1.38, 532), (-1.36, 507)], [3, 8, 7.5, 3], 2.4, [4, 6]), ([(.95, 594), (1.18, 568), (1.38, 532), (1.34, 508)], [3, 8, 7.5, 3], 2.4, [4, 6]),
-          ([(-.12, 595), (-.18, 576), (-.24, 553), (-.22, 538)], [1.5, 4.4, 4.6, 1.8], 3.2, 2), ([(.14, 595), (.20, 576), (.24, 555), (.22, 541)], [1.2, 3, 3, 1.], 3.4, 1), ([(.80, 592), (.88, 570), (.80, 546), (.72, 533)], [1.2, 2.6, 2.6, .8], 3.6, 1)]
-BACK = [(a, a * .97, 492 + 5 * (i % 2), 13.) for i, a in enumerate(np.linspace(1.75, 2 * np.pi - 1.75, 11))]
+# the hair: first a wide sheet, then its hem cut into pointed tips, sheet upon sheet. The lowest layer first: stack() lays the next one on top.
+#     sheet: (angle, height, half width) from the crown to the hem        cuts: (share of the width, where the cut begins, where the tip ends, turn, flick)        lift
+both = lambda way, cuts, lift: [(way, cuts, lift), ([(-a, z, w) for a, z, w in way], [(w, c, e, -t, f) for w, c, e, t, f in cuts[::-1]], lift)]; BEHIND = np.pi
+BACK = [([(BEHIND, 599, 1.), (BEHIND, 584, .8), (BEHIND, 565, .6), (BEHIND, 533, .54), (BEHIND, 496, .5)], [(1, .68, .95, -.34, .8), (1.3, .76, 1.05, .2, -1.), (1, .66, .97, .38, 1.)], 1.),
+        *both([(2.3, 599, .9), (2.32, 584, .7), (2.36, 565, .56), (2.42, 533, .48), (2.34, 498, .46)], [(1, .66, .93, -.44, .8), (1.3, .74, 1.04, -.5, -.8), (1, .68, .96, .3, 2.6)], 1.2),
+        *both([(1.4, 599, .8), (1.42, 584, .6), (1.44, 565, .5), (1.46, 533, .46), (1.42, 500, .42)], [(1, .7, .97, -.2, 0), (1.2, .74, 1.04, .2, 0), (1, .7, .95, .24, 0)], .5),
+        *both([(1.66, 599, .8), (1.68, 584, .6), (1.72, 565, .46), (1.78, 533, .42), (1.68, 504, .4)], [(1, .66, .94, -.56, .4), (1.2, .72, 1.05, -.6, -.6)], 1.4),
+        ([(2.8, 599, .9), (2.8, 584, .62), (2.78, 565, .42), (2.8, 540, .36), (2.72, 515, .33)], [(1, .62, .9, -.4, 1.8), (1.4, .68, 1.06, -.5, 1.)], 3.2), ([(-2.86, 599, .9), (-2.84, 584, .62), (-2.8, 565, .4), (-2.8, 540, .34), (-2.72, 519, .31)], [(1.2, .6, 1.04, .44, 1.), (1, .66, .9, .5, 2.)], 3.4),
+        *both([(2.0, 599, .8), (2.0, 584, .56), (2.02, 565, .42), (2.08, 540, .36), (1.98, 518, .33)], [(1, .62, .9, -.5, 1.), (1.3, .68, 1.06, -.54, .8), (.7, .56, .78, .5, 3.4)], 3.3)]
+FRINGE = [([(0, 599, 1.5), (0, 586, 1.2), (0, 565, 1.02), (0, 547, .94), (0, 534, .88)], [(1, .62, 1.06, -.1, .6), (1, .6, .93, .08, .5), (1.3, .64, 1., .07, .5), (.8, .68, .9, -.05, .3), (1.2, .6, 1.03, -.09, .5), (1, .66, .9, -.06, .5), (1.1, .6, 1.08, .08, .6)], .8),
+          ([(-.34, 599, .9), (-.32, 586, .6), (-.3, 565, .38), (-.32, 547, .3), (-.38, 537, .27)], [(1, .6, .9, -.36, 1.), (1.5, .54, 1.04, -.28, .8)], 2.6), ([(.46, 599, .8), (.44, 586, .5), (.42, 565, .3), (.48, 547, .23), (.52, 540, .21)], [(1, .58, .92, .24, 1.), (1.3, .54, 1.06, .36, .8)], 2.8),
+          *both([(1.06, 599, .8), (1.08, 586, .6), (1.1, 565, .48), (1.14, 546, .4), (1.18, 526, .36), (1.16, 508, .32)], [(1, .62, .88, -.5, 1.), (1.3, .68, 1.04, -.5, .8), (1, .56, .84, -.4, 1.2), (.8, .5, .7, .3, 2.6)], 1.8)]
+#          single strands that stray: path of (angle at the crown .. tip, height), half widths, lift, strands
+STRAY = [([(-.12, 595), (-.18, 576), (-.24, 553), (-.22, 538)], [1.5, 4.4, 4.6, 1.8], 4.2, 2), ([(.14, 595), (.20, 576), (.24, 555), (.22, 541)], [1.2, 3, 3, 1.], 4.4, 1), ([(.80, 592), (.88, 570), (.80, 546), (.72, 533)], [1.2, 2.6, 2.6, .8], 4.6, 1)]
 
 def materials():
     k.paint('Skin', shade=(.955, .885, .865), deep=(.94, .86, .84), edge=(.99, .90, .87), at=.47, brush=.01, picture=True); k.paint('Face', shade=(.945, .87, .855), kind='face', brush=.008, picture=True)      # picture: the skin comes from its texture
@@ -53,9 +62,10 @@ def hair():
     for z in np.linspace(510, 597, 36): lim = np.radians(78) if z < 560 else 0; q = (a + np.pi) % (2 * np.pi) - np.pi; q = np.where(np.abs(q) < lim, np.sign(q + 1e-9) * lim, q); r = h(q, z, -4.5); r[:, 1] = np.where(np.abs(q) <= lim + .001, np.maximum(r[:, 1], -8), r[:, 1]) if lim else r[:, 1]; n = np.clip((z - 508) / 34, 0, 1) ** .6; r[:, 1] = np.where(r[:, 1] > 0, r[:, 1] * n, r[:, 1]); r[:, 0] *= .7 + .3 * n; P.append(r)      # it runs in at the nape, for the moment when the hair flies up
     Mesh('Hair_Cap', 'Hair', np.array(HAIR) * .74, outline=0, group='Hair').grid(np.array(P), close=True, cap=True).make()
     b = Mesh('Hair_Back', 'Hair', HAIR, group='Hair', shadow=.4)
-    for i, (a0, a1, z, w) in enumerate(BACK): k.scalp_clump(b, h, **top([(a0, 597), (a0, 583), (a0, 560), (a0, 535), ((a0 + a1) / 2, 512), (a1, z)], [3, 6.5, w * .9, w, w * .92, 5]), lift=1.5 + .8 * (i % 2), n=[5, 7, 6], split=.62, seed=i)
+    for way, cuts, lift in BACK: parts.panel(b, h, way, cuts, lift)
     b.make(); m = Mesh('Hair_Fringe', 'Hair', HAIR, group='Hair', shadow=.3)
-    for i, (P, W, l, n) in enumerate(FRINGE): k.scalp_clump(m, h, **top(P, W), lift=l, n=n, split=.6 if n in (1, 2) else .68, seed=20 + i)
+    for way, cuts, lift in FRINGE: parts.panel(m, h, way, cuts, lift)
+    for i, (P, W, l, n) in enumerate(STRAY): k.scalp_clump(m, h, **top(P, W), lift=l, n=n, split=.6, seed=20 + i)
     m.make()
 def body():                                          # first the body with its head, then the clothes: they are measured from it
     B = wear.figure(FIGURE, SKIN, (150, 90, 90), look=LOOK); eyes.build(B.head, HEAD['eye'], move=B.move); mouth.build(B.head, HEAD['mouth'], move=B.move)
