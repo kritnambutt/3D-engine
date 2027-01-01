@@ -169,6 +169,9 @@ class Rig:
                 P = J[f]; on = ((n == 10 + c) & (x * q > 0)) * 1.; d = unit(P[1] - P[0]); u = along(P, v)[1]; on = on * sm(-2.5, 3., (v - P[0]) @ d); on = soft(on, 3); e1, e2 = sm(.84, 1.16, u), sm(1.84, 2.16, u); rest = rest - H * on
                 for i, w in enumerate((1 - e1, e1 * (1 - e2), e1 * e2)): add(W, f'{sd}Hand{f}{i + 1}', H * on * w)
             add(W, sd + 'Hand', np.maximum(rest, 0))
+        h = (n == 6) | (n == 7)
+        if h.any():                                 # the head turns in one piece, and the upper neck gives way
+            h = sm(0, .5, soft(h * 1., 14)); W['Neck'] = W['Neck'] + W['Head']; W = {b: w * (1 - h) for b, w in W.items() if b != 'Head'}; W['Head'] = h
         return W
     def like(s, v, names=('Torso', 'Neck', 'Arms')):
         """What lies close to the skin moves like the skin under it: the mean weight of the nearest points of these sections."""
@@ -182,7 +185,7 @@ class Rig:
     def bind(s, how):
         """how: part -> the name of a bone it follows stiffly, or 'skin' (the body of wear.figure, and what lies close on it: a bodice, a collar, a tight sleeve) 'body' 'torso' 'arms' 'legs' 'hand', or a function (points) -> weights.
         Parts of the chains are bound already. Stops when a part was forgotten."""
-        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand, skin=lambda v, o: s.skin(v, o) if o['part'] == 'Skin' else s.like(v)); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Mouth')}, **how}; ink = lambda p: p.startswith('Ink_') and p not in how; O.sort(key=lambda o: (ink(o['part']), o['part'] != 'Skin')); done = {}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how and not ink(o['part'])]
+        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand, skin=lambda v, o: s.skin(v, o) if o['part'] == 'Skin' else s.like(v)); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Brow_L', 'Brow_R', 'Mouth')}, **how}; ink = lambda p: p.startswith('Ink_') and p not in how; O.sort(key=lambda o: (ink(o['part']), o['part'] != 'Skin')); done = {}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how and not ink(o['part'])]
         if miss: raise SystemExit('bind() needs a rule for: ' + ', '.join(miss))
         chains = {n: c['grp'] for c in s.C for n in s.names(c)}; hang = lambda p: p in s.W; s.skins = {}; own = lambda *q: [o['part'] for o in O if not ink(o['part']) and not hang(o['part']) and how.get(o['part']) in q]
         s.armature()
@@ -201,12 +204,14 @@ class Rig:
                 if Q[:, i].any(): g = o.vertex_groups.new(name=n); ix = np.flatnonzero(Q[:, i]); w = Q[ix, i]; [g.add(ix[w == u].tolist(), float(u) / 100, 'REPLACE') for u in np.unique(w)]
             o.parent = s.rig; m = o.modifiers.new('Rig', 'ARMATURE'); m.object = s.rig; o.modifiers.move(len(o.modifiers) - 1, 0)
         cloth = lambda g: [p for p in s.skins if hang(p) and any(chains.get(n) == g for n in s.skins[p][0])]
-        s.hard = dict(head=[p for p in own('Head') if p == 'Head' or p.startswith('Hair')], body=own('skin', 'body', 'torso', 'arms', 'hand'), sleeve=cloth('sleeve'), legs=[p for p in own('skin', 'legs') if p == 'Skin' or how.get(p) == 'legs']); s.solid = None; s.face(); k.SC['touch'] = json.dumps(s.meets(chains, cloth)); return s.rig
+        s.hard = dict(head=(['Skin/Head'] if k.section('Skin/Head')[0] else []) + [p for p in own('Head') if p == 'Head' or p.startswith('Hair')], body=own('skin', 'body', 'torso', 'arms', 'hand'), sleeve=cloth('sleeve'), legs=[p for p in own('skin', 'legs') if p == 'Skin' or how.get(p) == 'legs']); s.solid = None; s.face(); k.SC['touch'] = json.dumps(s.meets(chains, cloth)); return s.rig
     def meets(s, chains, cloth):
         """What must not pass through what, for touch.check(), from the roles that the parts have."""
-        at = lambda p: s.skins[p.split('/')[0]]; cut = lambda L, *q: [x for p in L for x in ([p + '/' + n for n in q] if p == 'Skin' else [p])]      # the one skin counts by its sections
+        at = lambda p: s.skins[p.split('/')[0]]; cut = s.cut
         own = lambda p, *q: any(b.endswith(q) and at(p)[1][k.section(p)[1], i].max(initial=0) > .5 for i, b in enumerate(at(p)[0])); hair = [p for p in s.skins if p not in cloth('skirt') and any(chains.get(b) in ('hair', 'front', 'ribbon') for b in s.skins[p][0])]; body = cut(s.hard['body'], 'Torso', 'Neck', 'Arms', 'Hands'); arms = [p for p in body if own(p, 'ForeArm', 'Hand')]; hands = [p for p in arms if not own(p, 'Shoulder', 'Spine2')]
-        return {'hair in the head': (hair, s.hard['head']), 'fringe in the face': (cloth('fringe'), ['Head']), 'hair in the body': (hair, body + s.hard['sleeve']), 'hair in the skirt': (hair, cloth('skirt')), 'arms in the skirt': (arms, cloth('skirt')), 'sleeves in the skirt': (s.hard['sleeve'], cloth('skirt')), 'legs through the skirt': (cloth('skirt'), cut(s.hard['legs'], 'Legs', 'Feet')), 'arms in the body': (hands + s.hard['sleeve'], [p for p in body if p not in arms])}
+        return {'hair in the head': (hair, s.hard['head']), 'fringe in the face': (cloth('fringe'), s.hard['head'][:1]), 'hair in the body': (hair, body + s.hard['sleeve']), 'hair in the skirt': (hair, cloth('skirt')), 'arms in the skirt': (arms, cloth('skirt')), 'sleeves in the skirt': (s.hard['sleeve'], cloth('skirt')), 'legs through the skirt': (cloth('skirt'), cut(s.hard['legs'], 'Legs', 'Feet')), 'arms in the body': (hands + s.hard['sleeve'], [p for p in body if p not in arms])}
+    @staticmethod
+    def cut(L, *q): return [x for p in L for x in ([p + '/' + n for n in q if k.section(p + '/' + n)[0]] if p == 'Skin' else [p])]      # the one skin counts by its sections
     def armature(s):
         n = k.NAME + ' Rig'; A = bpy.data.armatures.new(n); s.rig = rig = bpy.data.objects.new(n, A); k.put(rig, 'Rig'); A.display_type = 'STICK'; rig.show_in_front = True; w = bpy.context.window or (bpy.context.window_manager.windows[0] if len(bpy.context.window_manager.windows) else None); vl = k.SC.view_layers[0]
         if w: w.scene = k.SC
@@ -225,16 +230,16 @@ class Rig:
         r = s.rig; tip = lambda d: ' '.join(f'{v} {n}' for n, v in d.items())
         for n, d in (('eye_L', EYES), ('eye_R', EYES), ('mouth', MOUTHS)): r[n] = 0; r.id_properties_ui(n).update(min=0, max=len(d) - 1, description=tip(d))
         for n, d in (('look_x', 'eyes to the side'), ('look_y', 'eyes up and down')): r[n] = 0.; r.id_properties_ui(n).update(min=-1., max=1., description=d)
-        for o in k.SC.objects:                      # eyes in layers: every expression is a shape key of the eye, the head and the brow
+        for o in k.SC.objects:                      # every expression is a shape key of the skin, the eye, the brow and the mouth
             K = o.data.shape_keys if o.type == 'MESH' else None
             for b in (K.key_blocks[1:] if K else ()):
-                n, _, sd = b.name.partition('_'); sd = sd if sd in ('L', 'R') else o['part'][-1]; src = b.name if n == 'look' else 'eye_' + sd
-                if n != 'look' and n not in EYES: continue
+                n, _, sd = b.name.partition('_'); m = b.name[6:] if b.name.startswith('mouth ') else None; sd = sd if sd in ('L', 'R') else o['part'][-1]; src = 'mouth' if m else b.name if n == 'look' else 'eye_' + sd
+                if n != 'look' and n not in EYES and m not in MOUTHS: continue
                 if n == 'look': b.slider_min = -1
-                d = b.driver_add('value').driver; d.type = 'SCRIPTED'; v = d.variables.new(); v.name = 'v'; v.targets[0].id = r; v.targets[0].data_path = f'["{src}"]'; d.expression = 'v' if n == 'look' else f'max(0, 1 - abs(v - {EYES[n]}))'
+                d = b.driver_add('value').driver; d.type = 'SCRIPTED'; v = d.variables.new(); v.name = 'v'; v.targets[0].id = r; v.targets[0].data_path = f'["{src}"]'; d.expression = 'v' if n == 'look' else f'max(0, 1 - abs(v - {MOUTHS[m] if m else EYES[n]}))'
         for p, a, b in (('Eye_L', 'expr', 'eye_L'), ('Eye_R', 'expr', 'eye_R'), ('Mouth', 'expr', 'mouth'), ('Eye_L', 'look_x', 'look_x'), ('Eye_R', 'look_x', 'look_x'), ('Eye_L', 'look_y', 'look_y'), ('Eye_R', 'look_y', 'look_y')):
             o = k.part(p)
-            if o and (p == 'Mouth' or not o.data.shape_keys): o[a] = o.get(a, 0); d = o.driver_add(f'["{a}"]').driver; d.type = 'SUM'; v = d.variables.new(); v.name = 'v'; v.targets[0].id = r; v.targets[0].data_path = f'["{b}"]'
+            if o and not o.data.shape_keys: o[a] = o.get(a, 0); d = o.driver_add(f'["{a}"]').driver; d.type = 'SUM'; v = d.variables.new(); v.name = 'v'; v.targets[0].id = r; v.targets[0].data_path = f'["{b}"]'
 
     # ---------- poses: a frame is (turns of the bones from rest, shift of the hips, face) ----------
     def fk(s, Q, root):
@@ -370,8 +375,8 @@ class Rig:
         tied them: change it before the first act() to leave a part out."""
         if getattr(s, 'solid', None) is None:
             H = s.hard; own = {n: c['par'] for c in s.C for n in s.names(c)}
-            def flat(p): K, Q = s.skins[p]; N = sorted({own.get(b, b) for b in K}); return N, np.stack([sum(Q[:, i] for i, b in enumerate(K) if own.get(b, b) == n) for n in N], 1)
-            sk = {p: flat(p) for g in H.values() for p in g}; s.flat = sk; s.solid = dict(zip(H, k.share(lambda g: touch.solids(H[g], sk, above=s.J['hip'][2] - 40 if g == 'body' else None) if H[g] and g != 'legs' else [], list(H))))      # the legs push the skirt as a hull, see swing()
+            def flat(p): K, Q = s.skins[p.split('/')[0]]; N = sorted({own.get(b, b) for b in K}); return N, np.stack([sum(Q[:, i] for i, b in enumerate(K) if own.get(b, b) == n) for n in N], 1)
+            sk = {p.split('/')[0]: flat(p) for g in H.values() for p in g}; H = {g: s.cut(L, *k.SECTIONS[:6]) if g == 'body' else L for g, L in H.items()}; s.flat = sk; s.solid = dict(zip(H, k.share(lambda g: touch.solids(H[g], sk, above=s.J['hip'][2] - 40 if g == 'body' else None) if H[g] and g != 'legs' else [], list(H))))      # the legs push the skirt as a hull, see swing()
         return s.solid
     def path(s, DD, sub):
         """Turn and shift of every body bone at every small step, frame -1 to 0 first."""
@@ -427,7 +432,7 @@ class Rig:
         d = np.diff(P, axis=1); l = np.linalg.norm(d, axis=2); u = d / np.maximum(l, 1e-9)[..., None]; u[l < 1e-6] = (0, 0, -1); dn = np.array([0, 0, -1.]); Rp, Tp = R_[:, par], T_[:, par][:, :, None]; rings = {}
         for i, c in enumerate(C):
             if c['grp'] in ('skirt', 'sleeve'): rings.setdefault(c['n'].rstrip('0123456789'), []).append(i)
-        fr = np.flatnonzero([c['grp'] == 'fringe' for c in C]); hd = verts(k.part('Head')) if len(fr) and k.part('Head') else np.zeros((2, 3)); mid = (hd[:, :2].min(0) + hd[:, :2].max(0)) / 2; r0 = np.linalg.norm(P[fr][..., :2] - mid, axis=-1)
+        fr = np.flatnonzero([c['grp'] == 'fringe' for c in C]); hd = k.points('Head') if len(fr) and k.section('Head')[0] else np.zeros((2, 3)); mid = (hd[:, :2].min(0) + hd[:, :2].max(0)) / 2; r0 = np.linalg.norm(P[fr][..., :2] - mid, axis=-1)
         def turns(x, R0):                           # the turn of every bone of the chains, from where the joints are
             cur = R0; R = np.zeros((nc, M, 3, 3)); R[:, M - 1] = I3
             for m in range(1, M): td = np.einsum('cij,cj->ci', cur, u[:, m - 1]); cur = arc(td, np.where(on[:, m:m + 1], x[:, m] - x[:, m - 1], td)) @ cur; R[:, m - 1] = cur

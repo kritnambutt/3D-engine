@@ -82,19 +82,34 @@ def keys():
             if not o.data.shape_keys: o.shape_key_add(name='Basis', from_mix=False)
             b = o.shape_key_add(name=n[4:], from_mix=False); b.data.foreach_set('co', verts(o).ravel() * S + d); b.value = 0.
             if 'look' in n: b.slider_min = -1.
-def feel(kind='open', look=(0., 0.), right=None):
-    """Shows one expression of the eyes without a rig. right: another one for the right eye."""
+def feel(kind='open', look=(0., 0.), right=None, mouth='smile'):
+    """Shows one expression without a rig. right: another one for the right eye."""
     for o in SC.objects:
         for b in (o.data.shape_keys.key_blocks[1:] if o.type == 'MESH' and o.data.shape_keys else ()):
-            r = b.name.endswith('_R') or o.get('part') == 'Eye_R'; b.value = look['xy'.index(b.name[-1])] if b.name.startswith('look') else float(b.name.split('_')[0] == ((right or kind) if r else kind))
+            r = b.name.endswith('_R') or str(o.get('part')).endswith('_R'); b.value = look['xy'.index(b.name[-1])] if b.name.startswith('look') else float(b.name == 'mouth ' + mouth) if b.name.startswith('mouth') else float(b.name.split('_')[0] == ((right or kind) if r else kind))
 def part(n): return next((o for o in SC.objects if o.get('part') == n), None)
-SECTIONS = ('Torso', 'Neck', 'Arms', 'Hands', 'Legs', 'Feet')
+SECTIONS = ('Torso', 'Neck', 'Arms', 'Hands', 'Legs', 'Feet', 'Head', 'Ears')
 def section(p):
-    """(object, which of its points) for a part, or for a section of the one skin: 'Skin/Arms'."""
+    """(object, which of its points) for a part, or for a section of the one skin: 'Skin/Arms'. 'Head' is the head on the skin, unless a part has that name."""
     n, _, q = p.partition('/'); o = part(n)
+    if o is None and n == 'Head': o, q = part('Skin'), 'Head'
     if o is None: return None, None
     if not q: return o, np.ones(len(o.data.vertices), bool)
-    s = read(o, 'Sec'); return o, np.where(s > 9, 3, s) == SECTIONS.index(q)
+    s = read(o, 'Sec'); s = np.where(s > 9, 3, s) == SECTIONS.index(q); return (o, s) if s.any() else (None, None)
+def points(p): o, on = section(p); return verts(o)[on] if o else np.zeros((0, 3))
+def sections(names):
+    """[(object, which of its points)] for some names. Sections of the same skin come together, so the skin between two of them stays whole."""
+    D = {}
+    for p in names:
+        o, on = section(p)
+        if o is not None: D[o.name] = (o, D[o.name][1] | on) if o.name in D else (o, on)
+    return list(D.values())
+def surf(names):
+    """Points and faces of some parts or sections together, for a tree."""
+    V, F, n = [], [], 0
+    for o, on in sections(names): ix = np.cumsum(on) - 1 + n; V.append(verts(o)[on]); F += [[int(ix[a]) for a in q.vertices] for q in o.data.polygons if all(on[a] for a in q.vertices)]; n += len(V[-1])
+    return np.concatenate(V) if V else np.zeros((0, 3)), F
+def wrap(names): V, F = surf(names); return BVHTree.FromPolygons(V.tolist(), F)
 def read(o, n): a = o.data.attributes[n]; v = np.zeros(len(a.data), 'i4' if a.data_type == 'INT' else 'f4'); a.data.foreach_get('value', v); return v
 def verts(ob): v = np.zeros(len(ob.data.vertices) * 3); ob.data.vertices.foreach_get('co', v); return v.reshape(-1, 3) / S
 
@@ -125,18 +140,22 @@ def ratio(lit, shade):
     """What to give paint() as shade= so that a mesh of colour `lit` has the colour `shade` in the shade. Both 0-255 from `sheet.py sizes`."""
     return tuple(float(v) for v in lin(shade) / np.maximum(lin(lit), 1e-3))
 KEY = unit([-.50, -.62, .60]); KEYFACE = unit([-.35, -.80, .48]); KEYHAIR = unit([-.22, -.50, .84])
-def paint(name, shade=(.90, .86, .92), deep=(.88, .84, .90), edge=(.97, .92, .93), at=.52, soft=.03, brush=.03, grain=(6., 16.), gloss=0., kind='cloth', shine=(252, 240, 250), shine_k=.68, shine_w=1.):
+def paint(name, shade=(.90, .86, .92), deep=(.88, .84, .90), edge=(.97, .92, .93), at=.52, soft=.03, brush=.03, grain=(6., 16.), gloss=0., kind='cloth', shine=(252, 240, 250), shine_k=.68, shine_w=1., picture=False):
     """Painted cartoon material. The lit colour is the colour you give the mesh. `shade` multiplies it in the shade, `deep` in the
     folds, `edge` is the warm line between light and shade. at: more = more shade. brush: strength of the strokes.
     shade and deep multiply LINEAR colour: get them from two colours of the sheet with ratio(lit, shade).
     shine, shine_k, shine_w: colour, strength and width of the highlight on hair.
+    picture: the colour comes from the picture of the skin (skin.py) and not from the points.
     kind: 'cloth', 'hair' (one light over the whole head, zigzag highlight), 'face' (always bright), 'metal' (use gloss=.8)."""
+    if picture: paint(name + ' Ink', shade, deep, edge, at, soft, brush, grain, gloss, kind)            # the pen lines on the skin have no picture
     m = MAT[name] = new_mat(name); g = G(m); mul = lambda c: (*[float(v) for v in c], 1.); geo = g.n('NewGeometry').outputs; n = geo['Normal']; f = g.sep(g.attr('Flow')['Vector']); b = g.n('SeparateColor'); bk = g.attr('Bk'); g.L(bk['Color'], b.inputs[0]); cast, ao = b.outputs[0], b.outputs[1]; base = g.attr('Col')['Color']
+    if picture: q = g.n('TexImage'); q.label = 'skin'; u = g.n('UVMap'); u.uv_map = 'Skin'; g.L(u.outputs[0], q.inputs[0]); base = g.mix(1., q.outputs[0], g.attr('Wash')['Color'], 'MULTIPLY')
     fine = g.M('SUBTRACT', g.noise(g.comb(g.M('DIVIDE', f[0], grain[0]), g.M('DIVIDE', f[1], grain[1]), g.M('MULTIPLY', f[2], 3.1)), 1., 3.), .5); wash = g.noise(g.comb(g.M('DIVIDE', f[0], grain[0] * 1.6), g.M('DIVIDE', f[1], grain[1] * 3), g.M('MULTIPLY', f[2], 5.3)))
     if kind == 'hair':
         p = g.sep(g.attr('Rest')['Vector']); hx, hy, hz = p[0], g.M('SUBTRACT', p[1], HEAD['y']), p[2]; r = g.V('NORMALIZE', g.comb(hx, hy, g.M('MAXIMUM', g.M('SUBTRACT', hz, HEAD['z']), 0.))); n = g.V('NORMALIZE', g.V('ADD', g.V('SCALE', n, k=.30), g.V('SCALE', r, k=.70)))
     key = KEYFACE if kind == 'face' else KEYHAIR if kind == 'hair' else KEY; hl = g.M('MULTIPLY_ADD', g.V('DOT_PRODUCT', n, tuple(map(float, key))), .5, .5); j = g.M('ADD', hl, g.M('MULTIPLY', fine, .02 if kind == 'face' else .09))
-    at = .16 if kind == 'face' else at; lit = g.M('MULTIPLY', g.step(j, at, at + soft), g.step(g.M('ADD', cast, g.M('MULTIPLY', fine, .3)), .42, .54)); band = g.M('MULTIPLY', g.step(j, at - .08, at), g.M('SUBTRACT', 1., lit))
+    at = .16 if kind == 'face' else at; lit = g.M('MULTIPLY', g.step(j, at, at + soft), g.step(g.M('ADD', cast, g.M('MULTIPLY', fine, .04 if kind == 'face' else .3)), .42, .54)); band = g.M('MULTIPLY', g.step(j, at - .08, at), g.M('SUBTRACT', 1., lit))
+    if kind == 'face': band = g.M('MULTIPLY', band, g.step(cast, .42, .54))      # a shadow that something throws on the face or the neck has no warm edge
     tone = g.M('MULTIPLY_ADD', g.M('SUBTRACT', wash, .5), brush * 4, 1.); base = g.mix(1., base, g.comb(tone, tone, tone), 'MULTIPLY'); s1 = g.mix(1., base, mul(shade), 'MULTIPLY'); fold = g.M('SUBTRACT', 1., g.step(g.M('ADD', ao, g.M('MULTIPLY', fine, .2)), .18, .40)); fold = g.M('MULTIPLY', fold, 0. if kind == 'face' else .9)
     c = g.mix(lit, g.mix(fold, s1, g.mix(1., s1, mul(deep), 'MULTIPLY')), g.mix(g.M('MULTIPLY', fold, .45), base, s1)); c = g.mix(g.M('MULTIPLY', band, .7), c, g.mix(1., base, mul(edge), 'MULTIPLY'))
     if gloss: h = g.V('NORMALIZE', g.V('ADD', geo['Incoming'], tuple(map(float, KEY)))); c = g.mix(g.M('MULTIPLY', g.step(g.V('DOT_PRODUCT', geo['Normal'], h), .93, .95), gloss), c, (1., .95, .85, 1.), 'SCREEN')
@@ -182,8 +201,12 @@ class Mesh:
         add('Col', 'FLOAT_COLOR', np.c_[lin(C), np.ones(n)]); add('Line', 'FLOAT_COLOR', np.c_[np.broadcast_to(lin(s.line), V.shape) if getattr(s, 'thin', None) is None else np.where(s.thin[:, None] < .4, lin(s.color * [.80, .62, .60]), lin(s.line)), np.ones(n)]); add('Bk', 'FLOAT_COLOR', np.ones((n, 4))); add('Flow', 'FLOAT_VECTOR', np.concatenate(s.W)); add('Rest', 'FLOAT_VECTOR', V)
         for q, d in getattr(s, 'K', {}).items(): add('Key ' + q, 'FLOAT_VECTOR', np.asarray(d, float) * S)
         me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.materials.append(MAT[s.mat]); me.materials.append(MAT['Outline'])
-        if getattr(s, 'also', None): me.materials.append(MAT[s.also[0]]); me.materials.append(MAT['Outline']); me.polygons.foreach_set('material_index', np.where(s.also[1], 2, 0).astype('i4'))       # a second paint for some of the faces
+        if getattr(s, 'also', None):                 # another paint for some of the faces: [(material, which faces), ...]
+            ix = np.zeros(len(me.polygons), 'i4')
+            for i, (mt, on) in enumerate(s.also if isinstance(s.also, list) else [s.also]): me.materials.append(MAT[mt]); me.materials.append(MAT['Outline']); ix[np.asarray(on, bool)] = 2 * i + 2
+            me.polygons.foreach_set('material_index', ix)
         if getattr(s, 'sh', None) is not None: me.attributes.new('Sh', 'FLOAT', 'POINT').data.foreach_set('value', np.asarray(s.sh, 'f4'))       # `shadow`, point by point
+        if getattr(s, 'fix', None) is not None: me.attributes.new('Fix', 'FLOAT', 'POINT').data.foreach_set('value', np.asarray(s.fix, 'f4'))    # a shadow that is always there, like the one a chin throws on the neck
         ob = put(bpy.data.objects.new(f'{NAME} {s.name}', me), s.group); ob['part'] = s.name; ob['shadow'] = s.shadow
         if s.thick: m = ob.modifiers.new('Thick', 'SOLIDIFY'); m.thickness = s.thick * S; m.offset = -1
         if s.w: m = ob.modifiers.new('Outline', 'SOLIDIFY'); m.thickness = s.w * S; m.offset = 1; m.use_flip_normals = True; m.material_offset = 1; m.use_rim = False
@@ -212,7 +235,8 @@ class shell:
 
 # ---------- head and face ----------
 class Face:
-    """The head: one smooth skin with no eye sockets. The eyes and the mouth are pictures that lie on it (see sheets()).
+    """The old head, only for characters that were built with it: a smooth shape of its own, eyes and mouth as pictures on it (see sheets()).
+    A new one is part of the body, with real hollows for the eyes: T['head'] of wear.figure, see head.py.
     rows: (z, half width, front y, back y) from the chin up. nose: rows (z, front y) of the side view, for the middle line only."""
     def __init__(s, rows, nose, brow):
         s.t = table(rows); s.n = table(nose); s.z0, s.z1 = rows[0][0], max(r[0] for r in rows); s.z0 = min(r[0] for r in rows); s.brow = brow; s.k = (s.z1 - s.z0) / 92
@@ -382,6 +406,7 @@ def bake():
             e = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); g = np.bincount(e.ravel(), minlength=len(q)) + 1.
             for _ in range(9 if str(o.get('part')).startswith('Hair') else 3): q[:, :2] = (q[:, :2] + np.stack([np.bincount(e[:, 0], q[e[:, 1], c], len(q)) + np.bincount(e[:, 1], q[e[:, 0], c], len(q)) for c in (0, 1)], 1)) / g[:, None]
             q[:, 0] = 1 - own.get(i, sh[i]) * (1 - q[:, 0])
+            if 'Fix' in me.attributes: q[:, 0] = np.minimum(q[:, 0], 1 - read(o, 'Fix'))
         me.attributes['Bk'].data.foreach_set('color', q.astype('f4').ravel())
 def normals(o): n = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('normal', n); return n.reshape(-1, 3)
 def share(f, jobs):
@@ -421,13 +446,18 @@ def wash(step):
     for o in SC.objects:
         g = step.get(o.get('part'))
         if not g or o['part'].startswith('Eye'): continue
-        c = np.zeros(len(o.data.vertices) * 4, 'f4'); a = o.data.attributes['Col'].data; a.foreach_get('color', c); c = c.reshape(-1, 4); c[:, :3] *= np.exp(blend3(verts(o), np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float)) * seen(o)[:, None]); a.foreach_set('color', c.ravel()); o.data.update()
+        at = lambda g: blend3(verts(o), np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float)); d = at(g) * seen(o)[:, None]
+        if o['part'] == 'Skin' and (on := section('Skin/Head')[1]) is not None:     # the head has a light of its own, and the two meet softly at the neck
+            w = on | section('Skin/Ears')[1] if section('Skin/Ears')[0] else on; w = ease(o, w.astype(float), 6)[:, None]; d = d * (1 - w) + (at(step['Head']) * w if step.get('Head') else 0)
+        for n in ('Col', 'Wash'):
+            if n in o.data.attributes: c = np.zeros(len(o.data.vertices) * 4, 'f4'); a = o.data.attributes[n].data; a.foreach_get('color', c); c = c.reshape(-1, 4); c[:, :3] *= np.exp(d); a.foreach_set('color', c.ravel())
+        o.data.update()
 def rewash(path):
     if os.path.exists(path): [wash(s) for s in np.load(path, allow_pickle=True)['steps']]
 def push(step):
     """One step of `fit.py push` on the parts of the scene: a soft push on a lattice per group. refit() repeats all steps in a build.
     A group with 'over' (hair over the head) never sinks into those parts: what lay outside stays outside."""
-    tree = lambda names: BVHTree.FromPolygons(*(lambda V, F: (np.concatenate(V).tolist(), F))(*_joined([o for o in SC.objects if o.get('part') in names]))); old = {n: tree(g['over']) for n, g in step.items() if g.get('over')}
+    tree = wrap; old = {n: tree(g['over']) for n, g in step.items() if g.get('over')}
     for n, g in step.items():
         lo, h, m, X = np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float); new = tree(g['over']) if n in old else None
         for o in SC.objects:
@@ -455,7 +485,7 @@ def moved(P, name, path):
 def outside(names, over, gap=.8, axis=(0., -4.), r=4.):
     """Lifts ornaments (a butterfly, a clip, a crown) out of what they lie on: seen from the upright line `axis` they end up outside of
     the parts in `over`. Neighbours within r move along, so thin things keep their thickness. After the parts are made, and after refit()."""
-    V, F = _joined([part(n) for n in over]); T = BVHTree.FromPolygons(np.concatenate(V).tolist(), F); c = np.array([*axis, 0.])
+    T = wrap(over); c = np.array([*axis, 0.])
     for o in [part(n) for n in names]:
         v = verts(o); d = v - c; d[:, 2] = 0; R = np.linalg.norm(d, axis=1); d /= np.maximum(R, 1e-6)[:, None]; need = np.zeros(len(v))
         for i in range(len(v)):
@@ -463,6 +493,11 @@ def outside(names, over, gap=.8, axis=(0., -4.), r=4.):
             if h is not None: need[i] = max(0., math.hypot(h[0] - c[0], h[1] - c[1]) + gap - R[i])
         if need.max() <= 0: continue
         t = KDTree(len(v)); [t.insert(Vector(x), i) for i, x in enumerate(v)]; t.balance(); most = np.array([max(need[j] * (1 - .5 * q / r) for _, j, q in t.find_range(Vector(x), r)) for x in v]); place(o, v + d * most[:, None])
+def ease(o, a, times=1):
+    """Values on the points of a mesh, each the mean of itself and its neighbours."""
+    e = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); n = len(a); c = np.bincount(e.ravel(), minlength=n) + 1.
+    for _ in range(times): a = (a + np.bincount(e[:, 0], a[e[:, 1]], n) + np.bincount(e[:, 1], a[e[:, 0]], n)) / c
+    return a
 def loose(o):
     """Which loose piece of the mesh every point belongs to, and the edges."""
     L = np.arange(len(o.data.vertices)); e = np.zeros(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
@@ -474,7 +509,7 @@ def apart(names, under=(), gap=.8, rise=False, axis=(0., -4.)):
     """Two layers that lie within a hair's breadth of each other flicker and tear in a close-up, mostly after refit(). This keeps every loose
     piece (lock) of `names` at least gap away from the parts in `under` and from the pieces made before it: above where it mostly lies above,
     below where it mostly lies below, so the two cross in one clean line. rise=True: always above, for hair on skin."""
-    c = np.array([*axis, 0.]); low = [BVHTree.FromPolygons(*(lambda V, F: (V[0].tolist(), F))(*_joined([part(n)]))) for n in under]
+    c = np.array([*axis, 0.]); low = [wrap([n]) for n in under]
     for o in [part(n) for n in names]:
         v = verts(o); L, e = loose(o); d = v - c; d[:, 2] = 0; R = np.linalg.norm(d, axis=1); d /= np.maximum(R, 1e-6)[:, None]; out = (normals(o) * d).sum(1) > .15; P = np.array([list(p.vertices)[:4] if len(p.vertices) > 3 else [*p.vertices, p.vertices[2]] for p in o.data.polygons]); trees, moved_ = list(low), 0
         for q in np.unique(L):
@@ -495,7 +530,7 @@ def stack(names, under=(), gap=.5, mid=(0., -4., 545.), soft=10, most=9.):
     lowest layer first. mid: the middle of the head; hair above it is lifted up, hair below it straight out."""
     mid = np.asarray(mid, float); T, up = [], 0
     def tree(v, F): T.append((v.min(0) - most, v.max(0) + most, BVHTree.FromPolygons(v.tolist(), F), v))
-    for n in under: V, F = _joined([part(n)]); tree(V[0], F)
+    for n in under: tree(*surf([n]))
     for o in [part(n) for n in names]:
         v = verts(o); L, e = loose(o); N = normals(o); f = np.zeros(len(v) * 3, 'f4'); o.data.attributes['Flow'].data.foreach_get('vector', f); far = f.reshape(-1, 3)[:, 1]; own = {}; [own.setdefault(L[p.vertices[0]], []).append(list(p.vertices)) for p in o.data.polygons]; pos = np.zeros(len(v), int)
         for q in np.unique(L):
@@ -535,6 +570,7 @@ def ink(path, parts, lift=.25, least=6.):
     A = np.concatenate(V); T = BVHTree.FromPolygons(A.tolist(), F); L = json.load(open(path)); az = np.radians(sorted({q['az'] for q in L})); C = {}; M = {}
     for i, o in enumerate(O):
         if 'Col' in o.data.attributes: c = np.zeros(len(o.data.vertices) * 4, 'f4'); o.data.attributes['Col'].data.foreach_get('color', c); C[i] = c.reshape(-1, 4)[:, :3]
+    face = {i: (section('Skin/Head')[1]) for i, o in enumerate(O) if o['part'] == 'Skin' and section('Skin/Head')[0]}       # on the face nothing is drawn: it is modelled
     first = np.cumsum([0] + [len(v) for v in V]); inv = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055) * 255
     for q in L:
         a = math.radians(q['az']); r, d = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0]); run = []; P = spline(np.c_[np.array(q['p'], float), np.zeros(len(q['p']))], max(4, len(q['p']) * 2))[:, :2]
@@ -542,10 +578,10 @@ def ink(path, parts, lift=.25, least=6.):
             if len(run) > 2:
                 i = run[0][0]; X = np.array([p[1] for p in run]); N = unit(np.array([p[2] for p in run]))
                 if np.linalg.norm(np.diff(X, axis=0), axis=1).sum() >= least:
-                    j = O[i]['part']; m = M.get(j) or M.setdefault(j, Mesh('Ink_' + j, O[i].data.materials[0].name[len(NAME) + 1:], (0, 0, 0), outline=0, group=O[i].users_collection[0].get('group', ''), shadow=float(O[i].get('shadow', 1)))); c = inv(np.array([p[3] for p in run])) * (1 - q['dark'] * np.array([1.05, 1.1, .85])); t = np.linspace(0, 1, len(X)); w = q['w'] * np.minimum(1, np.minimum(t, 1 - t) * 6 + .15); Tn = unit(np.gradient(X, axis=0)); S_ = unit(np.cross(Tn, N)); m.grid(np.stack([X + N * lift * .3 - S_ * w[:, None], X + N * lift, X + N * lift * .3 + S_ * w[:, None]], 1), np.repeat(c.clip(0, 255)[:, None], 3, 1), flip=None)
+                    j = O[i]['part']; m = M.get(j) or M.setdefault(j, Mesh('Ink_' + j, (lambda q: q + ' Ink' if q + ' Ink' in MAT else q)(O[i].data.materials[0].name[len(NAME) + 1:]), (0, 0, 0), outline=0, group=O[i].users_collection[0].get('group', ''), shadow=float(O[i].get('shadow', 1)))); c = inv(np.array([p[3] for p in run])) * (1 - q['dark'] * np.array([1.05, 1.1, .85])); t = np.linspace(0, 1, len(X)); w = q['w'] * np.minimum(1, np.minimum(t, 1 - t) * 6 + .15); Tn = unit(np.gradient(X, axis=0)); S_ = unit(np.cross(Tn, N)); m.grid(np.stack([X + N * lift * .3 - S_ * w[:, None], X + N * lift, X + N * lift * .3 + S_ * w[:, None]], 1), np.repeat(c.clip(0, 255)[:, None], 3, 1), flip=None)
             run.clear()
         for x, z in P:
-            h = T.ray_cast(Vector(r * x - d * 600 + (0, 0, z)), Vector(d), 1300); i = own[h[2]] if h[0] is not None else -1; ok = i >= 0 and i in C and fits(O[i]['part'])
+            h = T.ray_cast(Vector(r * x - d * 600 + (0, 0, z)), Vector(d), 1300); i = own[h[2]] if h[0] is not None else -1; ok = i >= 0 and i in C and fits(O[i]['part']) and not (i in face and face[i][F[h[2]][0] - first[i]])
             if ok: nn = np.array(h[1]); nn = nn if nn @ d < 0 else -nn; f = [-nn @ np.array([-math.sin(b), math.cos(b), 0]) for b in az]; ok = -nn @ d > max(f) - .12
             if ok and run and (run[-1][0] != i or np.linalg.norm(np.array(h[0]) - run[-1][1]) > 9): flush()
             if ok: run.append((i, np.array(h[0]), nn, C[i][[k - first[i] for k in F[h[2]]]].mean(0)))

@@ -3,7 +3,7 @@
 For "make a 3D model of this character" with a design sheet, a turnaround or a single picture. You build it from tables of numbers with a script, measure it against the sheet, and **keep correcting by yourself until it is about 90% alike**. Read [cartoon-style.md](cartoon-style.md) first.
 
 ## Contents
-Where it runs · 1 Read the sheet · 2 The eyes and the mouth · 3 First build · Hair in locks · A body, and clothes that come off · 4 The loop to 90% · The last few units: `fit.py` · What to change for what you see · 5 Show it in Blender · Show how it is built · 6 Report
+Where it runs · 1 Read the sheet · 2 The grey sculpt: head and body in one piece · The eyes, the brows and the mouth · The skin, a picture of its own · 3 First build · Hair in locks · Clothes that come off · 4 The loop to 90% · The last few units: `fit.py` · What to change for what you see · 5 Show it in Blender · Show how it is built · 6 Report
 
 ## Where it runs
 
@@ -11,11 +11,11 @@ Set a folder for the work. In this repo use `export/characters/<name>-blender/`.
 
 ```sh
 mkdir -p W && cp <skill>/scripts/*.py W/ && cp W/starter.py W/build.py      # W = the work folder
-python3 -m venv W/.venv && W/.venv/bin/pip install opencv-python-headless numpy scipy bpy
+python3 -m venv W/.venv && W/.venv/bin/pip install opencv-python-headless numpy scipy pillow bpy
 ```
 
 - `sheet.py` and `face_paint.py` need `cv2`. Blender's own Python doesn't have it, so run them with the venv. `fit.py` needs `bpy`, `cv2` and `scipy` together, so it runs only there. If `pip install bpy` finds nothing, the Python version is the wrong one: the page of `bpy` on PyPI names it.
-- `toon_kit.py`, `parts.py` and `eyes.py` need only `bpy` and `numpy`. `body.py`, `wear.py`, `swing.py` and `touch.py` need `scipy` too, so a build with a body does. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
+- `toon_kit.py`, `parts.py` and `eyes.py` need only `bpy` and `numpy`. `body.py`, `head.py`, `skin.py`, `wear.py`, `swing.py` and `touch.py` need `scipy` too, so a build with a body does. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
 - Do the rounds headless when you can: one takes 10 to 20 seconds, a rich character 15 to build and 30 to draw. Shadows are worked out on all cores (`TOON_ONE=1` for one). Put the result into the open Blender after the first build, then every few rounds, so the person can watch it.
 - No headless Blender? Run `build.py` through Blender MCP for every round. It writes the same `renders/`.
 - Add `.venv`, `work`, `renders`, `*.npz` and `ink.json` to an ignore file, or remove them at the end. The last two are measured from the sheet, so they stay as private as the sheet.
@@ -73,20 +73,66 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 
 **Only one picture?** Score that view, and design the rest in the same style. Say so in the report.
 
-## 2. The eyes and the mouth
+## 2. The grey sculpt: head and body in one piece
 
-**Eyes: `eyes.py`, flat layers behind a real opening in the face.** `starter.py` shows the three lines:
+**This comes before eyes, skin, hair and clothes.** `wear.figure(FIGURE, ...)` makes one closed mesh, the part `Skin`: skull, face, ears, neck, trunk, arms, hands with fingers, legs and feet share their points. The head is `FIGURE['head']` (`head.py`), the rest the other tables (`body.py`). Look at it in grey until it is right:
 
-```python
-E = JOB['face']['eye']                                      # x, z, w, h, iris (one colour, or three from top to bottom), and what you want to change
-f = k.Face(HEAD, NOSE, brow=549); f.build(SKIN, ..., eyes=eyes.Eye(E)); eyes.build(f, E, group='Eyes')
+```sh
+python build.py clay        # clay/: the whole body and the head close, 0, 35 and 90 degrees, each with and without its triangles
 ```
 
-Each eye is 11 loose pieces: a white plate, the shadow of the lid, iris, pupil, two lights, a glow, the lash line with its corner, the crease, the brow. The iris is bigger than what you see of it, and the lids cover the rest. Half, closed, happy, angry, sad, surprised and the look to all sides are shape keys on the skin and the plates together, so they mix, and a blink is a movement. Compare the eye with the enlarged face of the sheet and change the numbers in `E` (`iris_w`, `iris_tall`, `tilt`, `thick`, `tail`, `crease`, `brow`, `lash`) until it reads as the same person.
+**The head** needs a few heights and the outline of the face from the front view. `head.cartoon` knows the rest: the proportions of a cartoon head from the side (cartoon-style.md, Head and face).
 
-**Mouth:** `python face_paint.py job.json` paints it with all expressions, a picture that lies on the curve of the face. Open `face/preview.png`. (Its eyes are drawn with the same numbers. They serve as a quick preview of an eye, nothing uses them on the model.)
+```python
+EYE, LIPS = JOB['face']['eye'], {**JOB['face']['mouth'], 'nose': z under the nose}
+HEAD = head.cartoon(EYE, LIPS, chin=500.6, crown=585, front=-41.4,     # heights, and the y of the forehead. crown: the top of the SKULL, about 1/6 of the head below the top of the hair
+                    face=[(z, half width), ...],                       # 8 to 12 rows of the face in the front view, from the chin up to the eyes
+                    wide=29.4, nose=1, muzzle=1,                       # half width of the skull (.37 of its height), how far nose and mouth stand out
+                    ears=dict(y=3, z=527, size=16.5, out=1), form=dict(brow=1, hollow=1, cheek=1, lips=1, chin=1))
+```
 
-`face.png` in `work/` shows sheet and model side by side after each score.
+- **Never read the crown off the sheet:** it only shows the hair. A skull that fills the hair looks like a long forehead with a thin cap. Put `crown` low and let the hair stand off it.
+- The jaw gets its corner in the rows of `face` at the height of the mouth. Rows at the chin stand close together (1 to 3 units), or it is pointed.
+- Compare with the side view of the sheet: nose, lips and chin within 2 units. Shorter or longer: `nose` and `muzzle`, .8 to 1.2. **The lip line must show from the side.**
+- It returns plain tables, and any of them can be replaced: `rows` (z, half width, front y, back y, y of the widest place), `nose` (the middle line of the face from the side) and `muzzle` (the same line without the nose). For a head that isn't a cartoon, write them by hand.
+- `form` says how strong each form is: `brow` the ridge that carries the eyebrow, `hollow` the dip the eye lies in and the deeper one beside the nose, `cheek`, `lips`, `chin`. 1 is a soft young face. 1.5 in `brow` and `hollow` gives a stronger one, .5 a doll.
+- The eye is an opening with a real socket behind it, the mouth a cut between two lips with a pocket behind it. Loops of faces run round each of them, so they open and close without creases.
+- The neck ends inside the head: the last rows of `neck` go on behind the jaw to about the height of the ear hole. Under the chin both melt into each other.
+- Every head made with `head.py` has the same points in the same order. So eyes, mouth and hair of one character fit another one.
+
+**The body**, in the same way: the tables are the body without a chest (`torso`), the chest (`bust`, so a slider can change it), paths with radii for neck, arm, leg and foot, and muscles and bones laid on with `add` (seat, knee, heel, collar bone) or cut in with `cut` (the spine). Give legs and arms their real outline: a thigh that tapers to the knee, a calf, an ankle. A path may not run back on itself, so the leg ends where the foot begins. Measure a little inside the clothes of the sheet.
+
+- Never put a body together from tubes stuck into each other, or set a head on a neck: shoulders, hips and throat look like a jointed doll, and clothes measured on it have no shape to follow. `body.py` melts the volumes of the tables into one surface and lays an even net of four-sided faces on it, with loops round the eyes, the mouth, each chest, the shoulder, the armpit, the hip and each finger.
+- That is how sculptors block a figure out by hand too, and what to keep if you model one in an open Blender: start with one ring round the rib cage, mirrored. Keep the faces large and four-sided until the outline is right. **Pull the arm, the neck with the head, and the leg out of openings in the trunk** and never add them as separate pieces. For the face: a ring of faces round each eye, drawn on the front view and then set back in the side view. A strip down the middle line, laid on the profile: bridge, nose, lips, chin. Rings round the mouth. Then fill the cheek between them, the jaw, the forehead and the back of the skull, and pull the neck out of the head. Compare the front and the side by turns after every change. Subdivide, and only then smooth. Ears, collar bones and other small forms come last.
+- **Turn the grey figure round before you go on.** Flat spots, a step at the throat, a hollow shoulder or a face that isn't one yet will show in colour and in the clothes later. It is a clay mannequin: one colour, smooth, no inner suit and no anatomical detail. For a character who is, or might be, a minor leave a plain base layer on and don't show the bare body.
+
+### The eyes, the brows and the mouth
+
+```python
+B = wear.figure(FIGURE, SKIN, LINE, look=LOOK)
+eyes.build(B.head, HEAD['eye'], move=B.move); mouth.build(B.head, HEAD['mouth'], move=B.move)
+```
+
+- `eyes.py` lays flat meshes into the socket: a white plate, the shadow of the lid, iris, pupil, two lights, a glow, then the lash line with its corner and the crease on the lid. The iris is bigger than what you see of it, and the lids cover the rest. The brows are parts of their own, `Brow_L` and `Brow_R`, and lie on the ridge.
+- `mouth.py` makes the lip line, teeth, tongue and the dark inside, behind the cut.
+- Half, closed, happy, angry, sad, surprised, the look to all sides and the mouths `smile laugh a o i frown grin gasp` are shape keys on the skin and the plates together. They mix, so a blink is a movement. Try them without bones: `k.feel('happy', mouth='laugh')`.
+- Compare the eye with the enlarged face of the sheet and change its numbers (`iris_w`, `iris_tall`, `tilt`, `thick`, `tail`, `crease`, `brow`, `lash`) until it reads as the same person. `work/face.png` shows sheet and model side by side after each score. For a quick look before the first build, `python face_paint.py job.json` draws eyes and mouth from the same numbers (`face/preview.png`). Nothing of that drawing goes on the model.
+- A new kind of eye, or a changed rim? Look at every expression in grey and close. A fold at a corner shows there first.
+
+### The skin, a picture of its own
+
+The sculpt has no colour. `skin.py` lays it out flat (head, trunk, arms, hands, legs, soles, the seams behind and inside where nobody looks) and paints a picture on it from a recipe, 2048 pixels wide:
+
+```python
+LOOK = dict(blush=(250, 200, 188), lips=.28, nose=.8)                                   # the skin this character is built with
+import skin; skin.put(B, dict(base=(214, 168, 136), freckles=70, lips=.5))              # another skin on the same sculpt, in a second or two
+skin.save('skin.png'); skin.guide(B, 'guide.png'); skin.load('skin.png')                # paint over it by hand, with the net as a guide, and take it back
+```
+
+- The recipe names base, lips, blush, eye shadow (`lids`), the warm tips (`nose`, `joints`, `ears`), nails, moles (`dots`), freckles and pictures on the skin (`marks`: a tattoo, a scar). It finds the places by the sculpt itself, so one recipe fits every face.
+- **No light and no shade in the picture.** They stay in the material, or they would be counted twice and would not turn with her.
+- One picture per character. Keep it beside the model: two characters can share a sculpt and differ by their skin.
+- The materials `Skin`, `Leg` and `Face` take it with `picture=True` in `k.paint`. Without that the skin is one flat colour.
 
 ## 3. First build
 
@@ -94,10 +140,8 @@ Each eye is 11 loose pieces: a white plate, the shadow of the lid, iris, pupil, 
 
 | Part | Tool in `toon_kit` | Numbers come from |
 |---|---|---|
-| Head | `Face(HEAD, NOSE, brow)` | front view for half widths, side view for front, back and nose line |
-| Eyes | `eyes.Eye(E)`, `eyes.build(face, E)` | step 2 |
-| Mouth | `sheets(folder)`, `face.patch(...)` | step 2 |
-| The bare body, one mesh, **before any clothes** | `wear.figure(FIGURE, skin)` | front and side view, minus the thickness of the cloth |
+| Head and body, one mesh, **before anything else** | `wear.figure(FIGURE, skin, look=LOOK)` | step 2 |
+| Eyes, brows, mouth | `eyes.build`, `mouth.build` | step 2 |
 | Whatever lies close to the body: bodice, shirt, belt, collar, tights | `d = wear.Drape()`, then `d.rows()` and `d(angle, z, lift)` | the body. The sheet only says where its edges and seams run |
 | Skirt, coat, anything that stands off | `shell(rows)` then `.rows()` | half width from the front, front and back y from the side |
 | Panels, overlays, collars, sashes | `shell.panel(left, right, lift)` | `trace` of that colour |
@@ -116,7 +160,7 @@ Each eye is 11 loose pieces: a white plate, the shadow of the lid, iris, pupil, 
 
 **Colours of a material.** The mesh has the lit colour. `shade=` and `deep=` multiply it in linear light, so don't type the shade you see: use `shade=k.ratio(lit, shade)` with the two tones from `sizes`. `at` says how much of the thing lies in shade: .45 to .65 for soft cloth, up to .85 when the sheet shows large shaded areas. Tails, buns and braids that hang get a `cloth` material in the colour of the hair: the band of light of `kind='hair'` belongs to the head only.
 
-An open sheet of cloth needs `thick=.6` or more, or it has no outline. If the mouth on the sheet is open, set `['expr']` of `Mouth` to the picture that fits.
+An open sheet of cloth needs `thick=.6` or more, or it has no outline. If the mouth on the sheet is open, build with that one: `k.feel('open', mouth='laugh')` before the pictures.
 
 Colours are given as 0 to 255, and `begin()` and the materials must come first. Mirror by hand: loop over `q in (-1, 1)` and multiply x by `q`.
 
@@ -141,19 +185,15 @@ m.make()
 - After the last change of shape, in `after()`: `k.stack(['Hair_Fringe'], ['Head', 'Hair_Cap', 'Hair_Back'])`. In the order you made them, it lifts every lock until it lies on the skin and on the locks below. Without it a push leaves locks sunk into each other, which shows as torn dark patches.
 - One lock is a closed piece with a back, so it can be seen from below when it swings.
 
-### A body, and clothes that come off
+### Clothes that come off
 
-`put` every part in its group: `Body`, `Head`, `Eyes`, `Hair`, `Ornaments`, `Outfit`, `Shoes` (the `group=` of a mesh). `wear.py` does the rest:
+`put` every part in its group: `Body`, `Eyes`, `Mouth`, `Hair`, `Ornaments`, `Outfit`, `Shoes` (the `group=` of a mesh). `wear.py` does the rest. `wear.show(['Body'])` takes everything off and leaves the grey sculpt, `wear.show(['Body', 'Eyes', 'Mouth', 'Hair'])` only the clothes.
 
-- **The body comes first, and it is one piece.** `wear.figure(FIGURE, skin)` makes one closed mesh, the part `Skin`: neck, trunk, arms, hands with fingers, legs and feet share their points. Never put a body together from tubes stuck into each other: the shoulders and hips look like a jointed doll, and clothes measured on it have no shape to follow. `body.py` melts the volumes of the tables into one surface and lays an even net of four-sided faces on it, with loops round each chest, the shoulder, the armpit, the hip and each finger.
-- That is how sculptors block a body out by hand too, and what to keep if you model one in an open Blender: start with one ring round the rib cage, mirrored. Keep the faces large and four-sided until the outline is right. **Pull the arm, the neck and the leg out of openings in the trunk** and never add them as separate pieces. Compare the front and the side by turns after every change. Subdivide, and only then smooth. Collar bones and other small forms come last.
-- The tables are the body without a chest (`torso`), the chest (`bust`, so a slider can change it), paths with radii for neck, arm, leg and foot, and muscles and bones laid on with `add` (seat, knee, heel, collar bone) or cut in with `cut` (the spine). Give legs and arms their real outline: a thigh that tapers to the knee, a calf, an ankle. A path may not run back on itself, so the leg ends where the foot begins.
-- **Look at it bare before you dress it:** `wear.show(['Body'])` takes everything off and turns the body into a clay mannequin, one colour, smooth, no inner suit and no anatomical detail. Turn it round. Flat spots, a step at the neck or a hollow shoulder will show in the clothes later. For a character who is, or might be, a minor leave a plain base layer on and don't show the bare body.
-- **Clothes take their shape from it.** `d = wear.Drape()` is the finished body as cloth sees it, stretched over the hollows (`taut`). Build everything close to the body on `d(angle, z, lift)` with a lift of 1 to 3 units, trims and buttons too. Then a change in FIGURE or a slider changes the bodice with it. If the sheet wants a wider bodice, the body is too slim: change FIGURE, not the lift.
-- Every body made with `figure` has the same points, and that is what lets clothes move from one to another. Sections of it have names, `Torso Neck Arms Hands Legs Feet`: `wear.cover(clothes, ['Arms'])`, `k.section('Skin/Arms')`.
+- **Clothes take their shape from the body.** `d = wear.Drape()` is the finished body as cloth sees it, stretched over the hollows (`taut`). Build everything close to the body on `d(angle, z, lift)` with a lift of 1 to 3 units, trims and buttons too. Then a change in FIGURE or a slider changes the bodice with it. If the sheet wants a wider bodice, the body is too slim: change FIGURE, not the lift.
+- Every body made with `figure` has the same points, and that is what lets clothes move from one to another. Sections of it have names, `Torso Neck Arms Hands Legs Feet Head Ears`: `wear.cover(clothes, ['Arms'])`, `k.section('Skin/Arms')`.
 - After a push towards the sheet the skin may stand through a sleeve or a boot: `wear.lift(['Sleeves', 'Boots'])` in `after()` lets the cloth out there.
 - In `after()`: `wear.note()` writes down on which body the clothes were made, `wear.cover([parts])` hides the skin that lies under cloth so that it can't come through. Call it before `k.rewash`, so the light of the sheet doesn't stain hidden skin. The skin is still there: `wear.uncover()`, or `wear.show([...])` without `Outfit`. Name for a limb only what is worn on it: `wear.cover(['Sleeves', 'Cuffs'], ['Arms'])` after the call for the rest. An arm that is also hidden under the chest of a dress shows a cut edge at the shoulder as soon as it lifts. `rows` is how far the skin goes on under the hem, 2 if you say nothing: less and the hem looks jagged when it slips, more and skin comes through. More only where you can look into an opening (the leg in a wide boot: 5), 0 for a foot in a shoe.
-- `wear.save(folder, ['Outfit', 'Shoes', 'Hair'])` writes each group to a file. In the scene of another character `wear.take('Name-Outfit.blend')` puts it on: every point keeps its distance to the skin, so the dress stands out over a fuller chest and lies closer on a slim waist, trims stay on their cloth, and high heels put the feet on their toes. The two characters may differ in height. The skin under the new clothes is hidden again by itself (`wear.recover()`), and what the old ones covered comes back. Hair, ornaments and eyes are fitted to the head in the same way.
+- `wear.save(folder, ['Outfit', 'Shoes', 'Hair'])` writes each group to a file. In the scene of another character `wear.take('Name-Outfit.blend')` puts it on: every point keeps its distance to the skin, so the dress stands out over a fuller chest and lies closer on a slim waist, trims stay on their cloth, and high heels put the feet on their toes. The two characters may differ in height. The skin under the new clothes is hidden again by itself (`wear.recover()`), and what the old ones covered comes back. Hair and ornaments are fitted to the skull in the same way, eyes and mouth to the rim of their openings, as deep behind the new face as they lay behind their own. Skins move too: `skin.put` or `skin.load`.
 - `wear.become(FIGURE, bust=1.6, hips=1.1)` changes the body in the scene and refits all it wears. Sliders: `bust waist hips shoulders arms legs tall`.
 - Then shadows again (`k.bake()`), a look from the front and the side, and new bones: a rig belongs to one body.
 
@@ -208,7 +248,7 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 - **First the tables, then the push.** It looks 11 units far. A part that is missing, or 25 units away, stays wrong. Judge your own fixes on the plain build.
 - **Two pushes.** The third brought 0.1.
 - **What it can do.** Tested on a sheet drawn from one known model, starting from wrong tables: 90 front, 90 in the 3/4 view, 93 side, 88 back before, 98, 98, 99 and 98 after two pushes. So when a view stays low after `fit.py`, a part is missing or far off, or the views of the sheet don't agree. More pushes are not the answer.
-- **Write `groups.json`** (the head of `fit.py` shows it) for anything with limbs and layers: left and right arm, left and right leg, head, hair, tail, ornament, torso, skirt, bow. `over: ["Head"]` keeps the hair outside of the head, `layers` higher (10 for a belt) keeps trims on top of their cloth, `views: {"q": 0}` takes a view out for a part that the sheet poses differently there (legs, a turned head). Leaving a view out of the push is fine. Leaving it out of the score is not.
+- **Write `groups.json`** (the head of `fit.py` shows it) for anything with limbs and layers: left and right arm, left and right leg, hair, tail, ornament, skirt, bow. Head, ears, neck and body are one skin and move as one, stiff piece with the eyes and the mouth, so leave them out of it. `over: ["Head"]` keeps the hair outside of the head, `layers` higher (10 for a belt) keeps trims on top of their cloth, `views: {"q": 0}` takes a view out for a part that the sheet poses differently there (legs, a turned head). Leaving a view out of the push is fine. Leaving it out of the score is not.
 - **Look again, enlarged, at every seam**, in pictures of twice the size of the sheet (double `px` in a copy of `work/frame.json` and draw with that). The numbers rise even when a push goes wrong: skin through the fringe, a trim that sinks in dashes, a collar that waves, pen lines that lie across a view where the sheet has none. The table below has the cures.
 
 ### What to change for what you see
@@ -216,7 +256,15 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | You see | Change |
 |---|---|
 | Egg-shaped face | Widen the row of `HEAD` at mouth height, narrow the one below it |
-| Fringe stands off the forehead | Bring the front y in `SKULL` below z 560 nearer to the front y of `HEAD`, `lift` 1.5 to 3 |
+| A smooth egg with eyes on it, no hollows in the grey picture | `form` of `HEAD`: `brow` and `hollow` up to 1.5. Still flat: the nose line has no dip at its root |
+| A long forehead, or hair as thin as a bathing cap | `crown` of `head.cartoon` lower, and leave the hair (`SKULL`) where the sheet has it |
+| From the side the face is flat, the mouth can't be seen | `muzzle` and `nose` up to 1.2, `w` of the mouth wider. No `muzzle` in hand-written tables: the lips have nothing to stand on |
+| You look into an empty bowl under the hair | `parts.hair_inside(mesh, name, wear.bare(FIGURE).head).make()` in `after()`, behind `refit`. `name`: the part that was made with `hair_sheet` |
+| A heavy or angry brow, a tired look | `brow` and `hollow` of `form` down to .6 |
+| The head sits on the neck like a ball, or a fold under the chin | The `neck` ends too low or too thin: its last rows go on inside the head up to the ear hole, and its front y lies behind the chin |
+| The crown or the chin is pointed | More rows there, 1 to 3 units apart, the half width growing like a circle |
+| A crease at the corner of an eye or the mouth in one expression | Two edges cross there: `tilt`, `w` or `tail` of the eye a little smaller, then look again with `python build.py clay` and `k.feel(...)` |
+| Empty air between fringe and forehead | Bring the front y in `SKULL` at the hairline nearer to the forehead, `lift` 1.5 to 3, a dark layer below |
 | The eye is hidden from the side on the full side of the parting | The sweep hangs right in the front view but stands too far out. Read its lower edge in the side view, pull `SKULL` back there by up to 14 units, lower edge above the eye |
 | The eyebrow is hidden from the side | The hair beside the parting must come back to the skin there (cartoon-style.md, Hair) |
 | A flat ornament sinks into the hair or floats | `on = k.resting(['Hair_Fringe'], (x0, z0, x1, z1))`, then y = `on(x, z)`. After making it and again after `refit`: `k.outside(['Clip'], ['Hair_Fringe'])` |
@@ -236,14 +284,16 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | Hair looks striped | Same colour for all locks, lower `groove`, no colour per lock |
 | Hair too dark or too light all over | The mesh colour, then `at` of its material |
 | Eye not visible from the side | `x` of the eye further out, or a rounder front in `HEAD` |
-| A gap between the lid and the white of the eye | `deep` of `eyes.build` lower, `nz` of `Face.build` 100 or more |
+| A gap between the lid and the white of the eye | `deep` of `eyes.build` lower |
+| The skin looks dirty or has two shades on top of each other | Shade was painted into the skin picture. It belongs in the material |
+| A picture of the skin painted by hand shows a line | It crosses the edge of an island in `skin.guide`: paint a little over the edge, or keep the line inside |
 | Skin comes through a dress after `take` or `become` | The part is missing in `wear.cover`, or its cloth had no distance to the skin where it was made: .8 units or more |
 | `the net has a hole`, `the net is in pieces`, or a knot of faces on the body | Two limbs overlap in the tables: thighs that cross the middle line (x smaller than the radius), a leg that goes on below the first row of the foot, an arm whose first two rows are not the inside and the joint of the shoulder |
 | The bodice sinks into a hollow of the body, or stands off like a barrel | `taut` of `wear.Drape` up or down |
 | The edge of an armhole is jagged | Cloth that only dives under the skin is cut by it in steps. Let it dive deeper there, cut the hole with `mesh.cut(flags)`, and lay one trim round the whole opening |
 | Cloth looks flat, `tone` is low | `shade=k.ratio(...)`, `deep` and `at` of its material, more folds |
 | The highlight on the hair is too hard | `shine=` a light tone of the hair, `shine_k` lower, `shine_w` wider |
-| Skin cuts through the mouth | `gap` of its patch .6 to .8, `HEAD` front and `NOSE` equal at the lips |
+| Teeth or tongue come through the lips | `z` and `w` of the mouth in `HEAD` and in `mouth.build` must be the same numbers |
 | A step at the wrist | `radius` and `size` of the hand, end of the arm the same width |
 | Dirty patches on cloth or skin | `shadow=` of that mesh lower: fringe 0, skin .4, skirt .5 |
 | Dark lines all over a part | `outline=` lower, or two layers closer than 1 unit: raise `lift` |

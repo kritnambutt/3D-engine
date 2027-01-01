@@ -8,25 +8,25 @@ const files = import.meta.glob<string>(['../assets/luna/model/*.bin', '../assets
 const url = Object.fromEntries(Object.entries(files).map(([path, src]) => [path.split('/').pop()!.split('.')[0], src]));
 const th = Astro.currentLocale === 'th';
 const words = th
-  ? { tabs: 'ส่วนของตัวละคร', whole: 'ประกอบ', apart: 'แยก', slide: 'แยกหรือประกอบชั้น', look: 'ภาพ', skin: 'สีจริง', wire: 'สามเหลี่ยม', pieces: 'ชิ้น', tris: 'สามเหลี่ยม', stage: 'โมเดล 3 มิติของ Luna แยกเป็นชั้น ลากหรือกดลูกศรเพื่อหมุน', turn: 'ลากเพื่อหมุนดูรอบตัว', near: 'ซูมเข้า', far: 'ซูมออก', back: 'กลับมุมเริ่มต้น', load: 'กำลังโหลดโมเดล', fail: 'เปิดโมเดล 3 มิติในเบราว์เซอร์นี้ไม่ได้' }
-  : { tabs: 'Part of the character', whole: 'Together', apart: 'Apart', slide: 'Take the layers apart or put them together', look: 'Picture', skin: 'Colour', wire: 'Triangles', pieces: 'pieces', tris: 'triangles', stage: '3D model of Luna in layers. Drag or use the arrow keys to turn it', turn: 'Drag to turn her all the way round', near: 'Zoom in', far: 'Zoom out', back: 'Back to the first view', load: 'Loading the model', fail: 'This browser cannot show the 3D model' };
+  ? { tabs: 'ส่วนของตัวละคร', whole: 'ประกอบ', apart: 'แยก', slide: 'แยกหรือประกอบชั้น', look: 'ภาพ', skin: 'สีจริง', clay: 'ดินเทา', wire: 'สามเหลี่ยม', skins: 'ผิว', own: 'ผิวของ Luna', honey: 'ผิวน้ำผึ้งมีกระ', cocoa: 'ผิวน้ำตาลเข้ม', moon: 'ผิวแสงจันทร์', pieces: 'ชิ้น', tris: 'สามเหลี่ยม', stage: 'โมเดล 3 มิติของ Luna แยกเป็นชั้น ลากหรือกดลูกศรเพื่อหมุน', turn: 'ลากเพื่อหมุนดูรอบตัว', near: 'ซูมเข้า', far: 'ซูมออก', back: 'กลับมุมเริ่มต้น', load: 'กำลังโหลดโมเดล', fail: 'เปิดโมเดล 3 มิติในเบราว์เซอร์นี้ไม่ได้' }
+  : { tabs: 'Part of the character', whole: 'Together', apart: 'Apart', slide: 'Take the layers apart or put them together', look: 'Picture', skin: 'Colour', clay: 'Grey clay', wire: 'Triangles', skins: 'Skin', own: 'Skin of Luna', honey: 'Honey skin with freckles', cocoa: 'Dark brown skin', moon: 'Moonlight skin', pieces: 'pieces', tris: 'triangles', stage: '3D model of Luna in layers. Drag or use the arrow keys to turn it', turn: 'Drag to turn her all the way round', near: 'Zoom in', far: 'Zoom out', back: 'Back to the first view', load: 'Loading the model', fail: 'This browser cannot show the 3D model' };
 // tab: [name, line above the list, { layer: [name, what it is] }], in the order in which the layers are built
 type Tab = [string, string, Record<string, [string, string]>];
 const text: Record<string, Tab> = th ? {
   all: ['ทั้งตัว', 'กดที่ส่วนไหนเพื่อดูชั้นข้างในของส่วนนั้น', {
-    body: ['ตัว', ''], head: ['หน้า', ''], eyes: ['ตา', ''], hair: ['ผม', ''], pin: ['เครื่องประดับ', ''], outfit: ['ชุด', ''], shoes: ['รองเท้า', ''],
+    body: ['หัวกับตัว', ''], eyes: ['ตา คิ้ว และปาก', ''], hair: ['ผม', ''], pin: ['เครื่องประดับ', ''], outfit: ['ชุด', ''], shoes: ['รองเท้า', ''],
   }],
-  body: ['ตัว', 'หุ่นเป็นผิวชิ้นเดียวตั้งแต่คอถึงปลายนิ้วและปลายเท้า ปั้นก่อนชุด แล้วชุดวัดทรงจากหุ่นนี้ ลากแถบเพื่อถอดชุดออก', {
-    one: ['หุ่น', 'คอ ลำตัว แขน มือ ขา และเท้าเป็นผิวเดียวกัน ไม่มีรอยต่อ ปุ่มสามเหลี่ยมแสดงตาข่ายที่ใช้ปั้น เส้นวนรอบอก ไหล่ และสะโพก'], head: ['หัว', 'แยกจากหุ่นเพื่อเปลี่ยนหน้าได้ คอสอดเข้าไปใต้คาง'], shoes: ['รองเท้า', ''], skirt: ['กระโปรง', 'ห้าชั้น เริ่มที่เอวของหุ่นแล้วบานออก'], top: ['ตัวเสื้อ', 'ทุกจุดวัดจากผิวหุ่น จึงโค้งตามอก เอว และหลัง'], sleeves: ['แขนเสื้อ', ''], belt: ['เข็มขัดกับโบ', 'โอบเอวของหุ่น'],
+  body: ['ตัว', 'หุ่นเป็นผิวชิ้นเดียวตั้งแต่ยอดหัวถึงปลายนิ้วและปลายเท้า ปั้นก่อนชุด แล้วชุดวัดทรงจากหุ่นนี้ ลากแถบเพื่อถอดชุดออก', {
+    one: ['หุ่น', 'หัว หู คอ ลำตัว แขน มือ ขา และเท้าเป็นผิวเดียวกัน ไม่มีรอยต่อ ปุ่มสามเหลี่ยมแสดงตาข่ายที่ใช้ปั้น เส้นวนรอบตา ปาก อก ไหล่ และสะโพก'], face: ['ตา คิ้ว และปาก', 'วางในโพรงตาและหลังริมฝีปาก ถอดไปใส่หัวอื่นได้'], shoes: ['รองเท้า', ''], skirt: ['กระโปรง', 'ห้าชั้น เริ่มที่เอวของหุ่นแล้วบานออก'], top: ['ตัวเสื้อ', 'ทุกจุดวัดจากผิวหุ่น จึงโค้งตามอก เอว และหลัง'], sleeves: ['แขนเสื้อ', ''], belt: ['เข็มขัดกับโบ', 'โอบเอวของหุ่น'],
   }],
-  head: ['หน้า', 'ผิวหน้าเจาะช่องตาไว้ ส่วนของตาที่เหลือวางเป็นแผ่นอยู่ข้างหลังและข้างหน้าช่อง', {
-    skin: ['ผิวหน้า', 'ผิวชิ้นเดียว มีสันจมูก แก้ม และคาง เจาะช่องตาสองช่อง'], ears: ['หู', ''], white: ['ตาขาว', 'แผ่นแบนหลังช่องตา มีเงาของเปลือกตาทับอยู่'], iris: ['ม่านตา', 'ม่านตา รูม่านตา และประกายตา'], lash: ['ขนตา', 'เส้นขนตากับเส้นชั้นตา วางบนผิวหน้า'], brow: ['คิ้ว', ''], mouth: ['ปาก', 'ภาพวาดบนแผ่นที่โค้งตามใบหน้า เปลี่ยนภาพตอนยิ้มและหัวเราะ รวมเงาจมูก'],
+  head: ['หน้า', 'ปั้นเป็นดินเทาก่อน กดดินเทาเพื่อดูสันคิ้วกับโพรงตา ผิวเป็นภาพแยกที่ระบายทีหลัง หน้าเดียวกันจึงเปลี่ยนผิวได้', {
+    skin: ['หน้าที่ปั้น', 'หน้า หู และคอเป็นผิวเดียวกับตัว มีสันคิ้ว โพรงตา สันจมูก ริมฝีปาก และคาง'], white: ['ตาขาว', 'แผ่นโค้งในโพรงตา มีเงาของเปลือกตาทับอยู่'], iris: ['ม่านตา', 'ม่านตา รูม่านตา และประกายตา'], lash: ['ขนตา', 'เส้นขนตากับเส้นชั้นตา วางบนเปลือกตา'], brow: ['คิ้ว', 'เป็นชิ้นของตัวเอง วางบนสันคิ้วและขยับตามอารมณ์'], mouth: ['ปาก', 'เส้นปาก ฟัน และลิ้น วางหลังริมฝีปากที่ผ่าจริง ปากจึงอ้าได้'],
   }],
-  eye: ['ตา', 'ตาข้างหนึ่งเป็นแผ่นแบน 11 แผ่นซ้อนกัน จากหลังสุดมาหน้าสุด', {
-    white: ['ตาขาว', 'กว้างกว่าช่องตา จึงไม่เห็นขอบ'], lid: ['เงาเปลือกตา', ''], iris: ['ม่านตา', 'ใหญ่กว่าที่เห็น เปลือกตาบังส่วนที่เหลือไว้ ตาจึงกลอกได้'], pupil: ['รูม่านตา', ''], glow: ['แสงสะท้อนด้านล่าง', ''], light: ['ประกายตา', 'สองจุด อยู่หน้าสุดของแผ่นหลังช่องตา'], skin: ['ช่องตาบนผิวหน้า', 'หกชั้นแรกอยู่หลังช่องนี้ ขอบช่องพับเข้าไปข้างใน มองจากข้างจึงไม่เห็นรอยโหว่'], lash: ['ขนตา', 'เส้นบนกับหางตา'], crease: ['เส้นชั้นตา', ''], brow: ['คิ้ว', ''],
+  eye: ['ตา', 'ตาข้างหนึ่งเป็นแผ่นบาง 11 แผ่นซ้อนกันในโพรงตา จากหลังสุดมาหน้าสุด', {
+    white: ['ตาขาว', 'กว้างกว่าช่องตา จึงไม่เห็นขอบ'], lid: ['เงาเปลือกตา', ''], iris: ['ม่านตา', 'ใหญ่กว่าที่เห็น เปลือกตาบังส่วนที่เหลือไว้ ตาจึงกลอกได้'], pupil: ['รูม่านตา', ''], glow: ['แสงสะท้อนด้านล่าง', ''], light: ['ประกายตา', 'สองจุด อยู่หน้าสุดของแผ่นหลังช่องตา'], skin: ['โพรงตา', 'หน้าบุ๋มลงใต้สันคิ้ว มีช่องตาและเบ้าอยู่ข้างหลัง หกชั้นแรกวางในเบ้านี้'], lash: ['ขนตา', 'เส้นบนกับหางตา'], crease: ['เส้นชั้นตา', ''], brow: ['คิ้ว', 'วางบนสันคิ้ว'],
   }],
-  hair: ['ผม', 'ผม 97 ชิ้นวางทับกันจากชั้นในออกมาชั้นนอก ช่อใหญ่มี 16 ถึง 24 เส้น ช่อเล็กมี 1 ถึง 2 เส้น', {
-    base: ['ผมชั้นล่างสุด', 'แผ่นบางสีเข้มแนบหัว ไม่ให้เห็นหนังศีรษะระหว่างช่อ'], back: ['ผมที่รวบขึ้น', 'หวีจากท้ายทอย ข้างหู และหน้าผากขึ้นไปที่ห่วงรัด'], core: ['แกนหางม้า', 'ช่อที่พันกันลงมา ทำให้หางม้าหนาทุกมุม'], tail: ['ช่อใหญ่ของหางม้า', 'วางทับแกน เป็นคลื่นตามแบบ'], curls: ['ปอยของหางม้า', 'เส้นที่หลุดออกมาจากช่อใหญ่'], tie: ['ห่วงรัดผม', ''], under: ['หน้าม้าชั้นล่าง', 'สีเข้มกว่าชั้นบน รวมช่อหน้าหู'], fringe: ['หน้าม้าช่อใหญ่', 'ปัดออกสองข้างจากรอยแสก'], fine: ['เส้นเล็กบนหน้าม้า', 'ช่อละ 1 ถึง 2 เส้น อยู่บนสุด'], side: ['ปอยข้างแก้ม', ''], moth: ['กิ๊บผีเสื้อกลางคืน', 'ปีกสีงาช้างกับขอบทอง ถอดจากผมได้'], ribbon: ['ริบบิ้นทอง', ''],
+  hair: ['ผม', 'ผม 99 ชิ้นวางทับกันจากชั้นในออกมาชั้นนอก ช่อใหญ่มี 16 ถึง 24 เส้น ช่อเล็กมี 1 ถึง 2 เส้น', {
+    base: ['ผมชั้นล่างสุด', 'ทรงสีเข้มข้างใต้ ลอยห่างกะโหลกที่เตี้ย หัวจึงดูใหญ่เพราะผม และไม่เห็นหนังศีรษะระหว่างช่อ'], back: ['ผมที่รวบขึ้น', 'หวีจากท้ายทอย ข้างหู และหน้าผากขึ้นไปที่ห่วงรัด'], core: ['แกนหางม้า', 'ช่อที่พันกันลงมา ทำให้หางม้าหนาทุกมุม'], tail: ['ช่อใหญ่ของหางม้า', 'วางทับแกน เป็นคลื่นตามแบบ'], curls: ['ปอยของหางม้า', 'เส้นที่หลุดออกมาจากช่อใหญ่'], tie: ['ห่วงรัดผม', ''], under: ['หน้าม้าชั้นล่าง', 'สีเข้มกว่าชั้นบน รวมช่อหน้าหู'], fringe: ['หน้าม้าช่อใหญ่', 'ปัดออกสองข้างจากรอยแสก'], fine: ['เส้นเล็กบนหน้าม้า', 'ช่อละ 1 ถึง 2 เส้น อยู่บนสุด'], side: ['ปอยข้างแก้ม', ''], moth: ['กิ๊บผีเสื้อกลางคืน', 'ปีกสีงาช้างกับขอบทอง ถอดจากผมได้'], ribbon: ['ริบบิ้นทอง', ''],
   }],
   outfit: ['ชุด', 'กระโปรงห้าชั้น ตัวเสื้อ แขน เข็มขัด และโบ วัดระยะจากผิวทุกจุดจึงใส่กับตัวอื่นได้', {
     frill: ['ระบายชายกระโปรง', 'ชั้นในสุด โผล่ใต้กระโปรงจีบ'], pleats: ['กระโปรงจีบ', ''], lining: ['กลีบชั้นใน', 'สีม่วงอ่อน ซ้อนเหลื่อมกันเหนือกระโปรงจีบ'], petals: ['กลีบปีกผีเสื้อ', 'สีกรมท่า ซ้อนเหลื่อมกันรอบเอว'], trim: ['ขอบทองของกระโปรง', 'ขอบกลีบ พระจันทร์ และกลุ่มดาว เป็นเส้นนูนจริง'], bodice: ['ตัวเสื้อ', ''], yoke: ['คอเสื้อ', 'คอตั้งกับผ้าคลุมไหล่'], collar: ['ขอบทองของเสื้อ', 'เส้นขอบ จี้คอ และพลอยสีอำพัน'], sleeves: ['แขนเสื้อ', ''], cuffs: ['ปลายแขนบาน', 'มีผ้าด้านในแยกอีกชั้น'], lace: ['ขอบทองของแขน', 'ขอบปลายแขนกับกลุ่มดาว'], belt: ['เข็มขัด', 'หัวเข็มขัดเป็นพระจันทร์เสี้ยว'], bow: ['โบหลัง', ''],
@@ -36,19 +36,19 @@ const text: Record<string, Tab> = th ? {
   }],
 } : {
   all: ['Whole', 'Press a part to see the layers inside it', {
-    body: ['Body', ''], head: ['Face', ''], eyes: ['Eyes', ''], hair: ['Hair', ''], pin: ['Ornaments', ''], outfit: ['Outfit', ''], shoes: ['Boots', ''],
+    body: ['Head and body', ''], eyes: ['Eyes, brows and mouth', ''], hair: ['Hair', ''], pin: ['Ornaments', ''], outfit: ['Outfit', ''], shoes: ['Boots', ''],
   }],
-  body: ['Body', 'One piece of skin from the neck to the fingertips and toes. It is sculpted before the clothes, and they take their shape from it. Move the slider to undress it', {
-    one: ['Body', 'Neck, trunk, arms, hands, legs and feet are one surface without seams. Triangles shows the net it was sculpted with: its lines run round the chest, the shoulders and the hips'], head: ['Head', 'Separate, so the face can be changed. The neck reaches in under the chin'], shoes: ['Boots', ''], skirt: ['Skirt', 'Five layers. They start at the waist of the body and flare out'], top: ['Bodice', 'Every point is measured from the body, so it follows the chest, the waist and the back'], sleeves: ['Sleeves', ''], belt: ['Belt and bow', 'Round the waist of the body'],
+  body: ['Body', 'One piece of skin from the crown to the fingertips and toes. It is sculpted before the clothes, and they take their shape from it. Move the slider to undress it', {
+    one: ['Body', 'Head, ears, neck, trunk, arms, hands, legs and feet are one surface without seams. Triangles shows the net it was sculpted with: its lines run round the eyes, the mouth, the chest, the shoulders and the hips'], face: ['Eyes, brows and mouth', 'They lie in the sockets and behind the lips, and fit another head'], shoes: ['Boots', ''], skirt: ['Skirt', 'Five layers. They start at the waist of the body and flare out'], top: ['Bodice', 'Every point is measured from the body, so it follows the chest, the waist and the back'], sleeves: ['Sleeves', ''], belt: ['Belt and bow', 'Round the waist of the body'],
   }],
-  head: ['Face', 'The skin has openings for the eyes. The rest of each eye lies as flat plates behind and in front of them', {
-    skin: ['Skin', 'One surface with a nose, cheeks and a chin, and two openings for the eyes'], ears: ['Ears', ''], white: ['White of the eye', 'A flat plate behind the opening, with the shadow of the lid on it'], iris: ['Iris', 'Iris, pupil and the lights in the eye'], lash: ['Lashes', 'The lash line and the crease, on top of the skin'], brow: ['Eyebrows', ''], mouth: ['Mouth', 'A picture on a patch that follows the face. It changes when she smiles and laughs. The shadow of the nose is on it too'],
+  head: ['Face', 'Sculpted in grey first: press Grey clay to see the brow ridge and the eye hollows. The skin is a picture painted on afterwards, so the same face can wear another one', {
+    skin: ['Sculpted face', 'Face, ears and neck are the same surface as the body, with a brow ridge, eye hollows, a nose, lips and a chin'], white: ['White of the eye', 'A curved plate in the socket, with the shadow of the lid on it'], iris: ['Iris', 'Iris, pupil and the lights in the eye'], lash: ['Lashes', 'The lash line and the crease, on the lid'], brow: ['Eyebrows', 'A part of their own. They lie on the brow ridge and move with the expression'], mouth: ['Mouth', 'Lip line, teeth and tongue, behind a real cut between the lips, so the mouth can open'],
   }],
-  eye: ['Eye', 'One eye is 11 flat plates, one on top of the other, from the back to the front', {
-    white: ['White', 'Wider than the opening, so its edge never shows'], lid: ['Shadow of the lid', ''], iris: ['Iris', 'Bigger than what you see. The lids cover the rest, so the eye can look around'], pupil: ['Pupil', ''], glow: ['Glow at the bottom', ''], light: ['Lights', 'Two dots, in front of every other plate behind the opening'], skin: ['Opening in the face', 'The first six layers lie behind it. Its edge folds inwards, so no gap shows from the side'], lash: ['Lashes', 'The upper line and the corner'], crease: ['Crease', ''], brow: ['Eyebrow', ''],
+  eye: ['Eye', 'One eye is 11 thin plates in the socket, one on top of the other, from the back to the front', {
+    white: ['White', 'Wider than the opening, so its edge never shows'], lid: ['Shadow of the lid', ''], iris: ['Iris', 'Bigger than what you see. The lids cover the rest, so the eye can look around'], pupil: ['Pupil', ''], glow: ['Glow at the bottom', ''], light: ['Lights', 'Two dots, in front of every other plate behind the opening'], skin: ['Eye hollow', 'The face goes in under the brow ridge. Behind the opening is a socket, and the first six layers lie in it'], lash: ['Lashes', 'The upper line and the corner'], crease: ['Crease', ''], brow: ['Eyebrow', 'On the brow ridge'],
   }],
-  hair: ['Hair', '97 pieces of hair laid over each other from the inside out. A big lock has 16 to 24 strands, a small one has 1 or 2', {
-    base: ['Lowest layer', 'A thin dark sheet on the head, so no scalp shows between the locks'], back: ['Hair combed up', 'From the neck, the ears and the forehead to the tie'], core: ['Core of the ponytail', 'Locks that wind round each other and make the tail full from every side'], tail: ['Big locks of the ponytail', 'Laid over the core, in the waves of the sheet'], curls: ['Strays of the ponytail', 'Strands that leave the big locks'], tie: ['Hair tie', ''], under: ['Lower fringe', 'Darker than the top layer, with the locks in front of the ears'], fringe: ['Big locks of the fringe', 'Swept to both sides from the parting'], fine: ['Fine strands on the fringe', '1 or 2 strands each, on top of everything'], side: ['Strands beside the cheeks', ''], moth: ['Moth clasp', 'Ivory wings with gold edges. It comes off the hair'], ribbon: ['Gold ribbons', ''],
+  hair: ['Hair', '99 pieces of hair laid over each other from the inside out. A big lock has 16 to 24 strands, a small one has 1 or 2', {
+    base: ['Lowest layer', 'A dark shape that stands off the low skull. It gives the hair its volume, and no scalp shows between the locks'], back: ['Hair combed up', 'From the neck, the ears and the forehead to the tie'], core: ['Core of the ponytail', 'Locks that wind round each other and make the tail full from every side'], tail: ['Big locks of the ponytail', 'Laid over the core, in the waves of the sheet'], curls: ['Strays of the ponytail', 'Strands that leave the big locks'], tie: ['Hair tie', ''], under: ['Lower fringe', 'Darker than the top layer, with the locks in front of the ears'], fringe: ['Big locks of the fringe', 'Swept to both sides from the parting'], fine: ['Fine strands on the fringe', '1 or 2 strands each, on top of everything'], side: ['Strands beside the cheeks', ''], moth: ['Moth clasp', 'Ivory wings with gold edges. It comes off the hair'], ribbon: ['Gold ribbons', ''],
   }],
   outfit: ['Outfit', 'Five layers of skirt, then bodice, sleeves, belt and bow. Every point knows its distance to the skin, so another body can wear it', {
     frill: ['Frill at the hem', 'The innermost layer. It shows below the pleats'], pleats: ['Pleated skirt', ''], lining: ['Inner petals', 'Pale violet, overlapping, over the pleats'], petals: ['Moth wing petals', 'Navy, overlapping all round the waist'], trim: ['Gold of the skirt', 'Edges, moons and constellations, all raised lines'], bodice: ['Bodice', ''], yoke: ['Yoke', 'A high neck and the cloth over the shoulders'], collar: ['Gold of the top', 'Edges, pendant and the amber gem'], sleeves: ['Sleeves', ''], cuffs: ['Flared cuffs', 'With a separate layer of cloth inside'], lace: ['Gold of the sleeves', 'Edges of the cuffs and constellations'], belt: ['Belt', 'The buckle is a crescent'], bow: ['Bow at the back', ''],
@@ -57,7 +57,8 @@ const text: Record<string, Tab> = th ? {
     boot: ['Boot', 'One piece of cloth from toe to calf'], sole: ['Sole', ''], heel: ['Gold heel', ''], seams: ['Gold bands at the side', ''], rim: ['Gold top edge', ''], moon: ['Moon', ''],
   }],
 };
-const go: Record<string, string[]> = { body: ['body'], head: ['head'], eyes: ['eye'], hair: ['hair'], pin: ['hair', 'moth'], outfit: ['outfit'], shoes: ['shoe'] };
+const go: Record<string, string[]> = { body: ['body'], eyes: ['head'], hair: ['hair'], pin: ['hair', 'moth'], outfit: ['outfit'], shoes: ['shoe'] };
+const skins = { own: '#f1d4c8', honey: '#d6a888', cocoa: '#865c48', moon: '#cecee2' };
 const num = (n: number) => n.toLocaleString('en');
 const tabs = Object.entries(text);
 ---
@@ -75,9 +76,14 @@ const tabs = Object.entries(text);
   </div>
   <div class="bar">
     <label class="slide"><span>{words.whole}</span><input type="range" min="0" max="1000" value="0" aria-label={words.slide} autocomplete="off" /><span>{words.apart}</span></label>
+    <fieldset class="skins" hidden>
+      <legend>{words.skins}</legend>
+      {Object.entries(skins).map(([id, c], i) => <label style={`--skin: ${c}`} title={words[id as keyof typeof skins]}><input type="radio" name="apart-skin" value={id} checked={i === 0} aria-label={words[id as keyof typeof skins]} autocomplete="off" /></label>)}
+    </fieldset>
     <fieldset class="how">
       <legend>{words.look}</legend>
       <label><input type="radio" name="apart-how" value="skin" checked autocomplete="off" /><span>{words.skin}</span></label>
+      <label><input type="radio" name="apart-how" value="clay" autocomplete="off" /><span>{words.clay}</span></label>
       <label><input type="radio" name="apart-how" value="wire" autocomplete="off" /><span>{words.wire}</span></label>
     </fieldset>
     <div class="view">
@@ -101,7 +107,7 @@ const tabs = Object.entries(text);
   </div>
 </div>
 <script>
-  import { axes, Stage, type Model, type Tab, type View } from './apart';
+  import { axes, Stage, type Look, type Model, type Tab, type View } from './apart';
   const ease = (t: number) => t * t * (3 - 2 * t);
   const clamp = (t: number, a = 0, b = 1) => Math.min(b, Math.max(a, t));
   for (const box of document.querySelectorAll<HTMLElement>('.apart')) {
@@ -110,7 +116,7 @@ const tabs = Object.entries(text);
     const q = <T extends HTMLElement>(s: string) => box.querySelector<T>(s)!;
     const canvas = q<HTMLCanvasElement>('canvas'), tip = q('.tip'), tags = q('.tags'), note = q('.note'), slide = q<HTMLInputElement>('[type=range]');
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let stage: Stage | undefined, tab = 'all', wire = false, t = 0, goal = 0, pick = '', over = '', lit = '', shade = 0, last = 0, frame = 0;
+    let stage: Stage | undefined, tab = 'all', how: Look = 'skin', skin = 'own', t = 0, goal = 0, pick = '', over = '', lit = '', shade = 0, last = 0, frame = 0;
     // the view: how far she is turned from the first view, how fast she still turns, the zoom and the shift, and the closer look at one layer
     let yaw = 0, pitch = 0, spin = 0, nudge = -1, zoom = 1, px = 0, py = 0, near = 0, turned = false;
     let room: Record<string, [number, number]> = {};
@@ -126,7 +132,7 @@ const tabs = Object.entries(text);
       const tilt = e * Math.PI / 180, fit = ([w, h]: [number, number]) => Math.min(W / (2.16 * w), H / (2.14 * (h * Math.cos(tilt) + w * Math.abs(Math.sin(tilt)) * .9)));
       const s0 = fit(room['']), s1 = Math.min(W / T.stage[0], H / T.stage[1]) * .97, s = s0 * (s1 / s0) ** ease(t), on = pick || lit;
       const close = pick && near > 0 ? clamp(fit(room[pick]) * .62 / s, 1, 3) ** near : 1, c = pick ? stage!.place(tab, pick, put[pick], axes(a, e)) : [0, 0, 0];
-      return { tab, wire, yaw: a, pitch: e, scale: s * close * zoom, x: c[0] * near + px, y: c[1] * near + py, put, on, fade: shade, worn: tab === 'all' || tab === 'body' ? 1 - clamp(t * 6) : 0, clay: tab === 'body' ? 1 : tab === 'all' ? clamp(t * 6) : 0 };
+      return { tab, how, skin, yaw: a, pitch: e, scale: s * close * zoom, x: c[0] * near + px, y: c[1] * near + py, put, on, fade: shade, worn: tab === 'all' || tab === 'body' ? 1 - clamp(t * 6) : 0, bare: tab === 'body' ? 1 : tab === 'all' ? clamp(t * 6) : 0 };
     };
     const paint = (now: number) => {
       frame = 0;
@@ -167,6 +173,7 @@ const tabs = Object.entries(text);
       q<HTMLInputElement>(`[name=apart-tab][value="${id}"]`).checked = true;
       tab = id; pick = key; over = lit = ''; shade = near = 0; t = 0; goal = 1; slide.value = '0'; tip.hidden = true; room = {}; home();
       for (const l of box.querySelectorAll<HTMLElement>('.list')) l.hidden = l.dataset.tab !== id;
+      dress();
       mark(); load(); draw();
     };
 
@@ -237,7 +244,9 @@ const tabs = Object.entries(text);
 
     // ---------- the rest of the page ----------
     q('.tabs').addEventListener('change', e => open((e.target as HTMLInputElement).value));
-    q('.how').addEventListener('change', e => { wire = (e.target as HTMLInputElement).value === 'wire'; draw(); });
+    const dress = () => { q('.skins').hidden = tab !== 'head' || how !== 'skin'; };
+    q('.how').addEventListener('change', e => { how = (e.target as HTMLInputElement).value as Look; dress(); draw(); });
+    q('.skins').addEventListener('change', async e => { const to = skin = (e.target as HTMLInputElement).value; await stage?.wear(to).catch(() => {}); if (to === skin) draw(); });
     slide.addEventListener('input', () => { t = goal = Number(slide.value) / 1000; draw(); });
     q('.lists').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-layer]'); if (b) choose(b.dataset.layer!); });
     for (const b of box.querySelectorAll<HTMLElement>('[data-layer]')) {
@@ -290,6 +299,11 @@ const tabs = Object.entries(text);
   .slide { flex: 1 1 16rem; display: flex; align-items: center; gap: 0.75rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; }
   .slide input { flex: 1; min-width: 0; height: 2rem; margin: 0; accent-color: var(--sl-color-text-accent); cursor: ew-resize; }
   .how { display: flex; padding: 0.2rem; border-radius: 0.375rem; background: var(--sl-color-gray-6); }
+  .skins { display: flex; gap: 0.5rem; }
+  .skins[hidden] { display: none; }
+  .skins label { position: relative; width: 2rem; height: 2rem; border-radius: 50%; background: var(--skin); box-shadow: inset 0 0 0 1px #0003; cursor: pointer; }
+  .skins label:has(:checked) { box-shadow: 0 0 0 2px var(--sl-color-bg), 0 0 0 4px var(--sl-color-text-accent); }
+  .skins input { position: absolute; opacity: 0; pointer-events: none; }
   .how label { padding: 0.2rem 0.75rem; border-radius: 0.25rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; line-height: 1.6; }
   .how label:has(:checked) { background: var(--sl-color-text-accent); color: var(--sl-color-black); font-weight: 600; }
 

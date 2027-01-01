@@ -41,13 +41,13 @@ class Solid:
                 for c in (0, 1): v = v + (np.abs(1 - a - f[:, 0]) * np.abs(1 - b - f[:, 1]) * np.abs(1 - c - f[:, 2]))[:, None] * s.T[o + (a * ny + b) * nz + c]
         return near, v[:, 0], v[:, 1:] @ R.T
 def solids(parts, skins, share=.12, above=None, **o):
-    """One Solid per bone for the shape that the parts make together. skins: part -> (bones, weights), from Rig.bind. above: leaves out what lies
+    """One Solid per bone for the shape that the parts (or sections of the skin) make together. skins: part -> (bones, weights), from Rig.bind. above: leaves out what lies
     lower and belongs to no arm."""
-    P = [p for p in parts if part(p)]; V, F = k._joined([part(p) for p in P]); v = np.concatenate(V); A = v
+    L = k.sections(parts); v, F = k.surf(parts); A = v; L = [(skins[o['part']][0], skins[o['part']][1][on]) for o, on in L]
     if above is not None:
-        arm = np.concatenate([skins[p][1][:, [i for i, b in enumerate(skins[p][0]) if 'Arm' in b or 'Hand' in b]].sum(1) for p in P]) > .1; keep = arm | (v[:, 2] > above); F = [f for f in F if all(keep[i] for i in f)]; u = np.unique(np.concatenate([np.asarray(f) for f in F])); at = np.zeros(len(v), int); at[u] = np.arange(len(u)); F = [[int(at[i]) for i in f] for f in F]; A = v[u]
-    In, lo, cell = filled(A, F, **o); ix = np.argwhere(In); names = sorted({b for p in P for b in skins[p][0]}); W = np.zeros((len(v), len(names))); i = 0
-    for p in P: K, Q = skins[p]; W[i:i + len(Q), [names.index(b) for b in K]] = Q; i += len(Q)
+        arm = np.concatenate([Q[:, [i for i, b in enumerate(K) if 'Arm' in b or 'Hand' in b]].sum(1) for K, Q in L]) > .1; keep = arm | (v[:, 2] > above); F = [f for f in F if all(keep[i] for i in f)]; u = np.unique(np.concatenate([np.asarray(f) for f in F])); at = np.zeros(len(v), int); at[u] = np.arange(len(u)); F = [[int(at[i]) for i in f] for f in F]; A = v[u]
+    In, lo, cell = filled(A, F, **o); ix = np.argwhere(In); names = sorted({b for K, _ in L for b in K}); W = np.zeros((len(v), len(names))); i = 0
+    for K, Q in L: W[i:i + len(Q), [names.index(b) for b in K]] = Q; i += len(Q)
     t = KDTree(len(v)); [t.insert(Vector(q), m) for m, q in enumerate(v)]; t.balance(); w = np.stack([W[t.find(Vector(lo + q * cell))[1]] for q in ix]); out = []
     for j, b in enumerate(names):
         if above is not None and b.endswith(('Leg', 'Foot', 'ToeBase')): continue

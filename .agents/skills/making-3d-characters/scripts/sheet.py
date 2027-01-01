@@ -12,7 +12,7 @@
   python sheet.py limit job.json              about how far one solid body can follow the outlines of all views at once
 
 Units: 0 is the ground, `top` (600) is the top of the head. x is right in the picture, from the middle line of the body."""
-import cv2, sys, os, json, numpy as np
+import cv2, sys, os, json, hashlib, numpy as np
 BG = (70, 52, 40)                                   # BGR behind every picture. toon_kit.views draws the same colour
 lab = lambda a: cv2.cvtColor(a.astype('f4') / 255, cv2.COLOR_BGR2LAB)
 
@@ -174,7 +174,9 @@ def score(J, D, goal=90., note=''):
     for v, r in R.items(): say(f'{v:8s}{r["match"]:7.1f}{r["outline"]:9.1f}{r["colour"]:8.1f}{r["lines"]:7.1f}{r["extra"]:7.1f}{r["tone"]:7.1f}   ' + (f'{r["match"] - prev[v]:+.1f}' if v in prev else ''))
     vs = [v for v in F['views'] if v in R]
     if not vs: sys.exit(f'no pictures in {D}: run build.py first')
-    mean = float(np.mean([R[v]['match'] for v in vs])); low = min(vs, key=lambda v: R[v]['match']); H.append(dict(round=len(H) + 1, mean=mean, match={k: r['match'] for k, r in R.items()}, outline={k: r['outline'] for k, r in R.items()}, note=note, lens=lens)); json.dump(H, open(hist, 'w'), indent=1)
+    pics = hashlib.md5(b''.join(open(f'{D}/{v}.png', 'rb').read() for v in vs)).hexdigest(); old = H and H[-1].get('pics') == pics
+    if old: H.pop(); say('WARNING: these are the same pictures as last time, so this is the score of the model before your change. `build.py look`, `clay`, `none` and `rig` do not draw them: run build.py without a word behind it, then score again.')
+    mean = float(np.mean([R[v]['match'] for v in vs])); low = min(vs, key=lambda v: R[v]['match']); H.append(dict(round=len(H) + 1, mean=mean, match={k: r['match'] for k, r in R.items()}, outline={k: r['outline'] for k, r in R.items()}, note=note, lens=lens, pics=pics)); json.dump(H, open(hist, 'w'), indent=1)
     B = [v for v in vs if F['views'][v]['az'] % 360 == 0], [v for v in vs if F['views'][v]['az'] % 360 == 180]
     if B[0] and B[1]: f, b = [cv2.imread(f"{J['work']}/mask_{q[0]}.png", 0) > 0 for q in B]; b = b[:, ::-1]; say(f'The sheet against itself: front and mirrored back outlines agree {(f & b).sum() / (f | b).sum() * 100:.0f}%. Where they disagree, follow the front.')
     say('\nFix next, largest first:'); W.sort(key=lambda q: -q[0]); [say(f'  {i + 1}. {q[1]}') for i, q in enumerate(W[:8])]

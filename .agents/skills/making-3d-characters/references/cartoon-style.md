@@ -5,22 +5,40 @@
 These rules come from corrections by the owner of this repo. Each one was a mistake first, so read them before you build and again when you look at a picture. A score cannot see most of them.
 
 ## Contents
-Face · Eyes · Mouth · Hair · Clothes and colour · Hands, legs, shoes · Everything comes apart · Movement · The look-by-eye list
+Grey first, skin last · Face · Eyes · Mouth · Hair · Clothes and colour · Hands, legs, shoes · Everything comes apart · Movement · The look-by-eye list
 
-## Face
+## Grey first, skin last
+
+- **Sculpt in one plain grey.** No skin, no eyes, no outline. Colour hides a bad shape, grey shows every bump, and the triangles can be read on it. Judge the face and the body like that, from the front, 35° and the side, until they are right (`python build.py clay`).
+- **The skin is a picture that is painted on afterwards**, a file of its own for each character. The sculpt has no colour in it, so the same sculpt can wear a pale, a tanned or a freckled skin, and a new character gets a new picture, not a new sculpt.
+
+## Head and face
+
+A cartoon head is **not a small real head**. These are the proportions that make it one, measured from the side, with the chin at 0 and the top of the skull at 1:
+
+- **The skull is low, the hair makes the head big.** The top of the skull lies about 1/6 of the head below the top of the hair, and the hair stands 9 to 15 units off it in front, on top and behind. The mistake in one line: a tall skull with a long forehead and a thin cap of hair on it.
+- The skull is round and deep, about .8 of its height from the forehead to the back, and widest behind the ear.
+- The middle of the eyes lies at .41. There the **bridge of the nose dips in**, a little behind the forehead.
+- **The nose juts out at once below the eyes**, to a small point at .32 that stands .08 to .09 in front of the forehead.
+- **The lips stand on a muzzle**, a soft block in front of the cheeks: the upper lip .05 in front of the forehead, the lower lip .02. The cheeks beside it lie .03 behind the forehead. Under the lips a dent, then a round chin right under the forehead.
+- **The mouth shows from the side.** The lip line runs back round the muzzle, so the side view has a short dark line behind the lips. If it isn't there, the face is too flat: no muzzle, or the mouth is too narrow.
+
+More about the face:
 
 - **The jaw has a corner.** From the front, the cheek runs down to a clear corner at about the height of the mouth, then turns towards a small chin. One smooth taper from the ear to the chin looks like an egg and is the most common mistake.
-- From the side: a gentle forehead, a small pointed nose that turns up slightly, two small lips, a chin a little behind the nose. The face is flat around the eyes, not hollow.
-- **No carved sockets.** The skin just curves round the head. The eye has a clean opening the size of the eye, with a short rim behind it (next section). A hollow round the eye or a heavy brow ridge looks wrong on this style, most of all on a clay version. (The kit's own characters do have sockets with eyeballs. That is the other route.)
-- The nose is nearly nothing from the front: one small soft shadow.
+- **The eyes lie in real hollows.** The brow is a soft ridge, under it the face goes in, deepest beside the nose, and the cheek comes out again below. The eye itself is a clean almond-shaped opening with a socket behind it. In grey, without eyes, it must look like a face already: you can see where the eyes will sit and which way she looks. The mistake in one line: a smooth egg with two holes, or with eyes drawn on it.
+- Soft, not a skull: the ridge stands out by about 1.5 units and the hollow goes in by 2 to 4, of a head that is 90 units high. A heavy brow makes her old or angry. The painted light evens it out again, so it shows in grey and from the side more than in colour.
+- **Head, ears, neck and body are one skin.** No seam under the chin and no head that sits on the neck like a ball on a stick: the jaw runs into the throat in one curve.
+- From the front the nose is nearly nothing, one small soft shadow, however far it stands out from the side.
 - Skin stays bright. Cheeks get a faint blush, never two hard circles.
 
 ## Eyes
 
 They decide whether it is the same person, so **compare the eyes on their own**, enlarged, next to the sheet, before anything else is polished.
 
-- The eye is built in **flat layers**, like a paper theatre: an opening in the face, behind it flat meshes at different depths (white, shadow of the lid, iris, pupil, lights), and on the skin solid strips for the lash line, the crease and the brow. `eyes.py` makes all of it. Not one picture on the skin, and no ball.
-- The layers lie on the curve of the face and close behind it, at most 2 units deep. So the eye still shows from the side, narrower, on the cheek, and no gap opens between lid and white. It never bulges out.
+- The eye is built in **flat layers inside the hollow**, like a paper theatre: behind the opening lie flat meshes at different depths (white, shadow of the lid, iris, pupil, lights), and on the skin solid strips for the lash line and the crease. `eyes.py` makes all of it. Not one picture on the skin, and no ball.
+- **The eyebrow is a part of its own**, a solid strip that lies on the ridge and moves with the expression.
+- The layers follow the curve of the face and lie close behind the lid, the white 2 to 4 units deep. So the eye still shows from the side, narrower, and no gap opens between lid and white. It never bulges out.
 - The iris is larger than what you see of it. The lids cover the rest, so it can look about without showing its edge.
 - The iris is **not a circle**. It is widest at the top, disappears under the upper lid, and narrows towards the bottom. Dark at the top, bright at the bottom.
 - The pupil is a clear upright oval that melts into the dark top of the iris, like mixed paint. If you can't see the pupil in the close-up, it is wrong.
@@ -29,11 +47,12 @@ They decide whether it is the same person, so **compare the eyes on their own**,
 
 ## Mouth
 
-A small soft line, a picture on the curve of the face, also visible from the side. An open mouth is a small dark red shape with a tongue, no drawn lips.
+Two small lips, sculpted, with a real cut between them. In colour they are hardly there: a thin soft line, a breath of a warmer tone. An open mouth is a small dark red shape with a strip of teeth and a tongue behind it. The lips move, the picture never changes.
 
 ## Hair
 
-- **The fringe lies on the forehead.** A gap between fringe and forehead makes a pompadour. The hair adds about 6 to 10 units to the skull, not 20. With a parting, the side with the open forehead lies closest: subclass `shell` and add to y for the x of that side, so the eyebrow still shows from the side.
+- **The hair is a thick shape of its own, not a skin on the skull.** First a cap that stands well off a low skull (9 to 15 units), then the locks on it. Close the gap under its lower edge (`parts.hair_inside`), or you look into an empty bowl from below.
+- **The inside of the fringe lies on the forehead** at the hairline. Empty air between them makes a pompadour. With a parting, the side with the open forehead lies closest: subclass `shell` and add to y for the x of that side, so the eyebrow still shows from the side.
 - **Real locks in layers, never one shell with lines drawn on it.** The mistake in one line: it looks like one piece with paint on it. Every lock is a loose closed piece with thickness. Its lower part is cut into strands that are really apart, with pointed tips.
 - **Mix the sizes.** Thick locks of 15 to 30 strands carry the shape, a few of 4 to 8 lie over them, and one or two single strands stray: between the eyes, at the cheek, out of the outline. All the same size looks like a comb.
 - Three to five layers at the front: a dark under layer on the skin, the inner sweep, the outer sweep, the locks between the eyes, the strays. Each starts nearer to the parting or the crown and ends at another height, so the edges show.
@@ -60,9 +79,9 @@ A small soft line, a picture on the curve of the face, also visible from the sid
 
 ## Everything comes apart
 
-Body, head, eyes, hair, ornaments, outfit and shoes are separate groups, and so is every expression.
+Body, eyes, mouth, hair, ornaments, outfit and shoes are separate groups, and so is every expression. The head belongs to the body.
 
-- **The bare body is sculpted first, as one piece,** from the neck to the fingertips and toes. No seams at the neck, shoulders, hips, wrists or ankles, no limb stuck into another. Without the outfit it is a clay mannequin: one colour, smooth, adult proportions, no inner suit, no anatomical detail. Taking the outfit off leaves no hole and no stains from the sheet.
+- **The bare body is sculpted first, as one piece,** from the crown to the fingertips and toes, face and ears included. No seams at the neck, shoulders, hips, wrists or ankles, no limb stuck into another. Without the outfit it is a clay mannequin: one colour, smooth, adult proportions, no inner suit, no anatomical detail. Taking the outfit off leaves no hole and no stains from the sheet.
 - It has a shape worth dressing: collar bones, shoulders that round into the arm, a rib cage, a waist, hips that run into the thighs, a knee, a calf, a heel. A tube with a belt is not a body.
 - **Clothes follow that shape.** Bodice, belt, collar and trims are measured from the body, so the curve of the chest, waist and back shows through them.
 - **An outfit fits whoever wears it.** On a fuller chest or wider hips the same dress stands out more, on a slim body less. It is refitted to the skin, not scaled.
@@ -74,12 +93,13 @@ Body, head, eyes, hair, ornaments, outfit and shoes are separate groups, and so 
 
 - Hair, skirt, sleeves and ribbons lag behind and swing when the body moves, more at the tips. Running pushes them back.
 - Idle breathes, blinks, looks aside, and now and then smiles with closed eyes.
-- The mouth slides along the curve of the face when it changes, because it is a picture on it.
+- Lids and lips are skin that moves. A blink closes the lid over the eye, and the skin round it gives way without creases.
 
 ## The look-by-eye list
 
 Answer each with yes, from a picture you opened, before you call a character done (`python build.py look` draws the other angles and the clay):
 
+0. **In grey, without eyes:** is it a face already? Brow, hollows, nose, lips, chin and ears, the jaw that runs into the neck, from the front, 35° and the side? From the side: a low skull, the bridge dipped in, nose and lips in front of the forehead, the lip line in sight?
 1. Eyes next to the sheet: same shape, same colour, pupil visible, no spikes, a tail only outside?
 2. From **both** sides: are the eye and the mouth still there, not sticking out and not behind the hair?
 3. Does the jaw have its corner? Does the fringe touch the forehead?

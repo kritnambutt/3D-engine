@@ -17,6 +17,7 @@ import sys, os, json, subprocess, shutil, numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import toon_kit as k, sheet
 import scipy.sparse as sp, scipy.sparse.linalg as sl
+from scipy.spatial import cKDTree
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -71,11 +72,13 @@ def solve(L, P, G, t, w, stiff, hold, c=3., keep=None, layers=0.):
     for it in range(6): q = sl.spsolve((A.T @ sp.diags(W) @ A + S).tocsc(), A.T @ (W * t)); e = A @ q - t; W = w / (1 + (e / c) ** 2) ** 2
     return q.reshape(3, n).T, np.abs(e)
 def plan(O):
-    """The groups when there is no groups.json: every collection of parts moves on its own lattice, the head stiffly, the hair outside of the head."""
+    """The groups when there is no groups.json: every collection of parts moves on its own lattice. The skin goes stiffly, with the eyes and the mouth that
+    sit in it: a face is matched by its table, not by bending it. The hair stays outside of the head."""
     G = {}
     for o in O: g = o.users_collection[0].get('group', 'Rest'); G.setdefault(g, dict(parts=[]))['parts'].append(o['part'])
+    if k.section('Skin/Head')[0]: G['Body'] = dict(parts=sum((G.pop(g)['parts'] for g in ('Body', 'Eyes', 'Mouth') if g in G), []), h=60, stiff=60.)
     if 'Head' in G: G['Head'].update(h=60, stiff=60.)
-    if 'Hair' in G and any(o['part'] == 'Head' for o in O): G['Hair'].update(over=['Head'], layers=.8)
+    if 'Hair' in G and k.section('Head')[0]: G['Hair'].update(over=['Head'], layers=.8)
     return G
 def push(job, blend, renders, groups=None, out='push.npz', reach=11., patch=9., h=18., stiff=.3, hold=.02, front=1.4, edge=5., soft=8., layers=1.5):
     """One step: match, solve, move. front: how much more the front counts. edge: the pull on the outline. soft: distance in units after which a measure is doubted."""
@@ -95,8 +98,11 @@ def push(job, blend, renders, groups=None, out='push.npz', reach=11., patch=9., 
     old = np.load(out, allow_pickle=True)['steps'].tolist() if os.path.exists(out) else []; k.push(step); np.savez_compressed(out, steps=np.array(old + [step], object)); k.save(blend.replace('.blend', '') .replace('-fit', '') + '-fit.blend')
 def tint(job, blend, renders, cfg={}, out='tint.npz', h=22., stiff=.35, hold=.02, reach=34.):
     """The soft light and shade of the sheet as a slow change of the vertex colours, one lattice for each part, all views together."""
-    J = sheet.load(job); F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); k.use(J['name'], blend); O = [o for o in k.SC.objects if o.type == 'MESH' and o.get('part')]; names = [o['part'] for o in O]; vis = visible(O, F, 2.5); D = {n: [] for n in names}
+    J = sheet.load(job); F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); k.use(J['name'], blend); O = [o for o in k.SC.objects if o.type == 'MESH' and o.get('part')]; names = [o['part'] for o in O]; vis = visible(O, F, 2.5); hs, hm = k.section('Skin/Head')
+    if hs: names.append('Head'); O.append(hs); face = cKDTree(k.verts(hs)); hm = hm | k.section('Skin/Ears')[1]; si = names.index('Skin')      # the head on the skin gets a light of its own
+    D = {n: [] for n in names}
     for v, q in vis.items():
+        if hs: i = np.flatnonzero(q[:, 0] == si); i = i[hm[face.query(q[i, 1:4])[1]]]; q = q.copy(); q[i, 0] = len(names) - 1
         A, B = cv2.imread(f"{J['work']}/ref_{v}.png"), sheet.read(f'{renders}/{v}.png'); m = ((cv2.imread(f"{J['work']}/mask_{v}.png", 0) > 0) & (np.abs(B.astype(int) - sheet.BG).max(2) > 10)); m = cv2.erode(m.astype('u1'), np.ones((3, 3), 'u1')) > 0
         sf = lambda a: cv2.GaussianBlur(cv2.bilateralFilter(a, 9, 30, 6), (0, 0), 1.1 * u); a, b = sf(A), sf(B); r, c = ((F['z1'] - q[:, 5]) * u).astype(int), ((q[:, 4] + F['W'] / 2) * u).astype(int); d = np.linalg.norm((sheet.lab(a)[r, c] - sheet.lab(b)[r, c]) * [.7, 1, 1], axis=1); la, lb = k.lin(a[r, c][:, ::-1]), k.lin(b[r, c][:, ::-1]); g = np.log(np.maximum(la, .004) / np.maximum(lb, .004)); w = m[r, c] * np.clip(1.4 - d / reach, 0, 1) * q[:, 6] * (.5 if F['views'][v]['az'] % 90 else 1.)
         for i, n in enumerate(names): s = q[:, 0] == i; D[n].append(np.c_[q[s, 1:4], g[s], w[s]])
