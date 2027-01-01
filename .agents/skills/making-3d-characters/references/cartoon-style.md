@@ -62,7 +62,9 @@ A small soft line, a picture on the curve of the face, also visible from the sid
 
 Body, head, eyes, hair, ornaments, outfit and shoes are separate groups, and so is every expression.
 
-- There is a whole plain body under the clothes, in a simple inner suit, in clean skin colours. Taking the outfit off leaves no hole and no stains from the sheet.
+- **The bare body is sculpted first, as one piece,** from the neck to the fingertips and toes. No seams at the neck, shoulders, hips, wrists or ankles, no limb stuck into another. Without the outfit it is a clay mannequin: one colour, smooth, adult proportions, no inner suit, no anatomical detail. Taking the outfit off leaves no hole and no stains from the sheet.
+- It has a shape worth dressing: collar bones, shoulders that round into the arm, a rib cage, a waist, hips that run into the thighs, a knee, a calf, a heel. A tube with a belt is not a body.
+- **Clothes follow that shape.** Bodice, belt, collar and trims are measured from the body, so the curve of the chest, waist and back shows through them.
 - **An outfit fits whoever wears it.** On a fuller chest or wider hips the same dress stands out more, on a slim body less. It is refitted to the skin, not scaled.
 - A shoe with a heel shapes the foot, not the other way round.
 

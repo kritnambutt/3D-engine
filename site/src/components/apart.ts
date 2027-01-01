@@ -5,16 +5,17 @@ import { MeshoptDecoder } from '../../node_modules/meshoptimizer/meshopt_decoder
 
 type Vec = [number, number, number];
 type Mat = { shade: Vec; deep: Vec; edge: Vec; at: number; soft: number; gloss: number; kind: number; shine: Vec; shine_k: number };
-type Draw = { atom: string; part: string; mat: string; line: Vec; wide: number; thick: number; n: number; i: number; edge: number; box?: [number, number, number, number]; b: [number, number][] };
+type Draw = { atom: string; part: string; mat: string; line: Vec; wide: number; thick: number; n: number; i: number; edge: number; net?: number; box?: [number, number, number, number]; b: [number, number][] };
 type File = { lo: Vec; size: number; draws: Draw[] };
-export type Model = { head: { z: number; y: number; ring: number }; mats: Record<string, Mat>; files: Record<string, File> };
+export type Model = { head: { z: number; y: number; ring: number }; clay: Vec; mats: Record<string, Mat>; files: Record<string, File> };
 export type Layer = { mesh: string[]; mid: Vec; to: [number, number]; z: number; pieces: number; tris: number };
 export type Tab = { view: [number, number]; axis: Vec; stage: [number, number]; near?: [number, number, number, number]; layers: Record<string, Layer> };
-type Part = Draw & { lo: Vec; size: number; fill: WebGLVertexArrayObject; count: number; index: Uint32Array; at: WebGLBuffer[]; wire?: WebGLVertexArrayObject; lines: number; some: Float32Array };
-/** What the page wants to see. put: how far each layer is out (0 to 1). fade: how much the others step back for `on`. */
-export type View = { tab: string; wire: boolean; yaw: number; pitch: number; scale: number; x: number; y: number; put: Record<string, number>; on: string; fade: number; worn: number };
+type Part = Draw & { lo: Vec; size: number; fill: WebGLVertexArrayObject; count: number; index: Uint32Array; web?: Uint32Array; at: WebGLBuffer[]; wire?: WebGLVertexArrayObject; lines: number; some: Float32Array };
+/** What the page wants to see. put: how far each layer is out (0 to 1). fade: how much the others step back for `on`. worn: the clothes are on.
+ * clay: the bare body is clay instead of painted skin. */
+export type View = { tab: string; wire: boolean; yaw: number; pitch: number; scale: number; x: number; y: number; put: Record<string, number>; on: string; fade: number; worn: number; clay: number };
 
-const SKIN = ['Torso', 'Neck', 'Arms', 'Hand_L', 'Hand_R', 'Legs', 'Feet', 'Head'];
+const SKIN = ['Skin', 'Head', 'Ears'];
 const hash = (s: string) => [...s].reduce((n, c) => n + c.charCodeAt(0), 0);
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Right, up and towards the viewer for a camera `yaw` and `pitch` degrees round the character. */
@@ -38,7 +39,7 @@ void main() {
 const FRAG = `#version 300 es
 precision highp float;
 in vec3 vP, vN, vC; in vec4 vB; flat in float vI; out vec4 color;
-uniform int uMode, uKind; uniform vec3 uShade, uDeep, uEdge, uShine, uFlat, uD, uSun; uniform vec4 uTone, uNear, uHead; uniform float uAlpha, uShineK, uWorn, uHue, uBack;
+uniform int uMode, uKind; uniform vec3 uShade, uDeep, uEdge, uShine, uFlat, uD, uSun; uniform vec4 uTone, uNear, uHead; uniform float uAlpha, uShineK, uWorn, uHue, uBack, uClay; uniform vec3 uMud;
 uniform vec4 uBox; uniform sampler2D uPic;
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 vec3 srgb(vec3 c) { c = clamp(c, 0., 1.); return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
@@ -74,7 +75,12 @@ void main() {
   if (uMode == 2) { // triangles: one colour for each piece
     c = uHue < 0. ? vec3(.839, .816, .831) : .96 * mix(vec3(1.), clamp(abs(fract(fract((uHue + vI) * .381966) + vec3(0., 2. / 3., 1. / 3.)) * 6. - 3.) - 1., 0., 1.), .42);
     c = lin(c) * (.62 + .38 * max(dot(n, uSun), -.4));
-  } else c = uBack > 0. && !gl_FrontFacing ? vec3(.055, .028, .036) : uKind == 3 ? lin(vC) : paint(lin(vC), n);
+  } else {
+    c = uBack > 0. && !gl_FrontFacing ? vec3(.055, .028, .036) : uKind == 3 ? lin(vC) : paint(lin(vC), n);
+    if (uClay > 0.) { // one plain colour under a soft light from the side of the viewer, so every bump of the shape can be seen
+      float up = dot(n, uSun) * .5 + .5; c = mix(c, uMud * (.10 + .98 * pow(up, 1.7)) * (uBack > 0. && !gl_FrontFacing ? .25 : 1.), uClay);
+    }
+  }
   color = vec4(srgb(c) * uAlpha, uAlpha);
 }`;
 
@@ -112,7 +118,7 @@ export class Stage {
     const file = new Uint8Array(await back.arrayBuffer()), made = new Map<string, Part[]>();
     for (const d of draws) {
       const vao = gl.createVertexArray()!, at: WebGLBuffer[] = [], some = new Float32Array(Math.min(d.n, 240) * 3); gl.bindVertexArray(vao);
-      const read = (k: number, n: number, step: number, how: 'decodeVertexBuffer' | 'decodeIndexBuffer') => { const [from, len] = d.b[k], out = new Uint8Array(n * step); MeshoptDecoder[how](out, n, step, file.subarray(from, from + len)); return out; };
+      const read = (k: number, n: number, step: number, how: 'decodeVertexBuffer' | 'decodeIndexBuffer' | 'decodeIndexSequence') => { const [from, len] = d.b[k], out = new Uint8Array(n * step); MeshoptDecoder[how](out, n, step, file.subarray(from, from + len)); return out; };
       for (let k = 0; k < 4; k++) {
         const data = read(k, d.n, k ? 4 : 8, 'decodeVertexBuffer'), b = gl.createBuffer()!; at.push(b);
         gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, k === 0 ? gl.UNSIGNED_SHORT : k === 1 ? gl.BYTE : gl.UNSIGNED_BYTE, true, 0, 0);
@@ -120,7 +126,8 @@ export class Stage {
       }
       const index = new Uint32Array(read(4, d.i, 4, 'decodeIndexBuffer').buffer);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW); gl.bindVertexArray(null);
-      const key = `${name}/${d.atom}`; made.set(key, [...made.get(key) ?? [], { ...d, lo, size, fill: vao, count: d.i, index, at, lines: 0, some }]);
+      const key = `${name}/${d.atom}`; const web = d.net ? new Uint32Array(read(5, d.net, 4, 'decodeIndexSequence').buffer) : undefined;
+      made.set(key, [...made.get(key) ?? [], { ...d, lo, size, fill: vao, count: d.i, index, web, at, lines: 0, some }]);
       if (performance.now() % 50 > 30) await new Promise(r => setTimeout(r)); // leaves the page time to scroll
     }
     for (const [k, v] of made) this.parts.set(k, v);
@@ -128,13 +135,13 @@ export class Stage {
   }
   of(l: Layer) { return l.mesh.flatMap(m => m.endsWith('/*') ? [...this.parts].filter(([k]) => k.startsWith(m.slice(0, -1))).flatMap(([, p]) => p) : this.parts.get(m) ?? []); }
 
-  /** Every edge once. Made the first time the triangles are asked for. */
+  /** Every edge once, or the four-sided net the body was sculpted with. Made the first time the triangles are asked for. */
   private edges(p: Part) {
     const gl = this.gl, seen = new Set<number>(), out: number[] = [], t = p.index;
-    for (let i = 0; i < t.length; i += 3) for (let k = 0; k < 3; k++) { const a = t[i + k], b = t[i + (k + 1) % 3], key = a < b ? a * p.n + b : b * p.n + a; if (!seen.has(key)) { seen.add(key); out.push(a, b); } }
+    if (!p.web) for (let i = 0; i < t.length; i += 3) for (let k = 0; k < 3; k++) { const a = t[i + k], b = t[i + (k + 1) % 3], key = a < b ? a * p.n + b : b * p.n + a; if (!seen.has(key)) { seen.add(key); out.push(a, b); } }
     p.wire = gl.createVertexArray()!; gl.bindVertexArray(p.wire);
     p.at.forEach((b, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, 4, k === 0 ? gl.UNSIGNED_SHORT : k === 1 ? gl.BYTE : gl.UNSIGNED_BYTE, true, 0, 0); });
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(out), gl.STATIC_DRAW); gl.bindVertexArray(null); p.lines = out.length;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, p.web ?? new Uint32Array(out), gl.STATIC_DRAW); gl.bindVertexArray(null); p.lines = p.web?.length ?? out.length;
   }
 
   // ---------- where things are ----------
@@ -164,12 +171,12 @@ export class Stage {
   private put(v: View, keys: string[], alpha: number, how: 'look' | 'depth' | 'ids', w: number, h: number) {
     const { gl, u, model } = this, t = this.tabs[v.tab], ax = axes(v.yaw, v.pitch), late: (() => void)[] = [];
     gl.uniform3fv(u.uR, ax[0]); gl.uniform3fv(u.uU, ax[1]); gl.uniform3fv(u.uD, ax[2]); gl.uniform4f(u.uView, 2 * v.scale / this.canvas.width, 2 * v.scale / this.canvas.height, v.x, v.y);
-    gl.uniform4f(u.uHead, model.head.z, model.head.y, model.head.ring, 0); gl.uniform1f(u.uAlpha, alpha); gl.uniform1f(u.uWorn, v.worn);
+    gl.uniform4f(u.uHead, model.head.z, model.head.y, model.head.ring, 0); gl.uniform1f(u.uAlpha, alpha); gl.uniform1f(u.uWorn, v.worn); gl.uniform3fv(u.uMud, model.clay);
     const sun = [-.35, .56, .75]; gl.uniform3f(u.uSun, ...[0, 1, 2].map(i => sun[0] * ax[0][i] + sun[1] * ax[1][i] + sun[2] * ax[2][i]) as Vec); gl.viewport(0, 0, w, h);
     for (const key of keys) {
       const l = t.layers[key], at = this.place(v.tab, key, v.put[key], ax); gl.uniform3fv(u.uAt, at); gl.uniform3fv(u.uMid, l.mid);
       for (const p of this.of(l)) {
-        const ink = p.part.startsWith('Ink_'), skin = SKIN.includes(p.part), m = model.mats[p.mat]; if (ink && v.wire) continue;
+        const ink = p.part.startsWith('Ink_'), skin = SKIN.includes(p.part), m = model.mats[p.mat], clay = skin && (p.part === 'Skin' || v.tab === 'body') ? v.clay : 0; if (ink && v.wire) continue;
         const set = () => { gl.uniform3fv(u.uAt, at); gl.uniform3fv(u.uMid, l.mid); gl.uniform3fv(u.uLo, p.lo); gl.uniform1f(u.uSize, p.size); gl.uniform1f(u.uTuck, 4 * v.worn); gl.uniform4f(u.uNear, ...(t.near && p.part === 'Head' ? t.near : [0, 0, 0, 0]) as [number, number, number, number]); gl.uniform1f(u.uWide, 0); };
         const go = (mode: number, vao = p.fill, type: number = gl.TRIANGLES, n = p.count) => { gl.uniform1i(u.uMode, mode); gl.bindVertexArray(vao); gl.drawElements(type, n, gl.UNSIGNED_INT, 0); };
         const lines = () => {
@@ -186,8 +193,8 @@ export class Stage {
         }
         set();
         if (how === 'ids') { gl.uniform3f(u.uFlat, (keys.indexOf(key) + 1) / 255, 0, 0); go(1); continue; }
-        if (p.wide && !v.wire && !(t.near && p.part === 'Head')) { gl.uniform1f(u.uWide, Math.max(p.wide, .8 / v.scale)); gl.uniform3f(u.uFlat, ...p.line.map(x => x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055) as Vec); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); go(1); gl.disable(gl.CULL_FACE); gl.uniform1f(u.uWide, 0); }
-        gl.uniform1i(u.uKind, m.kind); gl.uniform3fv(u.uShade, m.shade); gl.uniform3fv(u.uDeep, m.deep); gl.uniform3fv(u.uEdge, m.edge); gl.uniform4f(u.uTone, m.at, m.soft, m.gloss, 0); gl.uniform3fv(u.uShine, m.shine); gl.uniform1f(u.uShineK, m.shine_k); gl.uniform1f(u.uBack, p.part === 'Head' ? 1 : 0); gl.uniform1f(u.uHue, skin ? -1 : hash(p.part));
+        if (p.wide && !v.wire && clay < 1 && !(t.near && p.part === 'Head')) { gl.uniform1f(u.uWide, Math.max(p.wide, .8 / v.scale) * (1 - clay)); gl.uniform3f(u.uFlat, ...p.line.map(x => x <= .0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - .055) as Vec); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); go(1); gl.disable(gl.CULL_FACE); gl.uniform1f(u.uWide, 0); }
+        gl.uniform1i(u.uKind, m.kind); gl.uniform3fv(u.uShade, m.shade); gl.uniform3fv(u.uDeep, m.deep); gl.uniform3fv(u.uEdge, m.edge); gl.uniform4f(u.uTone, m.at, m.soft, m.gloss, 0); gl.uniform3fv(u.uShine, m.shine); gl.uniform1f(u.uShineK, m.shine_k); gl.uniform1f(u.uBack, p.part === 'Head' ? 1 : 0); gl.uniform1f(u.uHue, skin ? -1 : hash(p.part)); gl.uniform1f(u.uClay, clay);
         if (v.wire) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1); }
         go(v.wire ? 2 : 0); gl.disable(gl.POLYGON_OFFSET_FILL);
         if (v.wire && how === 'look') lines();

@@ -5,7 +5,7 @@
   r.fall('Skirt', 'Hips', ['Skirt'], heights=[372, 320, 260, 196], kind='skirt')                                  all round: no angles
   r.tail('TwinL', 'Head', path, ['Twin_L'], kind='hair')                                                          one chain along a path
   r.sleeve('Sleeve', ['Sleeves'], lengths=[40, 70, 100])                                                          wide sleeves only
-  r.bind({'Head': 'Head', 'Body': 'body', 'Sleeves': 'arms', 'Legs': 'legs', 'Shoes': 'legs', 'Hand_L': 'hand', 'Hand_R': 'hand', 'Waist': 'torso'})
+  r.bind({'Skin': 'skin', 'Top': 'skin', 'Sleeves': 'arms', 'Shoes': 'legs', 'Waist': 'torso'})
   r.act('Idle', r.idle()); r.act('Walk', r.walk()); r.act('Run', r.run()); r.act('Smile', r.smile()); r.act('Laugh', r.laugh()); r.act('Emotes', r.emotes()); r.done('Idle')
 
 The movement of hair and cloth is worked out here and written as keys, so it plays anywhere. Change a number, run it again."""
@@ -50,7 +50,7 @@ class Rig:
         s.B = [('Hips', None, j['hips'], j['spine']), ('Spine', 'Hips', j['spine'], j['chest']), ('Spine1', 'Spine', j['chest'], j['upper']), ('Spine2', 'Spine1', j['upper'], j['neck'] - (0, 0, 6)), ('Neck', 'Spine2', j['neck'], j['head'] - (0, 0, 3)), ('Head', 'Neck', j['head'], j['top'])]
         for sd, q in (('Left', 1), ('Right', -1)):
             m = np.array([q, 1, 1.]); g = lambda n: j[n] * m; s.B += [(sd + n, p if p in ('Spine2', 'Hips') else sd + p, g(a), g(b)) for n, p, a, b in (('Shoulder', 'Spine2', 'collar', 'shoulder'), ('Arm', 'Shoulder', 'shoulder', 'elbow'), ('ForeArm', 'Arm', 'elbow', 'wrist'), ('Hand', 'ForeArm', 'wrist', 'knuckle'), ('UpLeg', 'Hips', 'hip', 'knee'), ('Leg', 'UpLeg', 'knee', 'ankle'), ('Foot', 'Leg', 'ankle', 'ball'), ('ToeBase', 'Foot', 'ball', 'toe'))]
-            ob = k.part('Hand_' + sd[0]); F = json.loads(ob['joints']) if ob and 'joints' in ob else {}
+            ob = k.part('Skin') or k.part('Hand_' + sd[0]); F = json.loads(ob['joints']) if ob and 'joints' in ob else {}; F = F.get(sd[0], F)
             for f, P in F.items():
                 P = np.array(P, float); s.F[sd, f] = P; s.B += [(f'{sd}Hand{f}{i + 1}', f'{sd}Hand{f}{i}' if i else sd + 'Hand', P[i], P[i + 1]) for i in range(3)]
         up, lo = j['elbow'] - j['shoulder'], j['wrist'] - j['elbow']; s.wide = np.degrees(np.arctan2(up[0], -up[2])) > 50; s.canon = {sd: (arc(up * m, np.array([28., -4, -64]) * m)[0], arc(lo * m, np.array([40., 1.7, -65]) * m)[0]) for sd, m in (('Left', np.array([1, 1, 1.])), ('Right', np.array([-1, 1, 1.])))}
@@ -114,7 +114,12 @@ class Rig:
         def w(v, o):
             W = {}
             for sd, q in (('Left', 1), ('Right', -1)):
-                m = (v[:, 0] * q > 0) * 1.; l, an = at(v, q); f = s.arm(W, v, sd, q, m); g = sm(SL[0] - 4, SL[0] + .6 * (SL[1] - SL[0]), l); add(W, sd + 'ForeArm', f * (1 - g))
+                m = (v[:, 0] * q > 0) * 1.; l, an = at(v, q); f = s.arm(W, v, sd, q, m) if 'Skin' not in s.skins else 0.; g = sm(SL[0] - 4, SL[0] + .6 * (SL[1] - SL[0]), l)
+                if 'Skin' in s.skins:               # the top of the sleeve goes with the skin of the arm
+                    for b, u in s.like(v, ('Arms', 'Hands')).items():
+                        if 'Hand' in b or 'ForeArm' in b: f = f + u * m * b.startswith(sd)
+                        else: add(W, b, u * m)
+                add(W, sd + 'ForeArm', f * (1 - g))
                 for i in range(n): hat(W, [f'{name}{sd[0]}{i}_{j}' for j in range(len(SL) - 1)], np.interp(l, SL, np.arange(len(SL))), f * g * np.clip(1 - off(an, i * st) / st, 0, 1))
             if near:                                # where the top of a sleeve touches the chest, it goes half with the chest, like cloth in an armpit
                 by = .6 * sm(7., 2., np.array([near.find(Vector(x))[2] for x in v]))
@@ -122,7 +127,7 @@ class Rig:
                     if sd + 'Arm' in W: add(W, 'Spine2', W[sd + 'Arm'] * by); W[sd + 'Arm'] = W[sd + 'Arm'] * (1 - by)
             return W
         lo, hi = s.J['spine'][2], s.J['shoulder'][2]; Q = [x[(x[:, 2] > lo) & (x[:, 2] < hi)] for q in k.SC.objects if q.type == 'MESH' and q.get('part') and q['part'] not in parts and not q['part'].startswith(('Hair', 'Ink_')) for x in [verts(q)]]; Q = [x for x in Q if len(x) and np.abs(x[:, 0]).min() < 4 and np.ptp(x[:, 1]) > 25]; near = None
-        if Q: Q = np.concatenate(Q); near = KDTree(len(Q)); [near.insert(Vector(x), i) for i, x in enumerate(Q)]; near.balance()
+        if Q and not k.part('Skin'): Q = np.concatenate(Q); near = KDTree(len(Q)); [near.insert(Vector(x), i) for i, x in enumerate(Q)]; near.balance()
         s.W.update({p: w for p in parts})
 
     # ---------- weights of the body ----------
@@ -132,8 +137,8 @@ class Rig:
         a, b, c = s.J['shoulder'], s.J['elbow'], s.J['wrist']; e = sm(-soft, soft, (v * [q, 1, 1] - b) @ unit(unit(b - a) + unit(c - b))); add(W, sd + 'Arm', g * (1 - e)); return g * e
     def arms(s, v):
         W = {}; [add(W, sd + 'ForeArm', s.arm(W, v, sd, q, (v[:, 0] * q > 0) * 1.)) for sd, q in (('Left', 1), ('Right', -1))]; return W
-    def body(s, v):
-        x, y, z = v.T; ax = np.abs(x); X, _, Z = s.J['shoulder']; W = {}; a = np.where(z > Z - 13, sm(X - 12, X + 5, ax), sm(-4, 4, ax - (X - 4 + (Z - 13 - z) * .28))); nk = sm(s.J['neck'][2] - 2, s.J['neck'][2] + 14, z) * (ax < X * .53); hd = sm(s.J['head'][2] - 5, s.J['head'][2] + 11, z); cl = sm(9, 30, ax) * sm(Z - 22, Z - 2, z) * .65 * (1 - a) * (1 - nk)
+    def body(s, v, a=None):
+        x, y, z = v.T; ax = np.abs(x); X, _, Z = s.J['shoulder']; W = {}; a = a if a is not None else np.where(z > Z - 13, sm(X - 12, X + 5, ax), sm(-4, 4, ax - (X - 4 + (Z - 13 - z) * .28))); nk = sm(s.J['neck'][2] - 2, s.J['neck'][2] + 14, z) * (ax < X * .53); hd = sm(s.J['head'][2] - 5, s.J['head'][2] + 11, z); cl = sm(9, 30, ax) * sm(Z - 22, Z - 2, z) * .65 * (1 - a) * (1 - nk)
         for sd, q in (('Left', 1), ('Right', -1)): m = (x * q > 0) * 1.; add(W, sd + 'ForeArm', s.arm(W, v, sd, q, a * m)); add(W, sd + 'Shoulder', cl * m)
         add(W, 'Neck', nk * (1 - hd) * (1 - a)); add(W, 'Head', nk * hd * (1 - a)); [add(W, n, w * ((1 - a) * (1 - nk) - cl)) for n, w in s.torso(v).items()]; return W
     def legs(s, v, o=None):
@@ -143,17 +148,43 @@ class Rig:
             for c in np.unique(C): i = C == c; x[i] = np.sign(x[i].mean()) if abs(x[i].mean()) > .2 * np.ptp(x[i]) else x[i]
         for sd, q in (('Left', 1), ('Right', -1)): m = (x * q > 0) * 1.; tp = .75 * sm(s.J['hip'][2] - 18, s.J['hip'][2] + 16, z); add(W, 'Hips', tp * m); add(W, sd + 'UpLeg', (1 - kn - tp) * m); add(W, sd + 'Leg', kn * (1 - ft) * m); add(W, sd + 'Foot', (ft - to) * m); add(W, sd + 'ToeBase', to * m)
         return W
+    def skin(s, v, o):
+        """The one skin of wear.figure(). Every point asks the section it lies in, and the borders are drawn soft over the mesh itself, so a shoulder,
+        a hip and a knuckle bend as one surface."""
+        n = k.read(o, 'Sec'); _, e = k.loose(o); cnt = np.bincount(e.ravel(), minlength=len(v)) + 1.; x = v[:, 0]; W = {}
+        def soft(w, turns):
+            for _ in range(turns): w = (w + np.bincount(e[:, 0], w[e[:, 1]], len(w)) + np.bincount(e[:, 1], w[e[:, 0]], len(w))) / cnt
+            return w
+        j = s.J; ax = unit(j['elbow'] - j['shoulder']); m = np.abs(x)[:, None] * [1, 0, 0] + v * [0, 1, 1]; hand = (n == 3) | (n > 9); arm = (n == 2) | hand; leg = (n == 4) | (n == 5)
+        a = soft(np.where(arm, sm(-9, 9, (m - j['shoulder']) @ ax), 0.), 14); t = (1 - sm(j['hip'][2] - 26, j['hip'][2] + 26, v[:, 2])) * (1 - arm)
+        z0 = v[n == 0, 2].min(); t = soft(t * (1 - (1 - sm(0., 13., np.abs(x))) * sm(z0 - 34, z0 - 4, v[:, 2])), 14)      # between the legs the skin stays with the hips, or a step would tear it
+        for nm, w in s.body(v, a).items(): add(W, nm, w * (1 - t))
+        side = {q: soft(np.where(leg, (x * q > 0) * 1., sm(-5, 5, x * q)), 8) for q in (1, -1)}; L = s.legs(v)
+        for sd, q in (('Left', 1), ('Right', -1)):
+            g = L[sd + 'UpLeg'] + L['Hips'] * (x * q > 0); w = {sd + b: L[sd + b] for b in ('Leg', 'Foot', 'ToeBase')}; w[sd + 'UpLeg'] = g; up = v[:, 2] > j['knee'][2] + 20; w[sd + 'UpLeg'] = np.where(up, 1., g)
+            for nm, u in w.items(): add(W, nm, np.where(up, u * (nm == sd + 'UpLeg'), u) * side[q] * t)
+            J = {f: P for (a_, f), P in s.F.items() if a_ == sd}; wr = j['wrist'] * [q, 1, 1]; h = sm(-8, 8, (v - wr) @ unit((j['wrist'] - j['elbow']) * [q, 1, 1])) * (x * q > 0); fa = W.get(sd + 'ForeArm', 0) * 1.; W[sd + 'ForeArm'] = fa * (1 - h); H = fa * h; rest = H.copy()
+            for c, f in enumerate(('Index', 'Middle', 'Ring', 'Pinky', 'Thumb')):
+                if f not in J: continue
+                P = J[f]; on = ((n == 10 + c) & (x * q > 0)) * 1.; d = unit(P[1] - P[0]); u = along(P, v)[1]; on = on * sm(-2.5, 3., (v - P[0]) @ d); on = soft(on, 3); e1, e2 = sm(.84, 1.16, u), sm(1.84, 2.16, u); rest = rest - H * on
+                for i, w in enumerate((1 - e1, e1 * (1 - e2), e1 * e2)): add(W, f'{sd}Hand{f}{i + 1}', H * on * w)
+            add(W, sd + 'Hand', np.maximum(rest, 0))
+        return W
+    def like(s, v, names=('Torso', 'Neck', 'Arms')):
+        """What lies close to the skin moves like the skin under it: the mean weight of the nearest points of these sections."""
+        from scipy.spatial import cKDTree
+        K, Q = s.skins['Skin']; m = np.any([k.section('Skin/' + n)[1] for n in names], 0); d, i = cKDTree(verts(k.part('Skin'))[m]).query(v, 10); w = np.exp(-(d ** 2 - d[:, :1] ** 2) / 18); A = (w[:, :, None] * Q[m][i]).sum(1) / w.sum(1, keepdims=True); return {n: A[:, j] for j, n in enumerate(K) if A[:, j].any()}
     def hand(s, v, o):
         sd, q = ('Left', 1) if v[:, 0].mean() > 0 else ('Right', -1); W = {}; C = pieces(o); U = np.unique(C); F = {f: P for (a, f), P in s.F.items() if a == sd}; w = s.J['wrist'] * [q, 1, 1]; h = sm(-8, 8, (v - w) @ unit((s.J['wrist'] - s.J['elbow']) * [q, 1, 1])); palm = np.isin(C, U[:1]) if len(U) > 1 else np.ones(len(v), bool); f = s.arm(W, v, sd, q, palm * (1 - h)); add(W, sd + 'ForeArm', f); add(W, sd + 'Hand', palm * h)
         for u in U[1:]:
             m = C == u; n = min(F, key=lambda a: along(F[a], v[m])[0].mean()); P = F[n]; t = along(P, v)[1]; back = (v - P[0]) @ unit(P[1] - P[0]); e = [sm(-1.8, 1.8, back), sm(.88, 1.12, t), sm(1.88, 2.12, t)]; add(W, sd + 'Hand', m * (1 - e[0])); add(W, f'{sd}Hand{n}1', m * e[0] * (1 - e[1])); add(W, f'{sd}Hand{n}2', m * e[1] * (1 - e[2])); add(W, f'{sd}Hand{n}3', m * e[2])
         return W
     def bind(s, how):
-        """how: part -> the name of a bone it follows stiffly, or 'body' 'torso' 'arms' 'legs' 'hand', or a function (points) -> weights.
+        """how: part -> the name of a bone it follows stiffly, or 'skin' (the body of wear.figure, and what lies close on it: a bodice, a collar, a tight sleeve) 'body' 'torso' 'arms' 'legs' 'hand', or a function (points) -> weights.
         Parts of the chains are bound already. Stops when a part was forgotten."""
-        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Mouth')}, **how}; ink = lambda p: p.startswith('Ink_') and p not in how; O.sort(key=lambda o: ink(o['part'])); done = {}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how and not ink(o['part'])]
+        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand, skin=lambda v, o: s.skin(v, o) if o['part'] == 'Skin' else s.like(v)); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Mouth')}, **how}; ink = lambda p: p.startswith('Ink_') and p not in how; O.sort(key=lambda o: (ink(o['part']), o['part'] != 'Skin')); done = {}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how and not ink(o['part'])]
         if miss: raise SystemExit('bind() needs a rule for: ' + ', '.join(miss))
-        chains = {n: c['grp'] for c in s.C for n in s.names(c)}; hang = lambda p: p in s.W; s.skin = {}; own = lambda *q: [o['part'] for o in O if not ink(o['part']) and not hang(o['part']) and how.get(o['part']) in q]
+        chains = {n: c['grp'] for c in s.C for n in s.names(c)}; hang = lambda p: p in s.W; s.skins = {}; own = lambda *q: [o['part'] for o in O if not ink(o['part']) and not hang(o['part']) and how.get(o['part']) in q]
         s.armature()
         for o in O:
             p = o['part']; v = verts(o)
@@ -164,17 +195,18 @@ class Rig:
                 o.parent = s.rig; m = o.modifiers.new('Rig', 'ARMATURE'); m.object = s.rig; o.modifiers.move(len(o.modifiers) - 1, 0); continue
             q = s.W.get(p) or how[p]; W = {q: np.ones(len(v))} if q in B else (T[q] if isinstance(q, str) else q)(v, o) if isinstance(q, str) or p in s.W else q(v); K = list(W); A = np.stack([np.broadcast_to(W[n], len(v)) for n in K], 1).astype(float); A[A < .012] = 0
             if A.shape[1] > 4: A[A < np.sort(A, 1)[:, -4][:, None]] = 0          # four bones a point at most
-            A /= np.maximum(A.sum(1, keepdims=True), 1e-9); Q = np.round(A * 100).astype(int); [o.vertex_groups.remove(g) for g in list(o.vertex_groups) if g.name not in ('Thin', 'Bare')]; s.skin[p] = (K, Q / np.maximum(Q.sum(1, keepdims=True), 1))
+            A /= np.maximum(A.sum(1, keepdims=True), 1e-9); Q = np.round(A * 100).astype(int); [o.vertex_groups.remove(g) for g in list(o.vertex_groups) if g.name not in ('Thin', 'Bare')]; s.skins[p] = (K, Q / np.maximum(Q.sum(1, keepdims=True), 1))
             if any(x.get('part') == 'Ink_' + p for x in O): t = KDTree(len(v)); [t.insert(Vector(x), i) for i, x in enumerate(v)]; t.balance(); done[p] = (K, Q, t)
             for i, n in enumerate(K):
                 if Q[:, i].any(): g = o.vertex_groups.new(name=n); ix = np.flatnonzero(Q[:, i]); w = Q[ix, i]; [g.add(ix[w == u].tolist(), float(u) / 100, 'REPLACE') for u in np.unique(w)]
             o.parent = s.rig; m = o.modifiers.new('Rig', 'ARMATURE'); m.object = s.rig; o.modifiers.move(len(o.modifiers) - 1, 0)
-        cloth = lambda g: [p for p in s.skin if hang(p) and any(chains.get(n) == g for n in s.skin[p][0])]
-        s.hard = dict(head=[p for p in own('Head') if p == 'Head' or p.startswith('Hair')], body=own('body', 'torso', 'arms', 'hand'), sleeve=cloth('sleeve'), legs=own('legs')); s.solid = None; s.face(); k.SC['touch'] = json.dumps(s.meets(chains, cloth)); return s.rig
+        cloth = lambda g: [p for p in s.skins if hang(p) and any(chains.get(n) == g for n in s.skins[p][0])]
+        s.hard = dict(head=[p for p in own('Head') if p == 'Head' or p.startswith('Hair')], body=own('skin', 'body', 'torso', 'arms', 'hand'), sleeve=cloth('sleeve'), legs=[p for p in own('skin', 'legs') if p == 'Skin' or how.get(p) == 'legs']); s.solid = None; s.face(); k.SC['touch'] = json.dumps(s.meets(chains, cloth)); return s.rig
     def meets(s, chains, cloth):
         """What must not pass through what, for touch.check(), from the roles that the parts have."""
-        own = lambda p, *q: any(b.endswith(q) and s.skin[p][1][:, i].max() > .5 for i, b in enumerate(s.skin[p][0])); hair = [p for p in s.skin if p not in cloth('skirt') and any(chains.get(b) in ('hair', 'front', 'ribbon') for b in s.skin[p][0])]; body = s.hard['body']; arms = [p for p in body if own(p, 'ForeArm', 'Hand')]; hands = [p for p in arms if not own(p, 'Shoulder', 'Spine2')]
-        return {'hair in the head': (hair, s.hard['head']), 'fringe in the face': (cloth('fringe'), ['Head']), 'hair in the body': (hair, body + s.hard['sleeve']), 'hair in the skirt': (hair, cloth('skirt')), 'arms in the skirt': (arms, cloth('skirt')), 'sleeves in the skirt': (s.hard['sleeve'], cloth('skirt')), 'legs through the skirt': (cloth('skirt'), s.hard['legs']), 'arms in the body': (hands + s.hard['sleeve'], [p for p in body if p not in arms])}
+        at = lambda p: s.skins[p.split('/')[0]]; cut = lambda L, *q: [x for p in L for x in ([p + '/' + n for n in q] if p == 'Skin' else [p])]      # the one skin counts by its sections
+        own = lambda p, *q: any(b.endswith(q) and at(p)[1][k.section(p)[1], i].max(initial=0) > .5 for i, b in enumerate(at(p)[0])); hair = [p for p in s.skins if p not in cloth('skirt') and any(chains.get(b) in ('hair', 'front', 'ribbon') for b in s.skins[p][0])]; body = cut(s.hard['body'], 'Torso', 'Neck', 'Arms', 'Hands'); arms = [p for p in body if own(p, 'ForeArm', 'Hand')]; hands = [p for p in arms if not own(p, 'Shoulder', 'Spine2')]
+        return {'hair in the head': (hair, s.hard['head']), 'fringe in the face': (cloth('fringe'), ['Head']), 'hair in the body': (hair, body + s.hard['sleeve']), 'hair in the skirt': (hair, cloth('skirt')), 'arms in the skirt': (arms, cloth('skirt')), 'sleeves in the skirt': (s.hard['sleeve'], cloth('skirt')), 'legs through the skirt': (cloth('skirt'), cut(s.hard['legs'], 'Legs', 'Feet')), 'arms in the body': (hands + s.hard['sleeve'], [p for p in body if p not in arms])}
     def armature(s):
         n = k.NAME + ' Rig'; A = bpy.data.armatures.new(n); s.rig = rig = bpy.data.objects.new(n, A); k.put(rig, 'Rig'); A.display_type = 'STICK'; rig.show_in_front = True; w = bpy.context.window or (bpy.context.window_manager.windows[0] if len(bpy.context.window_manager.windows) else None); vl = k.SC.view_layers[0]
         if w: w.scene = k.SC
@@ -338,8 +370,8 @@ class Rig:
         tied them: change it before the first act() to leave a part out."""
         if getattr(s, 'solid', None) is None:
             H = s.hard; own = {n: c['par'] for c in s.C for n in s.names(c)}
-            def flat(p): K, Q = s.skin[p]; N = sorted({own.get(b, b) for b in K}); return N, np.stack([sum(Q[:, i] for i, b in enumerate(K) if own.get(b, b) == n) for n in N], 1)
-            sk = {p: flat(p) for g in H.values() for p in g}; s.solid = dict(zip(H, k.share(lambda g: touch.solids(H[g], sk) if H[g] else [], list(H)))); s.flat = sk
+            def flat(p): K, Q = s.skins[p]; N = sorted({own.get(b, b) for b in K}); return N, np.stack([sum(Q[:, i] for i, b in enumerate(K) if own.get(b, b) == n) for n in N], 1)
+            sk = {p: flat(p) for g in H.values() for p in g}; s.flat = sk; s.solid = dict(zip(H, k.share(lambda g: touch.solids(H[g], sk, above=s.J['hip'][2] - 40 if g == 'body' else None) if H[g] and g != 'legs' else [], list(H))))      # the legs push the skirt as a hull, see swing()
         return s.solid
     def path(s, DD, sub):
         """Turn and shift of every body bone at every small step, frame -1 to 0 first."""
@@ -437,7 +469,7 @@ class Rig:
                 K, Q = s.flat[p]; own = np.array(K)[Q.argmax(1)]; v = verts(k.part(p)); m = np.flatnonzero([b.startswith((sd + 'ForeArm', sd + 'Hand')) for b in own]); m = m[::max(1, len(m) // 260)]; V.append(v[m]); B += list(own[m])
             V = np.concatenate(V); need = np.zeros(N); j = s.J['shoulder'] * [q, 1, 1]; U = []
             for p in s.hard['sleeve']:              # the part of a sleeve that goes with the upper arm
-                K, Q = s.skin[p]
+                K, Q = s.skins[p]
                 if sd + 'Arm' in K: v = verts(k.part(p))[Q[:, K.index(sd + 'Arm')] > .6]; U.append(v[::max(1, len(v) // 300)])
             U = np.concatenate(U) if U else np.zeros((0, 3)); trunk = []
             for so in s.solid['body']:
@@ -458,7 +490,7 @@ class Rig:
     def swing(s, F, wind, loops=3, sub=4, gentle=True):
         """The skirt first (the legs push it), then the arms (they make room for the skirt), the sleeves, and the hair last. Returns the frames
         with the arms moved, the turns of the chains, and how well the loop closes."""
-        F = [(dict(Q), r, e) for Q, r, e in F]; N = len(F); Qs = [{} for _ in F]; seam = 0.; so = s.guard(); bones = [b[0] for b in s.B]; kinds = lambda *g: [c for c in s.C if c['grp'] in g]; of = lambda C: [p for p in s.skin if set(s.skin[p][0]) & {n for c in C for n in s.names(c)}]; hull = maps = None
+        F = [(dict(Q), r, e) for Q, r, e in F]; N = len(F); Qs = [{} for _ in F]; seam = 0.; so = s.guard(); bones = [b[0] for b in s.B]; kinds = lambda *g: [c for c in s.C if c['grp'] in g]; of = lambda C: [p for p in s.skins if set(s.skins[p][0]) & {n for c in C for n in s.names(c)}]; hull = maps = None
         class At:                                   # a hull that changes from frame to frame
             def __init__(a, H, Ms): a.H, a.M = H, Ms
             def at(a, x, R, T, f): d, n = a.H((x - T) @ R, a.M[f]); near = np.flatnonzero(d < 30); return near, d[near], n[near] @ R.T
@@ -468,19 +500,19 @@ class Rig:
             out = s.springs(C, F, wind, loops, sub, gentle); X, Q, skins = s.settle(C, out, R_, T_, meet, gentle); [a.update(b) for a, b in zip(Qs, Q)]; step = np.abs(np.diff(X, axis=0)).max() if N > 1 else 0; seam = max(seam, float(np.abs(X[0] - X[-1]).max() / max(step, 1e-6))); return skins
         R_, T_ = s.path([s.fk(Q, r) for Q, r, _ in F], 1); C = kinds('skirt'); s.lift = {}
         if C:
-            M = max(len(c['P']) for c in C); cl = touch.Cloth(C, M, of(C), s.skin, bones, 800, joints=3); z0, z1 = cl.v[:, 2].min() - 25, max(c['P'][0][2] for c in C); cy = np.mean([c['P'][0][1] for c in C]); hull = touch.Hull((0, cy), z0, z1); V, W, meet = [], [], []
-            for p in s.hard['legs']: K, Q = s.flat[p]; v = verts(k.part(p)); m = np.flatnonzero((v[:, 2] < s.J['hip'][2] + 4) & (v[:, 2] > (s.J['knee'][2] + s.J['ankle'][2]) / 2)); m = m[::max(1, len(m) // 1500)]; V.append(v[m]); w = np.zeros((len(m), len(bones))); w[:, [bones.index(b) for b in K]] = Q[m]; W.append(w)
+            M = max(len(c['P']) for c in C); cl = touch.Cloth(C, M, of(C), s.skins, bones, 800, joints=3); z0, z1 = cl.v[:, 2].min() - 25, max(c['P'][0][2] for c in C); cy = np.mean([c['P'][0][1] for c in C]); hull = touch.Hull((0, cy), z0, z1); V, W, meet = [], [], []
+            for p in s.hard['legs']: K, Q = s.flat[p]; v = verts(k.part(p)); ar = Q[:, [i for i, b in enumerate(K) if 'Arm' in b or 'Hand' in b]].sum(1); m = np.flatnonzero((ar < .1) & (v[:, 2] < s.J['hip'][2] + 4) & (v[:, 2] > (s.J['knee'][2] + s.J['ankle'][2]) / 2)); m = m[::max(1, len(m) // 1500)]; V.append(v[m]); w = np.zeros((len(m), len(bones))); w[:, [bones.index(b) for b in K]] = Q[m]; W.append(w)
             if V:
                 V, W = np.concatenate(V), np.concatenate(W); legs = [hull.read((np.einsum('nb,bij,nj->ni', W, R_[f], V) + W @ T_[f] - T_[f, 0]) @ R_[f, 0]) for f in range(N)]
                 d0 = hull(cl.v, hull.read(V))[0]; meet = [(cl, [(At(hull, legs), np.minimum(2.5, d0 - .2) - s.SLACK - s.ROOT * (1 - cl.free))])]
             maps = [hull.read(x, fill=True, soft=.7) for x in go(C, meet)(cl)]; sk = At(hull, maps)
         if s.hard['body']: lift = s.clear(F, hull, maps, 5. if gentle else 8.); s.lift = {a: round(float(b.max()), 1) for a, b in lift.items()}; R_, T_ = s.path([s.fk(Q, r) for Q, r, _ in F], 1)
         C = kinds('sleeve')
-        if C: M = max(len(c['P']) for c in C); cl = touch.Cloth(C, M, of(C), s.skin, bones, 2600); go(C, [(cl, [keep(cl, q, 1.6) for q in so['body']] + ([(sk, np.full(len(cl.v), 5. if gentle else 7.))] if maps else []))])
+        if C: M = max(len(c['P']) for c in C); cl = touch.Cloth(C, M, of(C), s.skins, bones, 2600); go(C, [(cl, [keep(cl, q, 1.6) for q in so['body']] + ([(sk, np.full(len(cl.v), 5. if gentle else 7.))] if maps else []))])
         C = kinds('hair', 'front', 'fringe', 'ribbon')
         if C:
             M = max(len(c['P']) for c in C); meet = []
-            for p in of(C): cl = touch.Cloth(C, M, [p], s.skin, bones, 2400, grip=1.4); meet.append((cl, [keep(cl, q, 3.2) for g in ('head', 'body', 'sleeve') for q in so[g] if not (q.bone.endswith(('ForeArm', 'Hand')) and g == 'body')] + ([(sk, np.full(len(cl.v), 2.5))] if maps else [])))
+            for p in of(C): cl = touch.Cloth(C, M, [p], s.skins, bones, 2400, grip=1.4); meet.append((cl, [keep(cl, q, 3.2) for g in ('head', 'body', 'sleeve') for q in so[g] if not (q.bone.endswith(('ForeArm', 'Hand')) and g == 'body')] + ([(sk, np.full(len(cl.v), 2.5))] if maps else [])))
             go(C, meet)
         return F, Qs, seam
 

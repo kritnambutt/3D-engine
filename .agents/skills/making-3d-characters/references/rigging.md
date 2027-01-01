@@ -24,7 +24,7 @@ One object per part that moves by itself: head, each eye, mouth, fringe, back ha
 | Wide sleeves | `r.sleeve('Sleeve', parts, lengths)`. Tight sleeves need nothing |
 
    `heights` go from where it starts to move down to the tips: three points for short hair, five or six for long.
-3. `r.bind({part: rule})` for the rest. A rule is a bone name (`'Head'`, `'Neck'`, `'Spine2'`) for stiff things, or `'body'`, `'torso'`, `'arms'`, `'legs'`, `'hand'`. It stops and names the parts you forgot.
+3. `r.bind({part: rule})` for the rest. A rule is a bone name (`'Head'`, `'Neck'`, `'Spine2'`) for stiff things, or `'skin'` for the body of `wear.figure` (one surface, so the shoulders, hips and knuckles bend softly) **and for cloth that lies close to it: bodice, collar, belt, tight sleeves**. Cloth with that rule moves exactly like the skin under it, so neither comes through the other. Or `'body'`, `'torso'`, `'arms'`, `'legs'` for what is worn there. It stops and names the parts you forgot.
    Pen lines (`Ink_<part>`) take the weights of the part they are drawn on. They need no rule.
 4. `r.acts(Idle=r.idle(), Walk=r.walk(), Run=r.run(), Smile=r.smile(), Laugh=r.laugh(), Emotes=r.emotes())` works them all out side by side, then `r.done('Idle')`. In an open Blender call `r.act('Idle', r.idle())` one at a time.
 5. **Check that nothing passes through anything** (next section).
@@ -58,7 +58,7 @@ python touch.py Name-rig.blend Walk Run Idle       # or touch.check('Walk') and 
 | hair in the head | The path of the `tail` begins too deep: start it at the tie or where the lock leaves the skull |
 | hair in the body | The hair goes through at rest already: move the lock out in `build.py`. Then more joints in its path |
 | skin through the cloth | Fewer `rows` in `wear.cover` for that limb, or more distance between cloth and skin. One or two points at a hem lie under its trim: look before you change anything |
-| a part is missing in the list | It has no chain and no rule in `bind()`, or the pair isn't in the roles: give `pairs={'cape in the legs': (['Cape'], ['Legs'])}` to `touch.check` |
+| a part is missing in the list | It has no chain and no rule in `bind()`, or the pair isn't in the roles: give `pairs={'cape in the legs': (['Cape'], ['Skin/Legs'])}` to `touch.check` |
 
 ## Walk and run
 

@@ -28,7 +28,8 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 | `scripts/toon_kit.py` | Head, hair in locks, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
 | `scripts/eyes.py` | Eyes in flat layers behind an opening in the face, all expressions as shape keys |
 | `scripts/face_paint.py` | Paints the mouth with all expressions |
-| `scripts/wear.py` | The bare body, clothes, shoes and hair that come off and are fitted to another body |
+| `scripts/body.py` | The bare body as one mesh, from tables: no seams between trunk, arms, hands, legs and feet |
+| `scripts/wear.py` | Puts that body into the scene, lets clothes take their shape from it, takes clothes, shoes and hair off and fits them to another body |
 | `scripts/parts.py` | Hair sheet, pony and twin tails, puffed sleeves, pleats, frills, bows, shoes |
 | `scripts/starter.py` | A whole simple character. Copy it and change its tables |
 | `scripts/swing.py` | Bones, swinging hair and cloth, idle, walk, run, smile, laugh, expressions; compares a gait with a reference clip |
@@ -38,13 +39,13 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 0. No sheet yet, only an idea? [references/sheet-prompt.md](references/sheet-prompt.md) has a prompt for an image model that makes a sheet whose views agree with each other. That decides how far the likeness can go.
 1. Look at the sheet, write `job.json`, run `sheet.py cut` and `sizes`, then read every part off `sheet.py grid` enlargements before you build. That saves more rounds than anything else.
 2. Set the numbers of the eyes, paint the mouth. Compare them with the sheet on their own.
-3. Build every part roughly from the numbers: the bare body first, then the clothes on it, the hair lock by lock, each part in its group.
+3. Build every part roughly from the numbers: **the bare body first, one mesh, and look at it on its own as a clay mannequin** (`wear.show(['Body'])`). Then the clothes, measured from that body (`wear.Drape`), the hair lock by lock, each part in its group.
 4. **Build, score, look, fix, again**, until `score` says GOAL MET (90 or more in every view, and for the face and the eyes on their own) **and** the look-by-eye list at the end of cartoon-style.md is all yes. Do this alone. A first version is a start, not a result, and nobody wants to be asked after each round. When every part is in its place, run `fit.py all`, then look at every seam enlarged. blender.md says what to do when the number stops rising, and when stopping below 90 is right.
 5. Put it into the person's open Blender through Blender MCP, in a scene of its own. Never touch their scenes.
 6. Bones and movement, if they want it to move: [references/rigging.md](references/rigging.md). It is done when `touch.py` finds nothing that passes through and nothing that jumps, in every action.
 7. Report the real numbers of the last score, what still differs, and what you made up because the sheet didn't show it.
 
-What goes wrong most often: a face like an egg (the jaw needs its corner), a hollow round the eyes or round irises, lash spikes, a fringe that stands away from the forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
+What goes wrong most often: a face like an egg (the jaw needs its corner), a body put together from tubes, a hollow round the eyes or round irises, lash spikes, a fringe that stands away from the forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
 
 ## The kit
 

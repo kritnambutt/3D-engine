@@ -40,12 +40,17 @@ class Solid:
             for b in (0, 1):
                 for c in (0, 1): v = v + (np.abs(1 - a - f[:, 0]) * np.abs(1 - b - f[:, 1]) * np.abs(1 - c - f[:, 2]))[:, None] * s.T[o + (a * ny + b) * nz + c]
         return near, v[:, 0], v[:, 1:] @ R.T
-def solids(parts, skins, share=.12, **o):
-    """One Solid per bone for the shape that the parts make together. skins: part -> (bones, weights), from Rig.bind."""
-    P = [p for p in parts if part(p)]; V, F = k._joined([part(p) for p in P]); In, lo, cell = filled(np.concatenate(V), F, **o); ix = np.argwhere(In); v = np.concatenate(V); names = sorted({b for p in P for b in skins[p][0]}); W = np.zeros((len(v), len(names))); i = 0
+def solids(parts, skins, share=.12, above=None, **o):
+    """One Solid per bone for the shape that the parts make together. skins: part -> (bones, weights), from Rig.bind. above: leaves out what lies
+    lower and belongs to no arm."""
+    P = [p for p in parts if part(p)]; V, F = k._joined([part(p) for p in P]); v = np.concatenate(V); A = v
+    if above is not None:
+        arm = np.concatenate([skins[p][1][:, [i for i, b in enumerate(skins[p][0]) if 'Arm' in b or 'Hand' in b]].sum(1) for p in P]) > .1; keep = arm | (v[:, 2] > above); F = [f for f in F if all(keep[i] for i in f)]; u = np.unique(np.concatenate([np.asarray(f) for f in F])); at = np.zeros(len(v), int); at[u] = np.arange(len(u)); F = [[int(at[i]) for i in f] for f in F]; A = v[u]
+    In, lo, cell = filled(A, F, **o); ix = np.argwhere(In); names = sorted({b for p in P for b in skins[p][0]}); W = np.zeros((len(v), len(names))); i = 0
     for p in P: K, Q = skins[p]; W[i:i + len(Q), [names.index(b) for b in K]] = Q; i += len(Q)
     t = KDTree(len(v)); [t.insert(Vector(q), m) for m, q in enumerate(v)]; t.balance(); w = np.stack([W[t.find(Vector(lo + q * cell))[1]] for q in ix]); out = []
     for j, b in enumerate(names):
+        if above is not None and b.endswith(('Leg', 'Foot', 'ToeBase')): continue
         own = np.zeros(In.shape, bool); own[tuple(ix[w[:, j] > share].T)] = True
         if own.sum() > 30: out.append(Solid(b, In, lo, cell, own))
     return out
@@ -108,14 +113,15 @@ def face_out(v, o):
     o.data.calc_loop_triangles(); t = np.zeros(len(o.data.loop_triangles) * 3, int); o.data.loop_triangles.foreach_get('vertices', t); t = t.reshape(-1, 3); a = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); n = np.zeros_like(v, float); [np.add.at(n, t[:, i], a) for i in range(3)]; return unit(n)
 def check(action, frames=None, deep=1., most=1500, pairs=None):
     """For every frame, what lies deeper than `deep` units inside something else: {pair: (share of frames, deepest, mean number of points)}.
-    pairs: name -> (parts that must stay out, parts they must stay out of). swing.py writes them when it binds.
+    pairs: name -> (parts that must stay out, parts they must stay out of); 'Skin/Arms' is a section of the skin. swing.py writes them when it binds.
     What already lies inside in the rest pose (roots of hair, the top of a skirt under the belt) is left out."""
-    pairs = pairs or json.loads(k.SC.get('touch', '{}')); A = bpy.data.actions[f'{k.NAME} {action}']; rig = next(o for o in k.SC.objects if o.type == 'ARMATURE'); rig.animation_data.action = A; N = int(A.frame_end); frames = list(range(0, N, max(1, N // 32))) if frames is None else frames; use = {p for a, b in pairs.values() for p in a + b if part(p)}; r = np.random.default_rng(1); mods = [m for p in use for m in part(p).modifiers if m.type != 'ARMATURE']; [setattr(m, 'show_viewport', False) for m in mods]
+    pairs = pairs or json.loads(k.SC.get('touch', '{}')); A = bpy.data.actions[f'{k.NAME} {action}']; rig = next(o for o in k.SC.objects if o.type == 'ARMATURE'); rig.animation_data.action = A; N = int(A.frame_end); frames = list(range(0, N, max(1, N // 32))) if frames is None else frames; part = lambda p: k.part(p.split('/')[0]); use = sorted({p for a, b in pairs.values() for p in a + b if part(p)}); r = np.random.default_rng(1); mods = [m for p in use for m in part(p).modifiers if m.type != 'ARMATURE']; [setattr(m, 'show_viewport', False) for m in mods]
     def drawn(o):                                   # skin that cover() hides cannot be seen, so it cannot come through
         g = o.vertex_groups.get('Bare') if o.modifiers.get('Under') else None; b = np.ones(len(o.data.vertices), bool)
         if g: b = np.array([any(q.group == g.index for q in v.groups) for v in o.data.vertices])
         return b
-    D = {p: drawn(part(p)) for p in use}; F = {p: [list(q.vertices) for q in part(p).data.polygons if all(D[p][i] for i in q.vertices)] for p in use}
+    seen = {p: drawn(part(p)) for p in use}; D = {p: seen[p] & k.section(p)[1] for p in use}; F = {p: [list(q.vertices) for q in part(p).data.polygons if all(seen[p][i] for i in q.vertices) and any(D[p][i] for i in q.vertices)] for p in use}
+    def stand(names, dg): S = {o.name: shape(o, dg) for o in {part(p).name: part(p) for p in names}.values()}; return {p: S[part(p).name] for p in names}
     def test(V, pick=None):
         out = {}
         for n, (a, b) in pairs.items():
@@ -123,21 +129,21 @@ def check(action, frames=None, deep=1., most=1500, pairs=None):
             if not a or not b: continue
             off = np.cumsum([0] + [len(V[p]) for p in b]); T = tree(np.concatenate([V[p] for p in b]), [[i + int(o) for i in f] for p, o in zip(b, off) for f in F[p]]); out[n] = {p: np.array([inside(T, x) for x in V[p][S[p] if pick is None else pick[n][p]]]) for p in a}
         return out
-    over = {p: [c for c in L if part(c)] for p, L in json.loads(k.SC.get('cover', '{}')).items() if part(p) and part(p).modifiers.get('Under')}; over = {p: L for p, L in over.items() if L}; more = {*over, *sum(over.values(), [])}
-    mods += [m for p in more - use for m in part(p).modifiers if m.type != 'ARMATURE']; [setattr(m, 'show_viewport', False) for m in mods]; FC = {c: [list(q.vertices) for q in part(c).data.polygons] for c in more}
+    over = {p: [c for c in L if part(c)] for p, L in json.loads(k.SC.get('cover', '{}')).items() if part(p) and part(p).modifiers.get('Under')}; over = {p: L for p, L in over.items() if L}; more = {*over, *sum(over.values(), [])}; mine = {p: np.flatnonzero(drawn(part(p)) & k.section(p)[1]) for p in over}
+    mods += [m for p in more - set(use) for m in part(p).modifiers if m.type != 'ARMATURE']; [setattr(m, 'show_viewport', False) for m in mods]; FC = {c: [list(q.vertices) for q in part(c).data.polygons] for c in more}
     def through(V, NV, U=None, reach=11.):          # skin that shows, against the cloth on it: how far it stands out of the cloth
         out = {}
         for p, L in over.items():
             off = np.cumsum([0] + [len(V[c]) for c in L]); T = tree(np.concatenate([V[c] for c in L]), [[i + int(o) for i in f] for c, o in zip(L, off) for f in FC[c]]); ray = lambda i, q: T.ray_cast(Vector(V[p][i] + NV[p][i] * .05), Vector(NV[p][i] * q), reach)
             deep = lambda i: h[3] if ray(i, 1)[0] is None and (h := ray(i, -1))[0] is not None and h[1] @ Vector(NV[p][i]) > 0 else 0.
-            out[p] = np.array([i for i in np.flatnonzero(drawn(part(p))) if ray(i, 1)[0] is not None or 0 < deep(i) < 5], int) if U is None else np.array([deep(i) for i in U[p]])
+            out[p] = np.array([i for i in mine[p] if ray(i, 1)[0] is not None or 0 < deep(i) < 5], int) if U is None else np.array([deep(i) for i in U[p]])
         return out if U is None else np.concatenate(list(out.values()))
-    U = through({p: verts(part(p)) for p in more}, {p: k.normals(part(p)) for p in over}) if over else {}
+    at0 = ({p: verts(part(p)) for p in more}, {p: k.normals(part(p)) for p in over}); U = through(*at0) if over else {}; rest = through(*at0, U) if over else 0      # a hem may go into the skin where it was made that way: only what comes out further counts
     S = {p: r.permutation(np.flatnonzero(D[p]))[:most] for p in use}; base = test({p: verts(part(p)) for p in use}); pick = {n: {p: S[p][q < .4] for p, q in d.items()} for n, d in base.items()}
-    def one(f): k.SC.frame_set(int(f)); dg = bpy.context.evaluated_depsgraph_get(); g = test({p: shape(part(p), dg) for p in use}, pick); V = {p: shape(part(p), dg) for p in more}; return g, through(V, {p: face_out(V[p], part(p)) for p in over}, U) if over else np.zeros(0)
+    def one(f): k.SC.frame_set(int(f)); dg = bpy.context.evaluated_depsgraph_get(); V = stand({*use, *more}, dg); g = test(V, pick); return g, through(V, {p: face_out(V[p], part(p)) for p in over}, U) if over else np.zeros(0)
     got = k.share(one, frames); res = {}
     for n in base: D = [np.concatenate(list(g[n].values())) for g, _ in got]; bad = [d[d > deep] for d in D]; res[n] = (np.mean([len(b) > 0 for b in bad]), max([b.max() if len(b) else 0. for b in bad]), float(np.mean([len(b) for b in bad])), int(frames[int(np.argmax([b.max() if len(b) else 0. for b in bad]))]), sum(map(len, pick[n].values())))
-    if over: bad = [d[d > .3] for _, d in got]; top = [b.max() if len(b) else 0. for b in bad]; res['skin through the cloth'] = (np.mean([len(b) > 0 for b in bad]), max(top), float(np.mean([len(b) for b in bad])), int(frames[int(np.argmax(top))]), sum(map(len, U.values())))
+    if over: bad = [d[(d > .3) & (d > rest + .5)] for _, d in got]; top = [b.max() if len(b) else 0. for b in bad]; res['skin through the cloth'] = (np.mean([len(b) > 0 for b in bad]), max(top), float(np.mean([len(b) for b in bad])), int(frames[int(np.argmax(top))]), sum(map(len, U.values())))
     [setattr(m, 'show_viewport', True) for m in mods]; return res
 def calm(action):
     """How evenly hair and cloth move, seen from the hips: {chain: (largest step between two frames, jolt)}, in units. The jolt is the change of

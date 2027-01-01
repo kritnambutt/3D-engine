@@ -88,6 +88,14 @@ def feel(kind='open', look=(0., 0.), right=None):
         for b in (o.data.shape_keys.key_blocks[1:] if o.type == 'MESH' and o.data.shape_keys else ()):
             r = b.name.endswith('_R') or o.get('part') == 'Eye_R'; b.value = look['xy'.index(b.name[-1])] if b.name.startswith('look') else float(b.name.split('_')[0] == ((right or kind) if r else kind))
 def part(n): return next((o for o in SC.objects if o.get('part') == n), None)
+SECTIONS = ('Torso', 'Neck', 'Arms', 'Hands', 'Legs', 'Feet')
+def section(p):
+    """(object, which of its points) for a part, or for a section of the one skin: 'Skin/Arms'."""
+    n, _, q = p.partition('/'); o = part(n)
+    if o is None: return None, None
+    if not q: return o, np.ones(len(o.data.vertices), bool)
+    s = read(o, 'Sec'); return o, np.where(s > 9, 3, s) == SECTIONS.index(q)
+def read(o, n): a = o.data.attributes[n]; v = np.zeros(len(a.data), 'i4' if a.data_type == 'INT' else 'f4'); a.data.foreach_get('value', v); return v
 def verts(ob): v = np.zeros(len(ob.data.vertices) * 3); ob.data.vertices.foreach_get('co', v); return v.reshape(-1, 3) / S
 
 # ---------- materials: painted light. The light belongs to the character, so it never follows the view ----------
@@ -152,6 +160,10 @@ class Mesh:
         i = np.arange(a * b).reshape(a, b) + i0; j = np.roll(i, -1, 1) if close else i[:, 1:]; i = i if close else i[:, :-1]; F = np.stack([i[:-1], j[:-1], j[1:], i[1:]], -1).reshape(-1, 4); s.F += (F[:, ::-1] if flip else F).tolist()
         if cap: r = np.arange(b); s.F += [(i0 + r[::-1]).tolist(), (i0 + (a - 1) * b + r).tolist()] if not flip else [(i0 + r).tolist(), (i0 + (a - 1) * b + r[::-1]).tolist()]
         return s
+    def cut(s, on):
+        """Cuts a hole: takes away the faces whose corners are all flagged in `on`, one flag for every point so far, like an armhole in a bodice."""
+        s.F = [f for f in s.F if not all(on[i] for i in f)]; u = np.unique(np.concatenate(s.F)); new = np.full(s.n, -1); new[u] = np.arange(len(u)); s.F = [[int(new[i]) for i in f] for f in s.F]
+        V, C, W = (np.concatenate(x)[u] for x in (s.V, s.C, s.W)); s.V, s.C, s.W, s.n = [V], [C], [W] + [W[:0]] * (len(s.W) - 1), len(u); return s
     def add(s, V, F, C=None, w=None, c=None):
         """Any points and faces. The way round of the faces is found by itself: a closed piece must have a positive volume."""
         V = np.asarray(V, float); o = V.mean(0); vol = sum(np.dot(V[f[0]] - o, np.cross(V[f[i]] - o, V[f[i + 1]] - o)) for f in F for i in range(1, len(f) - 1)); F = [f[::-1] for f in F] if vol < 0 else F
@@ -169,7 +181,10 @@ class Mesh:
         me = bpy.data.meshes.new(f'{NAME} {s.name}'); V, C = np.concatenate(s.V), np.concatenate(s.C); me.from_pydata((V * S).tolist(), [], s.F); n = len(V); add = lambda k, t, d: me.attributes.new(k, t, 'POINT').data.foreach_set('color' if 'COLOR' in t else 'vector', d.astype('f4').ravel())
         add('Col', 'FLOAT_COLOR', np.c_[lin(C), np.ones(n)]); add('Line', 'FLOAT_COLOR', np.c_[np.broadcast_to(lin(s.line), V.shape) if getattr(s, 'thin', None) is None else np.where(s.thin[:, None] < .4, lin(s.color * [.80, .62, .60]), lin(s.line)), np.ones(n)]); add('Bk', 'FLOAT_COLOR', np.ones((n, 4))); add('Flow', 'FLOAT_VECTOR', np.concatenate(s.W)); add('Rest', 'FLOAT_VECTOR', V)
         for q, d in getattr(s, 'K', {}).items(): add('Key ' + q, 'FLOAT_VECTOR', np.asarray(d, float) * S)
-        me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.materials.append(MAT[s.mat]); me.materials.append(MAT['Outline']); ob = put(bpy.data.objects.new(f'{NAME} {s.name}', me), s.group); ob['part'] = s.name; ob['shadow'] = s.shadow
+        me.polygons.foreach_set('use_smooth', np.ones(len(me.polygons), bool)); me.materials.append(MAT[s.mat]); me.materials.append(MAT['Outline'])
+        if getattr(s, 'also', None): me.materials.append(MAT[s.also[0]]); me.materials.append(MAT['Outline']); me.polygons.foreach_set('material_index', np.where(s.also[1], 2, 0).astype('i4'))       # a second paint for some of the faces
+        if getattr(s, 'sh', None) is not None: me.attributes.new('Sh', 'FLOAT', 'POINT').data.foreach_set('value', np.asarray(s.sh, 'f4'))       # `shadow`, point by point
+        ob = put(bpy.data.objects.new(f'{NAME} {s.name}', me), s.group); ob['part'] = s.name; ob['shadow'] = s.shadow
         if s.thick: m = ob.modifiers.new('Thick', 'SOLIDIFY'); m.thickness = s.thick * S; m.offset = -1
         if s.w: m = ob.modifiers.new('Outline', 'SOLIDIFY'); m.thickness = s.w * S; m.offset = 1; m.use_flip_normals = True; m.material_offset = 1; m.use_rim = False
         if s.w and getattr(s, 'thin', None) is not None:            # a thinner outline there: never 0, or the two skins lie in one place
@@ -351,7 +366,7 @@ def bake():
     off = {c.name for c in SC.collection.children if c.hide_render}; O = [o for o in SC.objects if o.type == 'MESH' and 'Bk' in o.data.attributes and not any(c.name in off for c in o.users_collection)]; V = []; F = []; k = 0      # what is taken off casts no shadow
     for o in O: v = verts(o); V.append(v); F += [[a + k for a in p.vertices] for p in o.data.polygons]; k += len(v)
     T = BVHTree.FromPolygons(np.concatenate(V).tolist(), F); r = np.random.default_rng(3); R = [unit(KEY + .05 * q) for q in r.standard_normal((3, 3))]; D = unit(r.standard_normal((8, 3)))
-    N = [normals(o) for o in O]; sh = [0. if o.get('part') == 'Head' else float(o.get('shadow', 1)) for o in O]; J = [(i, a, min(a + 4000, len(V[i]))) for i, o in enumerate(O) if o.get('part') != 'Head' for a in range(0, len(V[i]), 4000)]
+    N = [normals(o) for o in O]; sh = [0. if o.get('part') == 'Head' else float(o.get('shadow', 1)) for o in O]; own = {i: read(o, 'Sh') for i, o in enumerate(O) if 'Sh' in o.data.attributes}; J = [(i, a, min(a + 4000, len(V[i]))) for i, o in enumerate(O) if o.get('part') != 'Head' for a in range(0, len(V[i]), 4000)]
     def cast(j):
         i, a, b = j; out = np.ones((b - a, 2))
         for m, (p, q) in enumerate(zip(V[i][a:b], N[i][a:b])):
@@ -366,7 +381,7 @@ def bake():
         if o.get('part') != 'Head':
             e = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2); g = np.bincount(e.ravel(), minlength=len(q)) + 1.
             for _ in range(9 if str(o.get('part')).startswith('Hair') else 3): q[:, :2] = (q[:, :2] + np.stack([np.bincount(e[:, 0], q[e[:, 1], c], len(q)) + np.bincount(e[:, 1], q[e[:, 0], c], len(q)) for c in (0, 1)], 1)) / g[:, None]
-            q[:, 0] = 1 - sh[i] * (1 - q[:, 0])
+            q[:, 0] = 1 - own.get(i, sh[i]) * (1 - q[:, 0])
         me.attributes['Bk'].data.foreach_set('color', q.astype('f4').ravel())
 def normals(o): n = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('normal', n); return n.reshape(-1, 3)
 def share(f, jobs):
@@ -428,10 +443,11 @@ def push(step):
                     a, b, _, _ = old[n].find_nearest(Vector(v[i])); was = (Vector(v[i]) - a).dot(b); now = (Vector(w[i]) - p).dot(q); want = min(was, 1.6)
                     if now < want: w[i] += np.array(q) * (want - now)
             place(o, w)
-            if 'joints' in o: J = json.loads(o['joints']); o['joints'] = json.dumps({a: (np.array(P) + blend3(np.array(P, float), lo, h, m, X)).tolist() for a, P in J.items()})     # the finger joints go with the hand
+            if 'joints' in o: o['joints'] = json.dumps(knuckles(json.loads(o['joints']), lambda P: P + blend3(P, lo, h, m, X)))     # the finger joints go with the hand
+def knuckles(J, f): return {a: knuckles(P, f) if isinstance(P, dict) else f(np.array(P, float)).tolist() for a, P in J.items()}
 def moved(P, name, path):
     """Where points of the tables (joints, the middle of a tail) are after the push of the part `name`. For the rig."""
-    P = np.array(P, float); Q = np.atleast_2d(P)
+    P = np.array(P, float); Q = P.reshape(-1, 3)
     for step in (np.load(path, allow_pickle=True)['steps'] if os.path.exists(path) else []):
         for g in step.values():
             if any(name == q or (q.endswith('*') and name.startswith(q[:-1])) for q in g['parts']): on = (Q[:, :1] * g['side'] > 0) if g['side'] else 1; Q = Q + on * blend3(Q, np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float))

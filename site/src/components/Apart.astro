@@ -16,8 +16,8 @@ const text: Record<string, Tab> = th ? {
   all: ['ทั้งตัว', 'กดที่ส่วนไหนเพื่อดูชั้นข้างในของส่วนนั้น', {
     body: ['ตัว', ''], head: ['หน้า', ''], eyes: ['ตา', ''], hair: ['ผม', ''], pin: ['เครื่องประดับ', ''], outfit: ['ชุด', ''], shoes: ['รองเท้า', ''],
   }],
-  body: ['ตัว', 'หุ่นเรียบในชุดรองพื้น ปั้นครบทั้งตัวแม้อยู่ใต้ชุด จึงเปลี่ยนชุดได้', {
-    torso: ['ลำตัว', 'ปรับอก เอว และสะโพกได้ ชุดจะเข้ารูปตาม'], neck: ['คอ', 'สอดเข้าไปในหัวและลำตัว จึงไม่มีรอยแยกตอนหันหน้า'], arms: ['แขน', 'ต้นแขนถึงข้อมือ'], hands: ['มือ', 'ฝ่ามือกับนิ้วห้านิ้ว ข้างละหกชิ้น'], legs: ['ขา', 'เอวถึงข้อเท้า'], feet: ['เท้า', 'อยู่ในรองเท้าบูต'],
+  body: ['ตัว', 'หุ่นเป็นผิวชิ้นเดียวตั้งแต่คอถึงปลายนิ้วและปลายเท้า ปั้นก่อนชุด แล้วชุดวัดทรงจากหุ่นนี้ ลากแถบเพื่อถอดชุดออก', {
+    one: ['หุ่น', 'คอ ลำตัว แขน มือ ขา และเท้าเป็นผิวเดียวกัน ไม่มีรอยต่อ ปุ่มสามเหลี่ยมแสดงตาข่ายที่ใช้ปั้น เส้นวนรอบอก ไหล่ และสะโพก'], head: ['หัว', 'แยกจากหุ่นเพื่อเปลี่ยนหน้าได้ คอสอดเข้าไปใต้คาง'], shoes: ['รองเท้า', ''], skirt: ['กระโปรง', 'ห้าชั้น เริ่มที่เอวของหุ่นแล้วบานออก'], top: ['ตัวเสื้อ', 'ทุกจุดวัดจากผิวหุ่น จึงโค้งตามอก เอว และหลัง'], sleeves: ['แขนเสื้อ', ''], belt: ['เข็มขัดกับโบ', 'โอบเอวของหุ่น'],
   }],
   head: ['หน้า', 'ผิวหน้าเจาะช่องตาไว้ ส่วนของตาที่เหลือวางเป็นแผ่นอยู่ข้างหลังและข้างหน้าช่อง', {
     skin: ['ผิวหน้า', 'ผิวชิ้นเดียว มีสันจมูก แก้ม และคาง เจาะช่องตาสองช่อง'], ears: ['หู', ''], white: ['ตาขาว', 'แผ่นแบนหลังช่องตา มีเงาของเปลือกตาทับอยู่'], iris: ['ม่านตา', 'ม่านตา รูม่านตา และประกายตา'], lash: ['ขนตา', 'เส้นขนตากับเส้นชั้นตา วางบนผิวหน้า'], brow: ['คิ้ว', ''], mouth: ['ปาก', 'ภาพวาดบนแผ่นที่โค้งตามใบหน้า เปลี่ยนภาพตอนยิ้มและหัวเราะ รวมเงาจมูก'],
@@ -38,8 +38,8 @@ const text: Record<string, Tab> = th ? {
   all: ['Whole', 'Press a part to see the layers inside it', {
     body: ['Body', ''], head: ['Face', ''], eyes: ['Eyes', ''], hair: ['Hair', ''], pin: ['Ornaments', ''], outfit: ['Outfit', ''], shoes: ['Boots', ''],
   }],
-  body: ['Body', 'A plain figure in an undersuit. It is complete under the clothes, so the clothes can change', {
-    torso: ['Torso', 'Chest, waist and hips can be changed, and the clothes follow'], neck: ['Neck', 'Reaches into the head and the torso, so no gap opens when she turns her head'], arms: ['Arms', 'Shoulder to wrist'], hands: ['Hands', 'A palm and five fingers, six pieces each'], legs: ['Legs', 'Waist to ankle'], feet: ['Feet', 'Inside the boots'],
+  body: ['Body', 'One piece of skin from the neck to the fingertips and toes. It is sculpted before the clothes, and they take their shape from it. Move the slider to undress it', {
+    one: ['Body', 'Neck, trunk, arms, hands, legs and feet are one surface without seams. Triangles shows the net it was sculpted with: its lines run round the chest, the shoulders and the hips'], head: ['Head', 'Separate, so the face can be changed. The neck reaches in under the chin'], shoes: ['Boots', ''], skirt: ['Skirt', 'Five layers. They start at the waist of the body and flare out'], top: ['Bodice', 'Every point is measured from the body, so it follows the chest, the waist and the back'], sleeves: ['Sleeves', ''], belt: ['Belt and bow', 'Round the waist of the body'],
   }],
   head: ['Face', 'The skin has openings for the eyes. The rest of each eye lies as flat plates behind and in front of them', {
     skin: ['Skin', 'One surface with a nose, cheeks and a chin, and two openings for the eyes'], ears: ['Ears', ''], white: ['White of the eye', 'A flat plate behind the opening, with the shadow of the lid on it'], iris: ['Iris', 'Iris, pupil and the lights in the eye'], lash: ['Lashes', 'The lash line and the crease, on top of the skin'], brow: ['Eyebrows', ''], mouth: ['Mouth', 'A picture on a patch that follows the face. It changes when she smiles and laughs. The shadow of the nose is on it too'],
@@ -126,7 +126,7 @@ const tabs = Object.entries(text);
       const tilt = e * Math.PI / 180, fit = ([w, h]: [number, number]) => Math.min(W / (2.16 * w), H / (2.14 * (h * Math.cos(tilt) + w * Math.abs(Math.sin(tilt)) * .9)));
       const s0 = fit(room['']), s1 = Math.min(W / T.stage[0], H / T.stage[1]) * .97, s = s0 * (s1 / s0) ** ease(t), on = pick || lit;
       const close = pick && near > 0 ? clamp(fit(room[pick]) * .62 / s, 1, 3) ** near : 1, c = pick ? stage!.place(tab, pick, put[pick], axes(a, e)) : [0, 0, 0];
-      return { tab, wire, yaw: a, pitch: e, scale: s * close * zoom, x: c[0] * near + px, y: c[1] * near + py, put, on, fade: shade, worn: tab === 'all' ? 1 - clamp(t * 6) : 0 };
+      return { tab, wire, yaw: a, pitch: e, scale: s * close * zoom, x: c[0] * near + px, y: c[1] * near + py, put, on, fade: shade, worn: tab === 'all' || tab === 'body' ? 1 - clamp(t * 6) : 0, clay: tab === 'body' ? 1 : tab === 'all' ? clamp(t * 6) : 0 };
     };
     const paint = (now: number) => {
       frame = 0;
