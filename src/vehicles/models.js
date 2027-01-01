@@ -59,7 +59,7 @@ add('mb-gt', 'Mercedes-AMG', 'GT', 'fast', 4728, 1984, 1354, 2700, 'awd', 'multi
 add('porsche-911', 'Porsche', '911', 'fast', 4542, 1852, 1302, 2450, 'rwd', 'five', f('round', { x: .74, y: .92, r: .105, g: 0, by2: .9 }), f('bar', { h1: .02 }), 's', { exhaust: 2, audio: { cylinders: 6 } });
 add('porsche-718', 'Porsche', '718 Cayman GT4', 'fast', 4456, 1801, 1269, 2484, 'rwd', 'split', f('round', { g: 0 }), f('bar'), 's', {});
 add('porsche-917', 'Porsche', '917 KH', 'race', 4120, 1980, 940, 2300, 'rwd', 'cross', f('round', { x: .7, y: .8, r: .1, g: 0, it: .5 }), f('round', { r: [[.5, .7, .045], [.68, .7, .045]] }), 's', { cyl: 12, stripe: .16 });
-add('porsche-cayenne', 'Porsche', 'Cayenne Electric', 'coupe', 4985, 1980, 1674, 3024, 'eva', 'aero', f('ev', { li: .6, h0: .03, h1: .04, y: .9 }), f('bar'), 's', { o: { rq: .8 } });
+add('porsche-cayenne', 'Porsche', 'Cayenne Electric', 'coupe', 4985, 1980, 1674, 3023, 'eva', 'aero', f('split', { y: .92, a: .7, b: .92, c: .5, d: .68 }), f('bar'), 's', {});
 add('porsche-macan', 'Porsche', 'Macan', 'coupe', 4784, 1938, 1622, 2893, 'eva', 'five', f('split', { y: .92, a: .7, b: .92, c: .5, d: .68 }), f('bar'), 's', {});
 add('porsche-taycan', 'Porsche', 'Taycan', 'fast', 4963, 1966, 1381, 2900, 'eva', 'aero', f('ev', { li: .64, h0: .034, h1: .036, y: .88 }), f('bar'), 's', {});
 add('volvo-xc60', 'Volvo', 'XC60', 'suv', 4708, 1902, 1658, 2865, 'awd', 'five', f('grille', { g0: .4, g1: .88, w0: .46, w1: .5, r: .03, bars: { n: 10, dir: 'x', k: 'chrome' }, frame: 'chrome' }), f('tall', { h: .2, li: .84 }), 's', { t: SUV });
