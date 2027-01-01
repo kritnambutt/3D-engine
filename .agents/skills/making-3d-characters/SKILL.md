@@ -35,6 +35,7 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 | `scripts/touch.py` | Keeps hair, cloth and arms out of each other in motion, **and measures what still passes through and what jumps** |
 | `scripts/apart.py` | Shows how it is built: triangles, every lock in its own colour, hair and eyes pulled apart |
 
+0. No sheet yet, only an idea? [references/sheet-prompt.md](references/sheet-prompt.md) has a prompt for an image model that makes a sheet whose views agree with each other. That decides how far the likeness can go.
 1. Look at the sheet, write `job.json`, run `sheet.py cut` and `sizes`, then read every part off `sheet.py grid` enlargements before you build. That saves more rounds than anything else.
 2. Set the numbers of the eyes, paint the mouth. Compare them with the sheet on their own.
 3. Build every part roughly from the numbers: the bare body first, then the clothes on it, the hair lock by lock, each part in its group.

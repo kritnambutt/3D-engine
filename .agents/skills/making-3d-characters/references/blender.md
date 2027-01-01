@@ -45,6 +45,8 @@ python sheet.py limit job.json    # how far one body can follow all the outlines
 python sheet.py sizes job.json    # colours with their light and shade tone, left and right edge at every height
 ```
 
+`cut` also says how well the sheet agrees with itself: the front with the mirrored back, one side with the other. Below 90 those views can't all reach 90. If the person can still have the sheet made again, do that first: [sheet-prompt.md](sheet-prompt.md).
+
 **Check the middle of every turned view.** `cut` takes it from the legs. If she stands with her weight on one leg or her feet apart, that is wrong by 5 to 15 units and everything in that view is then too. Take a point you know from the front (X) and the side (Y, + is the back), such as the middle of the waist: in a view with angle az it belongs at `X * cos(az) + Y * sin(az)`. If it isn't there, set `"mid"`.
 
 **Then enlarge.** This decides how good the first build is, so take the time:
