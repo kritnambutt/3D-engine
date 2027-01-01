@@ -1,0 +1,14 @@
+---
+// A prompt for an image model, folded up, with a button to copy it. which="better" comes from the skill, so it is written once.
+import { Code } from '@astrojs/starlight/components';
+import skill from '../../../.agents/skills/making-3d-characters/references/sheet-prompt.md?raw';
+import first from '../assets/luna/first-prompt.txt?raw';
+const { which } = Astro.props as { which: 'better' | 'first' };
+const [prompt, character] = [...skill.matchAll(/```text\n([\s\S]*?)\n```/g)].map(m => m[1]);
+const th = Astro.currentLocale === 'th';
+const title = which === 'first' ? (th ? 'ดู prompt ที่ใช้สร้างแบบนี้' : 'Show the prompt that made this sheet') : (th ? 'ดู prompt ที่ปรับแล้วทั้งหมด' : 'Show the whole better prompt');
+---
+<details>
+  <summary>{title}</summary>
+  <Code code={which === 'first' ? first.trim() : prompt.replace('{CHARACTER}', character)} lang="text" wrap />
+</details>

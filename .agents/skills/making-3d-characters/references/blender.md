@@ -15,7 +15,7 @@ python3 -m venv W/.venv && W/.venv/bin/pip install opencv-python-headless numpy 
 ```
 
 - `sheet.py` and `face_paint.py` need `cv2`. Blender's own Python doesn't have it, so run them with the venv. `fit.py` needs `bpy`, `cv2` and `scipy` together, so it runs only there. If `pip install bpy` finds nothing, the Python version is the wrong one: the page of `bpy` on PyPI names it.
-- `toon_kit.py`, `parts.py`, `eyes.py`, `wear.py`, `apart.py` and `build.py` need only `bpy` and `numpy`, `swing.py` and `touch.py` also `scipy`. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
+- `toon_kit.py`, `parts.py` and `eyes.py` need only `bpy` and `numpy`. `body.py`, `wear.py`, `swing.py` and `touch.py` need `scipy` too, so a build with a body does. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
 - Do the rounds headless when you can: one takes 10 to 20 seconds, a rich character 15 to build and 30 to draw. Shadows are worked out on all cores (`TOON_ONE=1` for one). Put the result into the open Blender after the first build, then every few rounds, so the person can watch it.
 - No headless Blender? Run `build.py` through Blender MCP for every round. It writes the same `renders/`.
 - Add `.venv`, `work`, `renders`, `*.npz` and `ink.json` to an ignore file, or remove them at the end. The last two are measured from the sheet, so they stay as private as the sheet.
@@ -44,6 +44,8 @@ python sheet.py cut job.json      # then open work/cut.png: middle line, soles o
 python sheet.py limit job.json    # how far one body can follow all the outlines at once: know the ceiling before you start
 python sheet.py sizes job.json    # colours with their light and shade tone, left and right edge at every height
 ```
+
+`cut` also says how well the sheet agrees with itself: the front with the mirrored back, one side with the other. Below 90 those views can't all reach 90. If the person can still have the sheet made again, do that first: [sheet-prompt.md](sheet-prompt.md).
 
 **Check the middle of every turned view.** `cut` takes it from the legs. If she stands with her weight on one leg or her feet apart, that is wrong by 5 to 15 units and everything in that view is then too. Take a point you know from the front (X) and the side (Y, + is the back), such as the middle of the waist: in a view with angle az it belongs at `X * cos(az) + Y * sin(az)`. If it isn't there, set `"mid"`.
 
@@ -95,8 +97,9 @@ Each eye is 11 loose pieces: a white plate, the shadow of the lid, iris, pupil, 
 | Head | `Face(HEAD, NOSE, brow)` | front view for half widths, side view for front, back and nose line |
 | Eyes | `eyes.Eye(E)`, `eyes.build(face, E)` | step 2 |
 | Mouth | `sheets(folder)`, `face.patch(...)` | step 2 |
-| The bare body | `wear.figure(FIGURE, skin, suit)` | front and side view, minus the thickness of the cloth |
-| Dress, coat, trousers | `shell(rows)` then `.rows()` | half width from the front, front and back y from the side |
+| The bare body, one mesh, **before any clothes** | `wear.figure(FIGURE, skin)` | front and side view, minus the thickness of the cloth |
+| Whatever lies close to the body: bodice, shirt, belt, collar, tights | `d = wear.Drape()`, then `d.rows()` and `d(angle, z, lift)` | the body. The sheet only says where its edges and seams run |
+| Skirt, coat, anything that stands off | `shell(rows)` then `.rows()` | half width from the front, front and back y from the side |
 | Panels, overlays, collars, sashes | `shell.panel(left, right, lift)` | `trace` of that colour |
 | Folds at a hem | `.rows(..., wave=lambda a, u: ...)` | count the folds in the front view |
 | An ornament that lies on hair | `resting`, then `outside([...], over)` so nothing of it sinks in | front view |
@@ -142,9 +145,15 @@ m.make()
 
 `put` every part in its group: `Body`, `Head`, `Eyes`, `Hair`, `Ornaments`, `Outfit`, `Shoes` (the `group=` of a mesh). `wear.py` does the rest:
 
-- `wear.figure(FIGURE, skin, suit)` makes the whole body from a table: torso, chest, neck, arms, hands, legs, feet, in a plain inner suit. The chest is a table entry of its own, so a slider can change it. Every body made with it has the same points, and that is what lets clothes move from one to another.
-- In `after()`: `wear.note()` writes down on which body the clothes were made, `wear.cover([parts])` hides the skin that lies under cloth so that it can't come through. Call it before `k.rewash`, so the light of the sheet doesn't stain hidden skin. The skin is still there: `wear.uncover()`, or hide the group `Outfit`. Name for a limb only what is worn on it: `wear.cover(['Sleeves', 'Cuffs'], ['Arms'])` after the call for the rest. An arm that is also hidden under the chest of a dress shows a cut edge at the shoulder as soon as it lifts. `rows` is how far the skin goes on under the hem, 2 if you say nothing: less and the hem looks jagged when it slips, more and skin comes through. More only where you can look into an opening (the leg in a wide boot: 5), 0 for a foot in a shoe.
-- `wear.save(folder, ['Outfit', 'Shoes', 'Hair'])` writes each group to a file. In the scene of another character `wear.take('Name-Outfit.blend')` puts it on: every point keeps its distance to the skin, so the dress stands out over a fuller chest and lies closer on a slim waist, trims stay on their cloth, and high heels put the feet on their toes. Hair, ornaments and eyes are fitted to the head in the same way.
+- **The body comes first, and it is one piece.** `wear.figure(FIGURE, skin)` makes one closed mesh, the part `Skin`: neck, trunk, arms, hands with fingers, legs and feet share their points. Never put a body together from tubes stuck into each other: the shoulders and hips look like a jointed doll, and clothes measured on it have no shape to follow. `body.py` melts the volumes of the tables into one surface and lays an even net of four-sided faces on it, with loops round each chest, the shoulder, the armpit, the hip and each finger.
+- That is how sculptors block a body out by hand too, and what to keep if you model one in an open Blender: start with one ring round the rib cage, mirrored. Keep the faces large and four-sided until the outline is right. **Pull the arm, the neck and the leg out of openings in the trunk** and never add them as separate pieces. Compare the front and the side by turns after every change. Subdivide, and only then smooth. Collar bones and other small forms come last.
+- The tables are the body without a chest (`torso`), the chest (`bust`, so a slider can change it), paths with radii for neck, arm, leg and foot, and muscles and bones laid on with `add` (seat, knee, heel, collar bone) or cut in with `cut` (the spine). Give legs and arms their real outline: a thigh that tapers to the knee, a calf, an ankle. A path may not run back on itself, so the leg ends where the foot begins.
+- **Look at it bare before you dress it:** `wear.show(['Body'])` takes everything off and turns the body into a clay mannequin, one colour, smooth, no inner suit and no anatomical detail. Turn it round. Flat spots, a step at the neck or a hollow shoulder will show in the clothes later. For a character who is, or might be, a minor leave a plain base layer on and don't show the bare body.
+- **Clothes take their shape from it.** `d = wear.Drape()` is the finished body as cloth sees it, stretched over the hollows (`taut`). Build everything close to the body on `d(angle, z, lift)` with a lift of 1 to 3 units, trims and buttons too. Then a change in FIGURE or a slider changes the bodice with it. If the sheet wants a wider bodice, the body is too slim: change FIGURE, not the lift.
+- Every body made with `figure` has the same points, and that is what lets clothes move from one to another. Sections of it have names, `Torso Neck Arms Hands Legs Feet`: `wear.cover(clothes, ['Arms'])`, `k.section('Skin/Arms')`.
+- After a push towards the sheet the skin may stand through a sleeve or a boot: `wear.lift(['Sleeves', 'Boots'])` in `after()` lets the cloth out there.
+- In `after()`: `wear.note()` writes down on which body the clothes were made, `wear.cover([parts])` hides the skin that lies under cloth so that it can't come through. Call it before `k.rewash`, so the light of the sheet doesn't stain hidden skin. The skin is still there: `wear.uncover()`, or `wear.show([...])` without `Outfit`. Name for a limb only what is worn on it: `wear.cover(['Sleeves', 'Cuffs'], ['Arms'])` after the call for the rest. An arm that is also hidden under the chest of a dress shows a cut edge at the shoulder as soon as it lifts. `rows` is how far the skin goes on under the hem, 2 if you say nothing: less and the hem looks jagged when it slips, more and skin comes through. More only where you can look into an opening (the leg in a wide boot: 5), 0 for a foot in a shoe.
+- `wear.save(folder, ['Outfit', 'Shoes', 'Hair'])` writes each group to a file. In the scene of another character `wear.take('Name-Outfit.blend')` puts it on: every point keeps its distance to the skin, so the dress stands out over a fuller chest and lies closer on a slim waist, trims stay on their cloth, and high heels put the feet on their toes. The two characters may differ in height. The skin under the new clothes is hidden again by itself (`wear.recover()`), and what the old ones covered comes back. Hair, ornaments and eyes are fitted to the head in the same way.
 - `wear.become(FIGURE, bust=1.6, hips=1.1)` changes the body in the scene and refits all it wears. Sliders: `bust waist hips shoulders arms legs tall`.
 - Then shadows again (`k.bake()`), a look from the front and the side, and new bones: a rig belongs to one body.
 
@@ -229,6 +238,9 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | Eye not visible from the side | `x` of the eye further out, or a rounder front in `HEAD` |
 | A gap between the lid and the white of the eye | `deep` of `eyes.build` lower, `nz` of `Face.build` 100 or more |
 | Skin comes through a dress after `take` or `become` | The part is missing in `wear.cover`, or its cloth had no distance to the skin where it was made: .8 units or more |
+| `the net has a hole`, `the net is in pieces`, or a knot of faces on the body | Two limbs overlap in the tables: thighs that cross the middle line (x smaller than the radius), a leg that goes on below the first row of the foot, an arm whose first two rows are not the inside and the joint of the shoulder |
+| The bodice sinks into a hollow of the body, or stands off like a barrel | `taut` of `wear.Drape` up or down |
+| The edge of an armhole is jagged | Cloth that only dives under the skin is cut by it in steps. Let it dive deeper there, cut the hole with `mesh.cut(flags)`, and lay one trim round the whole opening |
 | Cloth looks flat, `tone` is low | `shade=k.ratio(...)`, `deep` and `at` of its material, more folds |
 | The highlight on the hair is too hard | `shine=` a light tone of the hair, `shine_k` lower, `shine_w` wider |
 | Skin cuts through the mouth | `gap` of its patch .6 to .8, `HEAD` front and `NOSE` equal at the lips |

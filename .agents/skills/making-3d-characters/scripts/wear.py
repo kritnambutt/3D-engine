@@ -1,54 +1,94 @@
 """A body under the clothes, and clothes that fit any body.
 
-  J = wear.figure(T, bust=1.6, hips=1.1)       the bare body in a plain inner suit, from the tables T, with sliders. Every body made here has
-                                               the same points in the same order, whatever the sliders say: that is what makes clothes fit
-  wear.wear(group, to)                         refits the finished parts of a group (outfit, shoes, hair...) from the body they were made on
+  B = wear.figure(T, bust=1.6, hips=1.1)       the bare body as ONE mesh, the part 'Skin', from the tables T, with sliders. Every body made here
+                                               has the same points in the same order, whatever the sliders say: that is what makes clothes fit
+  d = wear.Drape()                             the finished body as cloth sees it. Build bodice, belt and trims on d(angle, z, lift)
+  wear.become(T, bust=1.6)                     gives the finished character other sliders and refits all that she wears
   wear.cover(clothes)                          hides the skin that lies under cloth, so it can never come through while she moves
-  wear.save(folder)                            one .blend per group: Outfit, Shoes, Hair, Eyes..., each with the body it was made on
+  wear.show(['Body'])                          takes everything else off. Without the outfit the body is a plain clay mannequin
+  wear.save(folder, groups)                    one .blend per group: Outfit, Shoes, Hair, Eyes..., each with the body it was made on
   wear.take(path)                              puts a saved group on the body that is in the scene, fitted
 
 A garment is not scaled. Each of its points follows the skin nearest to it, so a skirt widens with the hips and a bodice with the chest,
 and then it is pushed out until it is as far from the new skin as it was from the old one."""
 import bpy, os, json, numpy as np
-import toon_kit as k
-from toon_kit import sm, unit, spline, shell, Mesh, verts, part, place, loose, normals
+import toon_kit as k, body
+from toon_kit import sm, unit, shell, Mesh, verts, part, place, loose, normals
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-from mathutils.kdtree import KDTree
-SKIN = ('Torso', 'Arms', 'Legs', 'Neck', 'Hand_L', 'Hand_R', 'Feet')
 SHAPE = dict(bust=1., waist=1., hips=1., shoulders=1., arms=1., legs=1., tall=1.)
+CLAY = (196, 182, 176)
 
 # ---------- the body ----------
 def grow(P, shape):
     """The sliders, as one smooth change of space: every point of a body, and every joint, goes through it."""
-    s = {**SHAPE, **shape}; P = np.array(P, float); x, z = P[..., 0].copy(), P[..., 2].copy(); up = z.copy(); near = np.abs(x) < 47; w = np.ones(z.shape)
+    s = {**SHAPE, **shape}; P = np.array(P, float); x, z = P[..., 0].copy(), P[..., 2].copy(); w = np.ones(z.shape)
     for q, c, d in ((s['waist'], 396, 22), (s['hips'], 338, 30)): w += (q - 1) * np.exp(-((z - c) / d) ** 2) * (np.abs(x) < 60) * (1 - sm(40, 60, np.abs(x)))
     P[..., 0] *= w; P[..., 1] = -14 + (P[..., 1] + 14) * w; P[..., 0] += np.sign(x) * 38 * (s['shoulders'] - 1) * sm(24, 42, np.abs(x)) * sm(404, 440, z)
     leg = s['tall'] - 1; P[..., 2] = z + leg * (np.clip(z, 60, 330) - 60); return P
-def figure(T, color, suit, line, group='Body', make=True, **shape):
-    """T: dict(torso=rows of a shell from the crotch to the neck, bust=(x, z, width, height, depth), arm=[((x, y, z), r)...], leg=[...],
-    neck=[...], wrist, knuckle, hand={...}, lean=x shift of the legs). Returns the parts as Mesh objects, or makes them."""
-    s = {**SHAPE, **shape}; out = {}; g = lambda A: grow(A, s); h = shell(T['torso'], 2.15); z = np.linspace(h.z0, h.z1, 78); a = np.linspace(0, 2 * np.pi, 72, endpoint=False); P = np.stack([h(a, q) for q in z]); bx, bz, bw, bh, bd = T['bust']
-    b = np.exp(-((np.abs(P[..., 0]) - bx) / bw) ** 2 - ((P[..., 2] - bz) / bh) ** 2) * np.clip(-P[..., 1] / 25, 0, 1); P[..., 1] -= bd * s['bust'] * b; P[..., 2] -= .25 * bd * max(0, s['bust'] - 1) * b; c = lambda v, lo, hi: np.where(((v > lo) & (v < hi))[..., None], np.asarray(suit, float), np.asarray(color, float)); lean = T.get('lean', 0)
-    out['Torso'] = Mesh('Torso', 'Skin', color, line, group=group, shadow=.5).grid(g(P), np.broadcast_to(c(z[:, None], -99, T.get('top', 446)), P.shape), close=True, cap=True); n = Mesh('Neck', 'Skin', color, line, group=group, shadow=.7); n.tube([p for p, _ in T['neck']], [r for _, r in T['neck']], k=30, n=24, flat=.9); out['Neck'] = n
-    A, L = Mesh('Arms', 'Skin', color, line, group=group, shadow=.35), Mesh('Legs', 'Leg' if 'Leg' in k.MAT else 'Skin', color, line, group=group, shadow=.35); m = lambda p, q: np.array(p, float) * (q, 1, 1)
-    for q in (-1, 1):
-        A.tube([m(p, q) for p, _ in T['arm']], [r * s['arms'] for _, r in T['arm']], k=28, n=70); L.tube([m(p, q) + (T.get('lean', 0), 0, 0) for p, _ in T['leg']], [r * s['legs'] for _, r in T['leg']], k=28, n=80, up=(1, 0, 0)); L.C[-1] = c(L.V[-1][:, 2], T.get('suit', 306), 999)
-        H = Mesh('Hand_' + 'RL'[q > 0], 'Skin', color, line, group=group, outline=.4, shadow=.3); H.J = k.hand(H, m(T['wrist'], q), m(T['knuckle'], q), **T.get('hand', (lambda q: {}))(q)); out[H.name] = H
-    F = Mesh('Feet', 'Skin', color, line, group=group, shadow=.3)
-    for q in (-1, 1):                                # wider than high: rings across the path, each with a half width and a half height
-        P = np.array([(*(m(p, q) + (lean, 0, 0)), b, e) for p, b, e in T['foot']]); P = np.c_[spline(P[:, :4], 54), spline(np.c_[P[:, :3], P[:, 4]], 54)[:, 3]]; t = unit(np.gradient(P[:, :3], axis=0)); u = unit(np.cross(t, [1., 0, 0])); o = np.linspace(0, 2 * np.pi, 26, endpoint=False)
-        F.grid(P[:, None, :3] + P[:, 3, None, None] * np.cos(o)[None, :, None] * np.array([1., 0, 0]) + P[:, 4, None, None] * np.sin(o)[None, :, None] * u[:, None], close=True, cap=True)
-    out.update(Arms=A, Legs=L, Feet=F)
-    for nm, M in out.items():
-        if nm != 'Torso': M.V = [g(v) for v in M.V]
-    if make:
-        for nm, M in out.items():
-            ob = M.make()
-            if hasattr(M, 'J'): ob['joints'] = json.dumps({f: g(p).tolist() for f, p in M.J.items()})
-    return out
-def points(body): return np.concatenate([np.concatenate(body[n].V) for n in SKIN])
-def skin(names=SKIN): return np.concatenate([verts(part(n)) for n in names])
+LAST = {}
+def bare(T):
+    """The body.Body of the tables T. It takes some seconds, so the last one is kept."""
+    q = repr(T)
+    if q not in LAST: LAST.clear(); LAST[q] = body.Body(T)
+    return LAST[q]
+def points(T, **shape): B = bare(T); s = {**SHAPE, **shape}; return grow(B.sway(B.points(**s)), s)
+def figure(T, color, line=None, group='Body', **shape):
+    """One mesh from the neck to the toes and the fingers. T, all in units, left side only:
+    torso=[(z, half width, front y, back y)...] from the crotch to the neck, WITHOUT the chest: bust=(x, z, half width, half height, depth) puts it on
+    neck=[((x, y, z), radius)...]  arm=[...] from inside the shoulder to just above the wrist; the second row is the joint of the shoulder
+    leg=[((x, y, z), half width, half depth)...] from the hip down  foot=[((x, y, z), half width, half height)...] from the ankle to the toes
+    wrist, knuckle=(x, y, z)  hand=dict(size, curl, front), if wanted
+    add=[(egg or limb, r)...] lays muscles and bones on, cut=[(limb, r)...] draws a groove, sway=[(z, x)...] a middle line that isn't straight."""
+    B = bare(T); P = points(T, **shape); n = B.places(); m = Mesh('Skin', 'Skin', color, line, group=group, shadow=.4); m.V, m.C, m.F, m.n = [P], [np.broadcast_to(m.color, P.shape)], B.F.tolist(), len(P); m.W = [np.c_[P[:, 0], P[:, 2], np.zeros(len(P))]]
+    m.sh = np.array([.5, .7, .35, .3, .35, .3])[np.where(n > 9, 3, n)]; m.thin = np.where((n == 3) | (n > 9), .7, 1.)
+    if 'Leg' in k.MAT: m.also = 'Leg', P[B.F][:, :, 2].mean(1) < T['torso'][0][0] - 60
+    o = m.make(); o.data.attributes.new('Sec', 'INT', 'POINT').data.foreach_set('value', n.astype('i4')); g = lambda Q, q: grow(B.sway(np.array(Q, float) * (q, 1, 1)), {**SHAPE, **shape}).tolist(); o['joints'] = json.dumps({sd: {f: g(Q, q) for f, Q in B.J.items()} for sd, q in (('L', 1), ('R', -1))}); return B
+def clay(on=True):
+    """The bare body in one smooth clay colour, without skin paint and outline. show() calls it."""
+    o = part('Skin')
+    if not o: return
+    M = o.data.materials; on = bool(on)
+    if on and 'Clay' not in k.MAT:                   # no painted light here: a soft round shade, so every bump of the shape can be seen
+        m = k.MAT['Clay'] = k.new_mat('Clay'); g = k.G(m); n = g.n('NewGeometry').outputs['Normal']; ao = g.n('SeparateColor'); g.L(g.attr('Bk')['Color'], ao.inputs[0]); up = g.M('MULTIPLY_ADD', g.V('DOT_PRODUCT', n, tuple(map(float, k.KEY))), .5, .5); lit = g.M('ADD', g.M('MULTIPLY', g.M('POWER', g.M('MAXIMUM', up, 0.), 1.5), .78), g.M('MULTIPLY_ADD', ao.outputs[1], .10, .12)); g.out(g.mix(1., g.attr('Col')['Color'], g.comb(lit, g.M('MULTIPLY', lit, .985), g.M('MULTIPLY', lit, .99)), 'MULTIPLY'))
+    if on != bool(o.get('clay')):
+        c = o.data.attributes['Col'].data
+        if on: q = np.zeros(len(c) * 4, 'f4'); c.foreach_get('color', q); (o.data.attributes.get('Own') or o.data.attributes.new('Own', 'FLOAT_COLOR', 'POINT')).data.foreach_set('color', q); c.foreach_set('color', np.tile(np.r_[k.lin(CLAY), 1.], len(c)).astype('f4')); o['paint'] = [m.name for m in M]
+        else: q = np.zeros(len(c) * 4, 'f4'); o.data.attributes['Own'].data.foreach_get('color', q); c.foreach_set('color', q)
+        for i in range(0, len(M), 2): M[i] = k.MAT['Clay'] if on else bpy.data.materials[o['paint'][i]]
+        o['clay'] = on
+    if (m := o.modifiers.get('Outline')): m.show_render = m.show_viewport = not on
+    for q in k.SC.objects:
+        if q.get('part') == 'Ink_Skin': q.hide_render = on
+def skin(names=None):
+    """The points of the body, or of some sections of it."""
+    v = verts(part('Skin')); return v if names is None else v[np.any([k.section('Skin/' + n)[1] for n in names], 0)]
+def faces(): return [list(p.vertices) for p in part('Skin').data.polygons]
+
+# ---------- clothes that start from the body ----------
+class Drape(shell):
+    """The finished body as cloth sees it: d(angle, z, lift) gives points like toon_kit.shell does, but the surface is measured from the skin, so a
+    bodice, a belt and every trim have her shape without a table of their own. Cloth is stretched over hollows: taut=0 goes into each of them,
+    1 spans them like a drum. gap: how far it lies off the skin. names: the sections that count."""
+    def __init__(s, names=('Torso', 'Neck'), taut=.75, gap=.3, span=26., step=1.5, p=2.25):
+        from scipy.spatial import ConvexHull
+        from scipy.ndimage import gaussian_filter as gf
+        o = part('Skin'); v = verts(o); on = np.any([k.section('Skin/' + n)[1] for n in names], 0); _, e = loose(o); e = e[on[e].all(1)]; a, b = v[e[:, 0]], v[e[:, 1]]; N = 180; an = np.arange(N) * 2 * np.pi / N; D = np.stack([np.sin(an), -np.cos(an)], 1)
+        def cut(h): m = (a[:, 2] - h) * (b[:, 2] - h) <= 0; d = b[m, 2] - a[m, 2]; t = ((h - a[m, 2]) / np.where(np.abs(d) < 1e-6, 1., d)).clip(0, 1)[:, None]; return (a[m] * (1 - t) + b[m] * t)[:, :2]
+        z = np.arange(v[on][:, 2].min() + 1, v[on][:, 2].max() - 1, step); S = [cut(h) for h in z]; few = np.flatnonzero([len(q) < 24 for q in S]); i0 = few[few < len(z) // 2].max(initial=-1) + 1; i1 = few[few >= len(z) // 2].min(initial=len(z)); z, S = z[i0:i1], S[i0:i1]; lo, hi = z[0], z[-1]; R = np.zeros((len(z), N)); c = np.array([(q.min(0) + q.max(0)) / 2 for q in S]); c = np.stack([gf(c[:, j], 3) for j in (0, 1)], 1)
+        for i, q in enumerate(S):
+            q = q - c[i]; E = ConvexHull(q).equations; w = D @ E[:, :2].T; hull = np.where(w > 1e-6, -E[:, 2] / np.maximum(w, 1e-6), 1e9).min(1)
+            r = np.linalg.norm(q, axis=1); f = np.arctan2(q[:, 0], -q[:, 1]) % (2 * np.pi); j = np.argsort(f); f, r = f[j], r[j]; raw = np.interp(an, np.r_[f[-1] - 2 * np.pi, f, f[0] + 2 * np.pi], np.r_[r[-1], r, r[0]]); k_ = np.searchsorted(f, an) % len(f); wide = (f[k_] - f[k_ - 1]) % (2 * np.pi) > .25; raw = np.where(wide, hull, raw); R[i] = np.minimum(raw, hull) + taut * np.maximum(hull - raw, 0)      # where an arm grows out there is no skin: the cloth goes straight on
+        n = max(1, int(span / step)); T = R.copy()          # and from rib to hip, over a length of `span`, but not from the shoulder to the neck
+        for w in range(2, n + 1, 2):
+            for u in range(1, w): T[u:len(z) - w + u] = np.maximum(T[u:len(z) - w + u], R[:len(z) - w] * (1 - u / w) + R[w:] * (u / w))
+        arm = skin(['Arms'])[:, 2].max(); R0 = R; R = gf(R + taut * .5 * (1 - sm(arm - 26, arm - 12, z))[:, None] * (T - R), (1., 1.6), mode=('nearest', 'wrap')); s.R = np.maximum(R, R0) + gap; s.c, s.z, s.p, s.z0, s.z1 = c, z, p, lo, hi; s.N = N
+        x = s.R * D[:, 0]; y = s.R * D[:, 1]; Q = np.c_[(x.max(1) - x.min(1)) / 2, c[:, 1] + y.min(1), c[:, 1] + y.max(1)]; s.t = lambda h: np.stack([np.interp(h, z, Q[:, i]) for i in range(3)], -1)
+    def away(s, x, y, h, lift=0.):
+        """The surface in the direction of the points (x, y) at the height h."""
+        x, y, h, lift = np.broadcast_arrays(*[np.asarray(q, float) for q in (x, y, h, lift)]); i = np.clip((h - s.z[0]) / (s.z[1] - s.z[0]), 0, len(s.z) - 1.001); a = i.astype(int); f = i - a; cx, cy = [s.c[a, j] * (1 - f) + s.c[a + 1, j] * f for j in (0, 1)]; t = np.arctan2(x - cx, -(y - cy)); u = t / (2 * np.pi) * s.N % s.N; b = u.astype(int) % s.N; g = u - u.astype(int); d = (b + 1) % s.N
+        r = (s.R[a, b] * (1 - g) + s.R[a, d] * g) * (1 - f) + (s.R[a + 1, b] * (1 - g) + s.R[a + 1, d] * g) * f + lift; return np.stack([cx + r * np.sin(t), cy - r * np.cos(t), h], -1)
+    def __call__(s, a, z, lift=0.): P = shell.__call__(s, a, z); return s.away(P[..., 0], P[..., 1], P[..., 2], lift)
 
 # ---------- from one body to another ----------
 class Fit:
@@ -64,94 +104,112 @@ class Fit:
         q, nn, _, d = T.find_nearest(Vector(p), most)
         if q is None: return most, None
         e = np.array(p) - np.array(q); return float(np.copysign(d, e @ np.array(nn))), np.array(nn)
-    def cloth(s, o, least=.7, near=12.):
+    def cloth(s, o, least=.7, near=12., hug=True):
         """Fits one finished part: follows the field, then stands as far from the new skin as it stood from the old."""
         v = verts(o); w = s(v); need = np.zeros(len(v)); dr = np.zeros_like(v); held = 0
+        L, e = loose(o); cnt = np.bincount(e.ravel(), minlength=len(v)) + 1.; ease = lambda A: np.stack([(A[:, j] + np.bincount(e[:, 0], A[e[:, 1], j], len(A)) + np.bincount(e[:, 1], A[e[:, 0], j], len(A))) / cnt for j in range(3)], 1)
+        for _ in range(3 * hug):                    # cloth that lay close lies close again: an edge must not gape on a narrower shoulder
+            M = np.zeros_like(v)
+            for i in range(len(v)):
+                c0, _ = s.off(s.TA, v[i], near)
+                if -4 < c0 < 9: c1, nn = s.off(s.TB, w[i], near); M[i] = 0 if nn is None else nn * min(c0 - c1, 0) * sm(9, 4, c0)
+            for _ in range(4): M = ease(M)
+            w = w + M
         for _ in range(2):
             need[:] = 0
             for i in range(len(v)):
                 c0, _ = s.off(s.TA, v[i], near)
                 if c0 >= near or c0 < -4: continue
                 c1, nn = s.off(s.TB, w[i], near)
-                if nn is not None and c1 < (g := max(least, min(c0, 3.))): need[i] = g - c1; dr[i] = nn
+                if nn is not None and c1 < (g := max(least, min(c0, 3.) if hug else 0)): need[i] = g - c1; dr[i] = nn
             if need.max() < .05: break
-            held += int((need > .05).sum()); L, e = loose(o); cnt = np.bincount(e.ravel(), minlength=len(v)) + 1.; M = dr * need[:, None]; ease = lambda A: np.stack([(A[:, j] + np.bincount(e[:, 0], A[e[:, 1], j], len(A)) + np.bincount(e[:, 1], A[e[:, 0], j], len(A))) / cnt for j in range(3)], 1)
+            held += int((need > .05).sum()); M = dr * need[:, None]
             S = M.copy()
             for _ in range(6): S = ease(S); q = np.einsum('ij,ij->i', S, dr); short = need - q; S = np.where((need > 0)[:, None] & (short > 0)[:, None], S + dr * short[:, None], S)
             w = w + S
-        place(o, w); 
-        if 'joints' in o: o['joints'] = json.dumps({a: s(P).tolist() for a, P in json.loads(o['joints']).items()})
+        place(o, w)
         return held
-def faces(body): F, n = [], 0; [(F.extend([[a + i for a in f] for f in body[m].F]), None) for i, m in zip(np.cumsum([0] + [body[m].n for m in SKIN[:-1]]).tolist(), SKIN)]; return F
+
+def lift(names, least=.7):
+    """Lets finished cloth out where the body stands through it, as a tailor does, after the push towards the sheet for example. Returns the largest move of each part."""
+    f = Fit(skin(), skin(), faces()); out = {}
+    for n in names: o = part(n); v = verts(o); f.cloth(o, least, hug=False); out[n] = round(float(np.linalg.norm(verts(o) - v, axis=1).max()), 1)
+    return out
 
 # ---------- a wardrobe ----------
-def cover(clothes, names=('Torso', 'Arms', 'Legs', 'Neck', 'Feet'), reach=11., rows=2):
+def _under(clothes, names, reach, rows):             # the skin of these sections, and what of it lies under the cloth
+    o = part('Skin'); on = np.any([k.section('Skin/' + n)[1] for n in names], 0); ix = np.flatnonzero(on); C = [part(c) for c in clothes if part(c)]
+    if not C: return ix, np.zeros(len(ix), bool)
+    V, F = k._joined(C); T = BVHTree.FromPolygons(np.concatenate(V).tolist(), F); v, n = verts(o), normals(o); peek = lambda p, q: (h := T.ray_cast(Vector(p), Vector(-q), 3.))[0] is not None and h[1] @ Vector(q) > 0        # skin that already stands out of the cloth a little
+    under = lambda p, q: T.ray_cast(Vector(p + q * .05), Vector(q), reach)[0] is not None or T.ray_cast(Vector(p + q * reach), Vector(-q), reach)[0] is not None or peek(p, q); bare_ = np.ones(len(v), bool); bare_[ix] = [not under(v[i], n[i]) for i in ix]; _, e = loose(o)
+    for _ in range(rows): b = bare_.copy(); b[e[bare_[e[:, 1]], 0]] = True; b[e[bare_[e[:, 0]], 1]] = True; bare_ = b          # some rows of faces go on under the edge of the cloth
+    return ix, ~bare_[ix]
+def cover(clothes, names=('Torso', 'Neck', 'Arms', 'Legs', 'Feet'), reach=11., rows=2):
     """Hides the skin under cloth with a mask, so it cannot come through while she moves. rows: how many
     rows of skin go on under the edge of the cloth. Where the skin shows inside a wide opening, a boot for example, give it more, but only there:
-    cover(clothes, ['Legs'], rows=5). Take the clothes off: uncover()."""
-    k.SC['cover'] = json.dumps({**json.loads(k.SC.get('cover', '{}')), **{n: [c for c in clothes if part(c)] for n in names}})
-    V, F = k._joined([part(n) for n in clothes if part(n)]); T = BVHTree.FromPolygons(np.concatenate(V).tolist(), F); hid = 0
-    for nm in names:
-        o = part(nm); v, n = verts(o), normals(o); peek = lambda p, q: (h := T.ray_cast(Vector(p), Vector(-q), 3.))[0] is not None and h[1] @ Vector(q) > 0        # skin that already stands out of the cloth a little
-        under = np.array([T.ray_cast(Vector(p + q * .05), Vector(q), reach)[0] is not None or T.ray_cast(Vector(p + q * reach), Vector(-q), reach)[0] is not None or peek(p, q) for p, q in zip(v, n)]); L, e = loose(o); bare = ~under
-        for _ in range(rows): b = bare.copy(); b[e[:, 0]] |= bare[e[:, 1]]; b[e[:, 1]] |= bare[e[:, 0]]; bare = b          # some rows of faces go on under the edge of the cloth
-        g = o.vertex_groups.get('Bare') or o.vertex_groups.new(name='Bare'); g.remove(list(range(len(v)))); g.add(np.flatnonzero(bare).tolist(), 1., 'REPLACE'); m = o.modifiers.get('Under') or o.modifiers.new('Under', 'MASK'); m.vertex_group = 'Bare'; m.show_viewport = m.show_render = True; o.modifiers.move(o.modifiers.find('Under'), 0); hid += int((~bare).sum())
-    return hid
-def uncover(names=('Torso', 'Arms', 'Legs', 'Neck', 'Feet')):
-    for nm in names:
-        m = part(nm).modifiers.get('Under') if part(nm) else None
-        if m: m.show_viewport = m.show_render = False
+    cover(clothes, ['Legs'], rows=5). names: sections of the skin. Take the clothes off: uncover()."""
+    C = json.loads(k.SC.get('covers', '{}')); C[''] = [q for q in C.get('', []) if not set(q[1]) <= set(names)] + [[list(clothes), list(names), reach, rows]]; k.SC['covers'] = json.dumps(C); return recover()
+def recover():
+    """Hides the skin again for what she wears now, after a change of clothes or of the body. take() and become() do it themselves."""
+    o = part('Skin'); hide = np.zeros(len(o.data.vertices), bool); over = {}
+    for calls in json.loads(k.SC.get('covers', '{}')).values():      # her own clothes, and each group that take() brought
+        h, w = hide * False, {}
+        for clothes, names, reach, rows in calls: ix, b = _under(clothes, names, reach, rows); h[ix] = b; w.update({'Skin/' + n: [c for c in clothes if part(c)] for n in names})
+        hide |= h; [over.setdefault(n, []).extend(c for c in L if c not in over[n]) for n, L in w.items()]
+    k.SC['cover'] = json.dumps(over); g = o.vertex_groups.get('Bare') or o.vertex_groups.new(name='Bare'); g.remove(list(range(len(hide)))); g.add(np.flatnonzero(~hide).tolist(), 1., 'REPLACE')
+    m = o.modifiers.get('Under') or o.modifiers.new('Under', 'MASK'); m.vertex_group = 'Bare'; m.show_viewport = m.show_render = True; o.modifiers.move(o.modifiers.find('Under'), 0); return int(hide.sum())
+def uncover(on=False):
+    m = part('Skin') and part('Skin').modifiers.get('Under')
+    if m: m.show_viewport = m.show_render = on
 def group(n): c = next((c for c in k.SC.collection.children if c.get('group') == n), None); return [o for o in c.objects if o.type == 'MESH'] if c else []
 def show(names):
-    """Only these groups are seen: wear.show(['Body', 'Head', 'Eyes', 'Hair']) takes the outfit and the shoes off."""
+    """Only these groups are seen: wear.show(['Body', 'Head', 'Eyes', 'Hair']) takes the outfit and the shoes off, and the body is a clay mannequin."""
     for c in k.SC.collection.children:
         if c.get('group'): c.hide_render = c.hide_viewport = c['group'] not in names
+    dressed = 'Outfit' in names; uncover(dressed); clay(not dressed)
 def note():
     """Writes the body and the head that the parts were made on into the scene. save() sends them along."""
-    k.SC['body'] = json.dumps({n: np.round(verts(part(n)), 2).tolist() for n in (*SKIN, 'Head') if part(n)})
+    k.SC['body'] = json.dumps({n: np.round(verts(part(n)), 2).tolist() for n in ('Skin', 'Head') if part(n)})
 def save(folder, names):
-    os.makedirs(folder, exist_ok=True); t = bpy.data.texts.new('made on'); t.write(k.SC['body']); keep = []
+    os.makedirs(folder, exist_ok=True); t = bpy.data.texts.new('made on'); t.write(k.SC['body'].replace('], [', '],\n[')); keep = []        # one endless line would take Blender a quarter of a minute
     for n in names:
-        O = set(group(n))
-        for o in O: o['group'] = n
+        O = set(group(n)); own = {o['part'] for o in O}; C = [[[c for c in q[0] if c in own], *q[1:]] for L in json.loads(k.SC.get('covers', '{}')).values() for q in L]
+        for o in O: o['group'] = n; o['hides'] = json.dumps(C); o['unit'] = k.SC['unit']
         p = os.path.join(folder, f'{k.NAME}-{n}.blend'); bpy.data.libraries.write(p, O | {t}, fake_user=True, compress=True); keep.append(p)
     bpy.data.texts.remove(t); return keep
 def take(path):
     """Brings a saved group into the scene and fits it to the character that stands there: clothes and shoes to the body, hair, ornaments and
     eyes to the head. Any two characters made with figure() and toon_kit.Face can swap. What was there of that group goes out."""
     with bpy.data.libraries.load(path) as (src, dst): dst.objects = src.objects; dst.texts = [t for t in src.texts if t.startswith('made on')]
-    O = [o for o in dst.objects if o]; n = O[0]['group']; [bpy.data.objects.remove(o) for o in group(n)]; old = {m: np.array(v, float) for m, v in json.loads(dst.texts[0].as_string()).items()}; bpy.data.texts.remove(dst.texts[0]); on = SKIN if n in ('Outfit', 'Shoes') else ('Head',); F = []; i = 0
-    if on is SKIN:
-        if any(len(part(m).data.vertices) != len(old[m]) for m in SKIN): raise SystemExit('this body was not made with figure()')
-        if n == 'Shoes':                            # a shoe shapes the foot: a high heel stands on its toes, whoever wears it. The legs stay
-            o = part('Feet'); v = verts(o); w = old['Feet'].copy()
-            for q in (-1, 1): a, b = [(u[:, 0] * q > 0) & (u[:, 2] > u[:, 2].max() - 6) for u in (v, w)]; w[w[:, 0] * q > 0, :2] += (v[a].mean(0) - w[b].mean(0))[:2]
-            place(o, w)
-        for m in SKIN: o = part(m); F += [[a + i for a in p.vertices] for p in o.data.polygons]; i += len(o.data.vertices)
-        f = Fit(np.concatenate([old[m] for m in SKIN]), skin(), F)
+    O = [o for o in dst.objects if o]; n = O[0]['group']; [bpy.data.objects.remove(o) for o in group(n)]; hides = json.loads(O[0].get('hides', '[]')); old = {m: np.array(v, float) for m, v in json.loads(dst.texts[0].as_string()).items()}; bpy.data.texts.remove(dst.texts[0]); on = 'Skin' if n in ('Outfit', 'Shoes') else 'Head'
+    if on == 'Skin':
+        o = part('Skin'); v = verts(o); w = old.get('Skin', v[:0])
+        if len(v) != len(w): raise SystemExit('this body was not made with wear.figure()')
+        if n == 'Shoes':                            # a shoe shapes the foot: a high heel stands on its toes, whoever wears it. It flows into the leg above the ankle
+            low = k.section('Skin/Feet')[1]; top = v[low][:, 2].max(); u = v.copy()
+            for q in (-1, 1): m = (v[:, 0] * q > 0) & (v[:, 2] < top + 26); ring = m & (np.abs(v[:, 2] - top) < 5); d = (v[ring] - w[ring]).mean(0) * (1, 1, 0); f = sm(top + 24, top - 2, v[m][:, 2])[:, None]; u[m] = v[m] * (1 - f) + (w[m] + d) * f
+            place(o, u)
+        f = Fit(w, skin(), faces())
     else:                                           # heads have no points in common: the same direction from the middle is the same place
         A = old['Head'][::3]; v = verts(part('Head')); c0, c1 = [np.array([0, (q[:, 1].min() + q[:, 1].max()) / 2, (q[:, 2].min() + q[:, 2].max()) / 2]) for q in (old['Head'], v)]; sc = np.ptp(v[:, 2]) / np.ptp(old['Head'][:, 2]); T = BVHTree.FromPolygons(v.tolist(), [list(p.vertices) for p in part('Head').data.polygons]); B = []
         for a in A: d = unit((a - c0) * (1, 1, 1)); h = T.ray_cast(Vector(c1 + d * 200), Vector(-d)); B.append(h[0] if h[0] is not None else c1 + (a - c0) * sc)
         f = Fit(A, np.array(B, float), [[0, 1, 2]])
     held = {}
     for o in O:
-        k.put(o, n)
+        k.put(o, n); place(o, verts(o) * (k.SC['unit'] / o.get('unit', k.SC['unit'])))      # a taller character has larger units
         for m in o.data.materials:
             if m: m[k.TAG] = k.NAME
-        if on is SKIN: held[o['part']] = f.cloth(o)
+        if on == 'Skin': held[o['part']] = f.cloth(o)
         else: place(o, f(verts(o), 10.))
+    if on == 'Skin': k.SC['covers'] = json.dumps({**json.loads(k.SC.get('covers', '{}')), n: hides}); recover()
     if n == 'Hair' and part('Head'): k.apart([p for p in ('Hair_Skull', 'Hair_Cap') if part(p)], ['Head'], .9, rise=True)
     return f, held
-def become(T, look=None, groups=('Outfit', 'Shoes', 'Hair', 'Ornaments', 'Head', 'Eyes'), **shape):
-    """Gives the body in the scene other sliders and refits all that it wears. T and look: what figure() got. Returns the Fit: its call moves
+def become(T, groups=('Outfit', 'Shoes', 'Hair', 'Ornaments', 'Head', 'Eyes'), **shape):
+    """Gives the body in the scene other sliders and refits all that it wears. T: what figure() got. Returns the Fit: its call moves
     the joints of the rig too."""
-    P, Q = [figure(T, (0, 0, 0), (0, 0, 0), None, make=False, **s) for s in ({}, shape)]; A = skin(); B = A + points(Q) - points(P); f = Fit(A, B, faces(P)); i = 0; held = {}
+    o = part('Skin'); A = skin(); B = A + points(T, **shape) - points(T); f = Fit(A, B, faces()); held = {}
     for n in groups:
-        for o in group(n):
-            if n in ('Outfit', 'Shoes'): held[o['part']] = f.cloth(o)
-            else: place(o, f(verts(o), 30.))         # the head stays as it is: it only moves with the neck
-    for m in SKIN:
-        o = part(m); c = len(o.data.vertices)
-        if 'joints' in o: o['joints'] = json.dumps({a: f(p).tolist() for a, p in json.loads(o['joints']).items()})
-        place(o, B[i:i + c]); i += c
-    return f, held
+        for q in group(n):
+            if n in ('Outfit', 'Shoes'): held[q['part']] = f.cloth(q)
+            else: place(q, f(verts(q), 30.))         # the head stays as it is: it only moves with the neck
+    o['joints'] = json.dumps(k.knuckles(json.loads(o['joints']), f)); place(o, B); recover(); return f, held

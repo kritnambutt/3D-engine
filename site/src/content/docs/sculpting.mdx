@@ -1,0 +1,200 @@
+---
+title: Sculpt a character in Blender
+description: From a prompt to a design sheet to a 3D character whose face, hair, outfit and shoes come apart. An agent sculpts it in Blender and measures it against the sheet.
+tableOfContents: false
+---
+import Apart from '../../components/Apart.astro';
+import Prompt from '../../components/Prompt.astro';
+
+The characters on the [Characters](/characters/) page are put together in code from ready-made parts. This page is for the other case: you have a design and want a 3D model that looks like it. An agent sculpts it in Blender with the scripts of a skill in this repo, measures the model against every view and corrects itself.
+
+![Luna: standing, seen from the back, walking and running, and below six expressions from a smile to a laugh](../../../../docs/images/luna.webp)
+
+This is Luna. She started as a prompt, became a sheet with six views, and was then sculpted from that sheet.
+
+## The prompt and the sheet
+
+![The design sheet of Luna: front, back and left side, then right side, three-quarter view and from above](../../../../docs/images/luna-sheet.webp)
+
+An image model made this sheet from a prompt. It is the only thing the agent was given to look at. The prompt came with a picture that showed the style and the order of the six views.
+
+<Prompt which="first" />
+
+## The result
+
+![Five views of the sheet, and below them the same five views of the finished model](../../../../docs/images/luna-compare.webp)
+
+Above is the sheet, below the model in Blender. It took 45 rounds of building, measuring and correcting. Out of 100, with 90 as the goal:
+
+| | Front | Face | Eyes | Back | Left side | Right side | Three-quarter |
+|---|---|---|---|---|---|---|---|
+| Luna | **90.7** | **90.7** | **92.0** | 87.1 | 86.3 | 86.3 | 83.2 |
+
+The front, the face and the eyes reached the goal. The other views didn't, because the sheet contradicts itself: the front and the mirrored back agree in only 85% of their outline. One model can't follow both, so the front came first.
+
+## Take her apart
+
+Press a part, pull its layers apart or put them back with the slider, and press a layer to see it alone. **Drag to turn her all the way round** at any place of the slider, and zoom with two fingers. **Triangles** shows that every layer is a real shape, with each piece in a colour of its own.
+
+This page uses a reduced model of 430,000 triangles. The numbers in the list are those of the full model in Blender, which has 780,000.
+
+<Apart />
+
+- **Hair** is made of separate locks, laid on from the inside out. Each new lock rests on the ones below it.
+- **Eyes** are flat plates, one behind the other, in an opening cut into the face. They close, smile, widen and look around.
+- **The mouth** is a picture that follows the curve of the face.
+- **Body, head, eyes, hair, ornaments, outfit and shoes** are groups of their own. Each can be saved to a file and put on another character.
+
+## The body first, then the clothes
+
+![Luna's clay body from the front, at an angle, from the side and from behind, and the net of four-sided faces of the same body](../../../../docs/images/luna-body.webp)
+
+Under the clothes is a clay mannequin made of **one piece**. Neck, trunk, arms, hands, legs and feet are one surface. Arms and legs grow out of openings in the trunk instead of being stuck into it, so shoulders and hips bend without a seam. The net runs in loops round the chest, the shoulder, the armpit, the hip and each finger, the way a sculptor lays it by hand. All five pictures show the same body.
+
+The clothes take their shape from it. Bodice, belt, collar and gold trims stand a few millimetres off the skin and follow the curve of the chest, waist and back. Change a number of the body, build again, and the clothes change with it. Every character made with this skill starts from a body like this.
+
+## The same outfit on another body
+
+![The outfit on three bodies, from slim to full, each from the front and the side](../../../../docs/images/luna-fit.webp)
+
+The clothes are refitted to the body that wears them. Every point keeps its distance to the skin, so the same dress stands out over a fuller chest and lies closer on a slim waist.
+
+## Walk and run
+
+![Luna walking, from the side](../../../../docs/images/luna-walk.webp)
+![Luna running, leaning forward, from the side](../../../../docs/images/luna-run.webp)
+
+She has six animations: Idle, Walk, Run, Smile, Laugh and Emotes. The walk is nearly upright, and the run leans forward about 20 degrees. Hair, skirt and ribbons hang on springs and trail behind.
+
+Nothing should pass through anything else, so the skirt makes room for the legs, the arms make room for the skirt, and the hair stays off the shoulders. Measured in every frame of the walk and the run and in 32 frames of the others, arms, sleeves and legs pass through nothing in Idle, Walk, Smile and Laugh, and no skin comes through the cloth in any of the six. Still left: in 6% of the frames of the run the sleeves touch the skirt, about 7 mm deep, in 3% of Emotes one lock of hair does, and the root of the ponytail moves up to 6 mm into the hair tie.
+
+## A better prompt for your own sheet
+
+Luna's prompt describes her well, but it never says that the views have to agree. The better one does. It asks for a statue that never moves, and says what must be the same in every view.
+
+![Left the first prompt, right the better one, both with the same image model. Below, the front laid over the mirrored back and one side over the other: red and blue show where they differ](../../../../docs/images/luna-prompt.webp)
+
+Left is Luna's prompt without the picture that came with it, right the better one. Below each, the front lies over the mirrored back and the left side over the mirrored right. Red and blue are the places where the two differ.
+
+| Outlines that agree | Front and back | Left and right |
+|---|---|---|
+| Luna's sheet | 85% | 90% |
+| The same prompt again, with another image model | 91% | 88% |
+| The better prompt, with that model | **93%** | **97%** |
+
+That is one picture for each prompt, so part of the difference is luck. No character has been sculpted from the new sheet yet.
+
+<Prompt which="better" />
+
+To use it for your own character, replace the part under `CHARACTER` and leave the rest. The [skill explains](https://github.com/kritnambutt/3D-engine/blob/main/.agents/skills/making-3d-characters/references/sheet-prompt.md) what to watch for. Three things help most:
+
+- **Count things.** "Exactly 8 panels: 2 in front, 2 on each side, 2 at the back" stays the same in every view. "Beautiful panels" doesn't.
+- **Say on which side an ornament is, view by view.** Image models mix up her right and the right of the picture.
+- **Keep the arms away from the body and let the hair hang straight down.** What is hidden or swung to one side has to be guessed later.
+
+## Ask for it
+
+Open the 3D-engine folder in an agent that reads skills, such as Claude Code, Codex or Gemini CLI, and give it the sheet:
+
+```text
+Sculpt this character in Blender from the sheet in ~/designs/mina.png.
+Keep going by yourself until it is about 90% alike in every view.
+```
+
+The skill is in [`.agents/skills/making-3d-characters`](https://github.com/kritnambutt/3D-engine/tree/main/.agents/skills/making-3d-characters). To use it in a project of your own, copy that folder as the [README](https://github.com/kritnambutt/3D-engine#work-with-claude-gpt-or-gemini) shows. The npm package has the Blender part from the first version after 0.7.0.
+
+The agent can work without opening Blender, or build in the Blender you have open when it is connected with an MCP add-on. There it makes a scene of its own and leaves yours alone.
+
+## How it is measured
+
+The agent doesn't judge its own work by eye alone. `sheet.py` cuts the sheet into views, puts model and sheet on the same scale and compares them:
+
+| Command | What it does |
+|---|---|
+| `sheet.py cut job.json` | Cuts the sheet into views at one scale, and says how well they agree with each other |
+| `sheet.py limit job.json` | Says how well one body can follow all the views at once |
+| `sheet.py sizes job.json` | Reads the widths and colours to type into the tables |
+| `sheet.py score job.json renders` | Scores every view out of 100, and says what to fix next |
+| `fit.py all job.json 2 "note"` | The last few units: pushes the finished shape towards all the views at once |
+
+Half of the score is the outline, 30% is the right colour in the right place and 20% is the lines. The camera, the cut and the colours stay fixed, so the score can only rise when the model gets closer.
+
+**What to expect:** a sheet made from one 3D model can reach 92 or 93 in every view. A sheet that contradicts itself stops earlier, as Luna's did. The agent reports the numbers as they are.
+
+## Try the scripts without a design
+
+The skill comes with Mina, a plain test figure. She has no design sheet and is only there to show that the scripts run on your computer. No agent is needed for this. You need Python and about a minute, plus the time to download Blender. `bpy` is Blender as a Python module, and each release fits only one version of Python: for Blender 5.3 that is Python 3.13.
+
+```sh
+mkdir -p export/characters/mina-blender
+cd export/characters/mina-blender
+cp ../../../.agents/skills/making-3d-characters/scripts/*.py .
+cp starter.py build.py
+python3 -m venv .venv
+.venv/bin/pip install opencv-python-headless numpy scipy bpy
+```
+
+Save this as `job.json` in the same folder. The numbers say where the eyes and the mouth are:
+
+```json
+{ "name": "Mina", "views": {},
+  "face": {
+    "eye": { "x": 16.2, "z": 531.7, "w": 15.5,
+             "h": 11, "iris": [56, 150, 98] },
+    "mouth": { "z": 512.5, "w": 11.4 } } }
+```
+
+Then build her:
+
+```sh
+# paints the mouth, with all its expressions
+.venv/bin/python face_paint.py job.json
+# Mina.blend, and pictures from four sides in renders/
+.venv/bin/python build.py look
+# Mina-rig.blend: bones, and six animations
+.venv/bin/python build.py rig
+```
+
+On a 4-core computer the last two took 16 and 26 seconds. Every shape is a table of numbers in `build.py`. Change a number and build again. Units are the same for every character: 0 is the ground and 600 is the top of the head.
+
+Take her apart as above, and measure what touches in motion:
+
+```sh
+# triangles, locks in colour, hair pulled off
+.venv/bin/python apart.py Mina.blend out
+# the layers of an eye
+.venv/bin/python apart.py Mina.blend out eyes
+# the one-piece clay body, head, hair, outfit and shoes side by side
+.venv/bin/python apart.py Mina.blend out groups
+# what passes through what, and what jumps
+.venv/bin/python touch.py Mina-rig.blend Walk Run Idle
+```
+
+To put her clothes on another body, save this as `other_body.py` next to `build.py` and run it:
+
+```py
+# the tables of this character
+import build as b
+k, wear = b.k, b.wear
+k.use('Mina', 'Mina.blend')
+# one .blend for each group
+wear.save('wardrobe', ['Outfit', 'Shoes', 'Hair'])
+# another body, and everything she wears is refitted to it
+wear.become(b.FIGURE, bust=1.6, hips=1.1)
+# the shadows again
+k.bake()
+# pictures from four sides
+k.look('other')
+```
+
+The sliders are `bust`, `waist`, `hips`, `shoulders`, `arms`, `legs` and `tall`. In the file of another character, `wear.take('wardrobe/Mina-Outfit.blend')` puts the outfit on. Change clothes first and add the bones afterwards, because a skeleton belongs to one body.
+
+## Keep the design private
+
+A design sheet is somebody's art. Work in `export/characters/<name>-blender/`. There git ignores the pictures, the `.blend` files and what `fit.py` measured from the sheet. It doesn't ignore `job.json` and `build.py`, so leave them out of a commit if the design has to stay secret. Luna is shown here because her owner asked for it. The repo holds her pictures and the reduced model of this page, not her Blender file.
+
+## Not there yet
+
+- These characters are separate Blender models. They don't appear in the [3D library](/library/), and `createCharacter` can't load them.
+- The painted colours are Blender materials. They don't travel in a GLB until you bake them to textures.
+- A shape that the sheet doesn't show is made up by the agent. It should tell you which ones.

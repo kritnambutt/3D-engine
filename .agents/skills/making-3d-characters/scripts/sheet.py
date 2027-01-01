@@ -27,9 +27,11 @@ def figure(a, holes=True, tol=16):
             if i not in rim and S[i, 4] > 2e-4 * h * w and np.median(d[L == i]) < tol * .35: bg |= L == i
     m = cv2.morphologyEx((~bg).astype('u1'), cv2.MORPH_OPEN, np.ones((3, 3), 'u1')); n, L, S, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     keep = [i for i in range(1, n) if S[i, 4] > .004 * S[1:, 4].max()]; return np.isin(L, keep).astype('u1')
+def solid(a, m):                                    # a dark navy cloth can have the very colour of the background: inside the figure it is kept a step away from it, so it is not read as a hole
+    a[(np.abs(a.astype(int) - BG).max(2) <= 10) & (m > 0)] = (BG[0] + 12, BG[1], BG[2]); return a
 def read(p):                                        # a render: see-through pixels take the background colour
     a = cv2.imread(p, cv2.IMREAD_UNCHANGED)
-    if a is not None and a.shape[2] == 4: k = a[..., 3:] / 255.; a = (a[..., :3] * k + np.array(BG) * (1 - k)).round().astype('u1')
+    if a is not None and a.shape[2] == 4: m = a[..., 3] > 127; k = a[..., 3:] / 255.; a = solid((a[..., :3] * k + np.array(BG) * (1 - k)).round().astype('u1'), m)
     return a
 def mirror_mid(m):                                  # the column about which a front or back view is most symmetric
     ys, xs = np.nonzero(m); c = int(np.median(xs)); r = max(4, (xs.max() - xs.min()) // 6); best = (-1, c)
@@ -54,13 +56,13 @@ def cut(J):
     W = J.get('width') or float(np.ceil((half + 12) / 10) * 20); z0, z1 = -15., top + 15.; w, h = int(W * U), int((z1 - z0) * U); F = dict(W=W, z0=z0, z1=z1, px=[w, h], top=top, views={}, height=J.get('height', 1.6)); T = []
     def warp(a, c, g, k, x, z, w, h, u, f=cv2.INTER_AREA, b=0): s = u * k; return cv2.warpAffine(a, np.float32([[s, 0, -c * s - x * u], [0, s, h - g * s + z * u]]), (w, h), flags=cv2.INTER_CUBIC if s > 1 and f != 0 else f, borderValue=b)
     for v, (a, m, c, g, k, az) in got.items():
-        A = warp(a, c, g, k, -W / 2, z0, w, h, U, b=BG); M = (warp(m * 255, c, g, k, -W / 2, z0, w, h, U) > 127).astype('u1'); A[M == 0] = BG; cv2.imwrite(f"{J['work']}/ref_{v}.png", A); cv2.imwrite(f"{J['work']}/mask_{v}.png", M * 255); F['views'][v] = dict(az=az)
+        A = warp(a, c, g, k, -W / 2, z0, w, h, U, b=BG); M = (warp(m * 255, c, g, k, -W / 2, z0, w, h, U) > 127).astype('u1'); A[M == 0] = BG; solid(A, M); cv2.imwrite(f"{J['work']}/ref_{v}.png", A); cv2.imwrite(f"{J['work']}/mask_{v}.png", M * 255); F['views'][v] = dict(az=az)
         o = A.copy(); o[M == 0] = (o[M == 0] * .6).astype('u1'); cv2.line(o, (w // 2, 0), (w // 2, h), (60, 60, 255), 1)
         for z in range(0, int(top) + 1, 50): y = int((z1 - z) * U); cv2.line(o, (0, y), (w, y), (190, 170, 60), 1); cv2.putText(o, str(z), (3, y - 3), 0, .42, (255, 255, 255), 1, cv2.LINE_AA)
         cv2.putText(o, f'{v}  az {az}', (8, 22), 0, .6, (255, 255, 255), 2, cv2.LINE_AA); T.append(o)
     if 'face' in J:
         q = J['face']; v = q.get('view', next(iter(got))); a, m, c, g, k, az = got[v]; x0, zz0, x1, zz1 = q['box']; u = 840 / (zz1 - zz0); w2, h2 = int((x1 - x0) * u), 840
-        A = warp(a, c, g, k, x0, zz0, w2, h2, u, b=BG); M = warp(m * 255, c, g, k, x0, zz0, w2, h2, u) > 127; A[~M] = BG; cv2.imwrite(f"{J['work']}/ref_face.png", A); F['face'] = dict(az=az, box=q['box'], px=[w2, h2])
+        A = warp(a, c, g, k, x0, zz0, w2, h2, u, b=BG); M = warp(m * 255, c, g, k, x0, zz0, w2, h2, u) > 127; A[~M] = BG; solid(A, M); cv2.imwrite(f"{J['work']}/ref_face.png", A); F['face'] = dict(az=az, box=q['box'], px=[w2, h2])
     json.dump(F, open(f"{J['work']}/frame.json", 'w'), indent=1); cv2.imwrite(f"{J['work']}/cut.png", np.hstack(T)); print('wrote', f"{J['work']}/cut.png", '- look at it: is the red line the middle of the body, the soles on 0, the top of the head on', top, 'and no part of the figure darkened?')
     pal = palette(J); return F, pal
 

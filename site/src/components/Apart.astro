@@ -1,0 +1,322 @@
+---
+// Luna, taken apart: pick a part, pull its layers apart with the slider, press a layer to see it alone.
+// Drag to turn everything, at any place of the slider. apart.ts draws it. The model is a reduced copy made for this page (assets/luna/model),
+// layers.json says which meshes make a layer and where it goes, with the number of triangles in Blender.
+import data from '../assets/luna/layers.json';
+import poster from '../assets/luna/poster.webp';
+const files = import.meta.glob<string>(['../assets/luna/model/*.bin', '../assets/luna/model/*.webp', '../assets/luna/model/*.json'], { eager: true, query: '?url&no-inline', import: 'default' });
+const url = Object.fromEntries(Object.entries(files).map(([path, src]) => [path.split('/').pop()!.split('.')[0], src]));
+const th = Astro.currentLocale === 'th';
+const words = th
+  ? { tabs: 'ส่วนของตัวละคร', whole: 'ประกอบ', apart: 'แยก', slide: 'แยกหรือประกอบชั้น', look: 'ภาพ', skin: 'สีจริง', wire: 'สามเหลี่ยม', pieces: 'ชิ้น', tris: 'สามเหลี่ยม', stage: 'โมเดล 3 มิติของ Luna แยกเป็นชั้น ลากหรือกดลูกศรเพื่อหมุน', turn: 'ลากเพื่อหมุนดูรอบตัว', near: 'ซูมเข้า', far: 'ซูมออก', back: 'กลับมุมเริ่มต้น', load: 'กำลังโหลดโมเดล', fail: 'เปิดโมเดล 3 มิติในเบราว์เซอร์นี้ไม่ได้' }
+  : { tabs: 'Part of the character', whole: 'Together', apart: 'Apart', slide: 'Take the layers apart or put them together', look: 'Picture', skin: 'Colour', wire: 'Triangles', pieces: 'pieces', tris: 'triangles', stage: '3D model of Luna in layers. Drag or use the arrow keys to turn it', turn: 'Drag to turn her all the way round', near: 'Zoom in', far: 'Zoom out', back: 'Back to the first view', load: 'Loading the model', fail: 'This browser cannot show the 3D model' };
+// tab: [name, line above the list, { layer: [name, what it is] }], in the order in which the layers are built
+type Tab = [string, string, Record<string, [string, string]>];
+const text: Record<string, Tab> = th ? {
+  all: ['ทั้งตัว', 'กดที่ส่วนไหนเพื่อดูชั้นข้างในของส่วนนั้น', {
+    body: ['ตัว', ''], head: ['หน้า', ''], eyes: ['ตา', ''], hair: ['ผม', ''], pin: ['เครื่องประดับ', ''], outfit: ['ชุด', ''], shoes: ['รองเท้า', ''],
+  }],
+  body: ['ตัว', 'หุ่นเป็นผิวชิ้นเดียวตั้งแต่คอถึงปลายนิ้วและปลายเท้า ปั้นก่อนชุด แล้วชุดวัดทรงจากหุ่นนี้ ลากแถบเพื่อถอดชุดออก', {
+    one: ['หุ่น', 'คอ ลำตัว แขน มือ ขา และเท้าเป็นผิวเดียวกัน ไม่มีรอยต่อ ปุ่มสามเหลี่ยมแสดงตาข่ายที่ใช้ปั้น เส้นวนรอบอก ไหล่ และสะโพก'], head: ['หัว', 'แยกจากหุ่นเพื่อเปลี่ยนหน้าได้ คอสอดเข้าไปใต้คาง'], shoes: ['รองเท้า', ''], skirt: ['กระโปรง', 'ห้าชั้น เริ่มที่เอวของหุ่นแล้วบานออก'], top: ['ตัวเสื้อ', 'ทุกจุดวัดจากผิวหุ่น จึงโค้งตามอก เอว และหลัง'], sleeves: ['แขนเสื้อ', ''], belt: ['เข็มขัดกับโบ', 'โอบเอวของหุ่น'],
+  }],
+  head: ['หน้า', 'ผิวหน้าเจาะช่องตาไว้ ส่วนของตาที่เหลือวางเป็นแผ่นอยู่ข้างหลังและข้างหน้าช่อง', {
+    skin: ['ผิวหน้า', 'ผิวชิ้นเดียว มีสันจมูก แก้ม และคาง เจาะช่องตาสองช่อง'], ears: ['หู', ''], white: ['ตาขาว', 'แผ่นแบนหลังช่องตา มีเงาของเปลือกตาทับอยู่'], iris: ['ม่านตา', 'ม่านตา รูม่านตา และประกายตา'], lash: ['ขนตา', 'เส้นขนตากับเส้นชั้นตา วางบนผิวหน้า'], brow: ['คิ้ว', ''], mouth: ['ปาก', 'ภาพวาดบนแผ่นที่โค้งตามใบหน้า เปลี่ยนภาพตอนยิ้มและหัวเราะ รวมเงาจมูก'],
+  }],
+  eye: ['ตา', 'ตาข้างหนึ่งเป็นแผ่นแบน 11 แผ่นซ้อนกัน จากหลังสุดมาหน้าสุด', {
+    white: ['ตาขาว', 'กว้างกว่าช่องตา จึงไม่เห็นขอบ'], lid: ['เงาเปลือกตา', ''], iris: ['ม่านตา', 'ใหญ่กว่าที่เห็น เปลือกตาบังส่วนที่เหลือไว้ ตาจึงกลอกได้'], pupil: ['รูม่านตา', ''], glow: ['แสงสะท้อนด้านล่าง', ''], light: ['ประกายตา', 'สองจุด อยู่หน้าสุดของแผ่นหลังช่องตา'], skin: ['ช่องตาบนผิวหน้า', 'หกชั้นแรกอยู่หลังช่องนี้ ขอบช่องพับเข้าไปข้างใน มองจากข้างจึงไม่เห็นรอยโหว่'], lash: ['ขนตา', 'เส้นบนกับหางตา'], crease: ['เส้นชั้นตา', ''], brow: ['คิ้ว', ''],
+  }],
+  hair: ['ผม', 'ผม 97 ชิ้นวางทับกันจากชั้นในออกมาชั้นนอก ช่อใหญ่มี 16 ถึง 24 เส้น ช่อเล็กมี 1 ถึง 2 เส้น', {
+    base: ['ผมชั้นล่างสุด', 'แผ่นบางสีเข้มแนบหัว ไม่ให้เห็นหนังศีรษะระหว่างช่อ'], back: ['ผมที่รวบขึ้น', 'หวีจากท้ายทอย ข้างหู และหน้าผากขึ้นไปที่ห่วงรัด'], core: ['แกนหางม้า', 'ช่อที่พันกันลงมา ทำให้หางม้าหนาทุกมุม'], tail: ['ช่อใหญ่ของหางม้า', 'วางทับแกน เป็นคลื่นตามแบบ'], curls: ['ปอยของหางม้า', 'เส้นที่หลุดออกมาจากช่อใหญ่'], tie: ['ห่วงรัดผม', ''], under: ['หน้าม้าชั้นล่าง', 'สีเข้มกว่าชั้นบน รวมช่อหน้าหู'], fringe: ['หน้าม้าช่อใหญ่', 'ปัดออกสองข้างจากรอยแสก'], fine: ['เส้นเล็กบนหน้าม้า', 'ช่อละ 1 ถึง 2 เส้น อยู่บนสุด'], side: ['ปอยข้างแก้ม', ''], moth: ['กิ๊บผีเสื้อกลางคืน', 'ปีกสีงาช้างกับขอบทอง ถอดจากผมได้'], ribbon: ['ริบบิ้นทอง', ''],
+  }],
+  outfit: ['ชุด', 'กระโปรงห้าชั้น ตัวเสื้อ แขน เข็มขัด และโบ วัดระยะจากผิวทุกจุดจึงใส่กับตัวอื่นได้', {
+    frill: ['ระบายชายกระโปรง', 'ชั้นในสุด โผล่ใต้กระโปรงจีบ'], pleats: ['กระโปรงจีบ', ''], lining: ['กลีบชั้นใน', 'สีม่วงอ่อน ซ้อนเหลื่อมกันเหนือกระโปรงจีบ'], petals: ['กลีบปีกผีเสื้อ', 'สีกรมท่า ซ้อนเหลื่อมกันรอบเอว'], trim: ['ขอบทองของกระโปรง', 'ขอบกลีบ พระจันทร์ และกลุ่มดาว เป็นเส้นนูนจริง'], bodice: ['ตัวเสื้อ', ''], yoke: ['คอเสื้อ', 'คอตั้งกับผ้าคลุมไหล่'], collar: ['ขอบทองของเสื้อ', 'เส้นขอบ จี้คอ และพลอยสีอำพัน'], sleeves: ['แขนเสื้อ', ''], cuffs: ['ปลายแขนบาน', 'มีผ้าด้านในแยกอีกชั้น'], lace: ['ขอบทองของแขน', 'ขอบปลายแขนกับกลุ่มดาว'], belt: ['เข็มขัด', 'หัวเข็มขัดเป็นพระจันทร์เสี้ยว'], bow: ['โบหลัง', ''],
+  }],
+  shoe: ['รองเท้า', 'บูตข้างขวา ถอดเป็นคู่แล้วให้ตัวละครอื่นใส่ได้', {
+    boot: ['ตัวบูต', 'ผ้าชิ้นเดียวจากปลายเท้าถึงน่อง'], sole: ['พื้นหน้าเท้า', ''], heel: ['ส้นทอง', ''], seams: ['แถบทองข้างเท้า', ''], rim: ['ขอบทองด้านบน', ''], moon: ['พระจันทร์', ''],
+  }],
+} : {
+  all: ['Whole', 'Press a part to see the layers inside it', {
+    body: ['Body', ''], head: ['Face', ''], eyes: ['Eyes', ''], hair: ['Hair', ''], pin: ['Ornaments', ''], outfit: ['Outfit', ''], shoes: ['Boots', ''],
+  }],
+  body: ['Body', 'One piece of skin from the neck to the fingertips and toes. It is sculpted before the clothes, and they take their shape from it. Move the slider to undress it', {
+    one: ['Body', 'Neck, trunk, arms, hands, legs and feet are one surface without seams. Triangles shows the net it was sculpted with: its lines run round the chest, the shoulders and the hips'], head: ['Head', 'Separate, so the face can be changed. The neck reaches in under the chin'], shoes: ['Boots', ''], skirt: ['Skirt', 'Five layers. They start at the waist of the body and flare out'], top: ['Bodice', 'Every point is measured from the body, so it follows the chest, the waist and the back'], sleeves: ['Sleeves', ''], belt: ['Belt and bow', 'Round the waist of the body'],
+  }],
+  head: ['Face', 'The skin has openings for the eyes. The rest of each eye lies as flat plates behind and in front of them', {
+    skin: ['Skin', 'One surface with a nose, cheeks and a chin, and two openings for the eyes'], ears: ['Ears', ''], white: ['White of the eye', 'A flat plate behind the opening, with the shadow of the lid on it'], iris: ['Iris', 'Iris, pupil and the lights in the eye'], lash: ['Lashes', 'The lash line and the crease, on top of the skin'], brow: ['Eyebrows', ''], mouth: ['Mouth', 'A picture on a patch that follows the face. It changes when she smiles and laughs. The shadow of the nose is on it too'],
+  }],
+  eye: ['Eye', 'One eye is 11 flat plates, one on top of the other, from the back to the front', {
+    white: ['White', 'Wider than the opening, so its edge never shows'], lid: ['Shadow of the lid', ''], iris: ['Iris', 'Bigger than what you see. The lids cover the rest, so the eye can look around'], pupil: ['Pupil', ''], glow: ['Glow at the bottom', ''], light: ['Lights', 'Two dots, in front of every other plate behind the opening'], skin: ['Opening in the face', 'The first six layers lie behind it. Its edge folds inwards, so no gap shows from the side'], lash: ['Lashes', 'The upper line and the corner'], crease: ['Crease', ''], brow: ['Eyebrow', ''],
+  }],
+  hair: ['Hair', '97 pieces of hair laid over each other from the inside out. A big lock has 16 to 24 strands, a small one has 1 or 2', {
+    base: ['Lowest layer', 'A thin dark sheet on the head, so no scalp shows between the locks'], back: ['Hair combed up', 'From the neck, the ears and the forehead to the tie'], core: ['Core of the ponytail', 'Locks that wind round each other and make the tail full from every side'], tail: ['Big locks of the ponytail', 'Laid over the core, in the waves of the sheet'], curls: ['Strays of the ponytail', 'Strands that leave the big locks'], tie: ['Hair tie', ''], under: ['Lower fringe', 'Darker than the top layer, with the locks in front of the ears'], fringe: ['Big locks of the fringe', 'Swept to both sides from the parting'], fine: ['Fine strands on the fringe', '1 or 2 strands each, on top of everything'], side: ['Strands beside the cheeks', ''], moth: ['Moth clasp', 'Ivory wings with gold edges. It comes off the hair'], ribbon: ['Gold ribbons', ''],
+  }],
+  outfit: ['Outfit', 'Five layers of skirt, then bodice, sleeves, belt and bow. Every point knows its distance to the skin, so another body can wear it', {
+    frill: ['Frill at the hem', 'The innermost layer. It shows below the pleats'], pleats: ['Pleated skirt', ''], lining: ['Inner petals', 'Pale violet, overlapping, over the pleats'], petals: ['Moth wing petals', 'Navy, overlapping all round the waist'], trim: ['Gold of the skirt', 'Edges, moons and constellations, all raised lines'], bodice: ['Bodice', ''], yoke: ['Yoke', 'A high neck and the cloth over the shoulders'], collar: ['Gold of the top', 'Edges, pendant and the amber gem'], sleeves: ['Sleeves', ''], cuffs: ['Flared cuffs', 'With a separate layer of cloth inside'], lace: ['Gold of the sleeves', 'Edges of the cuffs and constellations'], belt: ['Belt', 'The buckle is a crescent'], bow: ['Bow at the back', ''],
+  }],
+  shoe: ['Boots', 'The right boot. The pair comes off and fits another character', {
+    boot: ['Boot', 'One piece of cloth from toe to calf'], sole: ['Sole', ''], heel: ['Gold heel', ''], seams: ['Gold bands at the side', ''], rim: ['Gold top edge', ''], moon: ['Moon', ''],
+  }],
+};
+const go: Record<string, string[]> = { body: ['body'], head: ['head'], eyes: ['eye'], hair: ['hair'], pin: ['hair', 'moth'], outfit: ['outfit'], shoes: ['shoe'] };
+const num = (n: number) => n.toLocaleString('en');
+const tabs = Object.entries(text);
+---
+<div class="apart not-content" data-tab="all" data-set={JSON.stringify({ data, url })}>
+  <fieldset class="tabs">
+    <legend>{words.tabs}</legend>
+    {tabs.map(([id, [name]], i) => <label><input type="radio" name="apart-tab" value={id} checked={i === 0} autocomplete="off" /><span>{name}</span></label>)}
+  </fieldset>
+  <div class="stage">
+    <img src={poster.src} width={poster.width} height={poster.height} alt="" />
+    <canvas width="960" height="800" role="application" aria-label={words.stage} tabindex="0"></canvas>
+    <div class="tags" aria-hidden="true"></div>
+    <output class="tip" hidden></output>
+    <p class="note" data-turn={words.turn} data-load={words.load} data-fail={words.fail} hidden></p>
+  </div>
+  <div class="bar">
+    <label class="slide"><span>{words.whole}</span><input type="range" min="0" max="1000" value="0" aria-label={words.slide} autocomplete="off" /><span>{words.apart}</span></label>
+    <fieldset class="how">
+      <legend>{words.look}</legend>
+      <label><input type="radio" name="apart-how" value="skin" checked autocomplete="off" /><span>{words.skin}</span></label>
+      <label><input type="radio" name="apart-how" value="wire" autocomplete="off" /><span>{words.wire}</span></label>
+    </fieldset>
+    <div class="view">
+      <button type="button" data-view="near" aria-label={words.near} title={words.near}><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg></button>
+      <button type="button" data-view="far" aria-label={words.far} title={words.far}><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
+      <button type="button" data-view="back" aria-label={words.back} title={words.back}><svg viewBox="0 0 24 24"><path d="M5 5v5h5M5.5 10a7.5 7.5 0 1 1-.9 5" /></svg></button>
+    </div>
+  </div>
+  <div class="lists">
+    {tabs.map(([id, [, line, layers]]) => (
+      <div class="list" data-tab={id} hidden={id !== 'all'}>
+        <p>{line}</p>
+        <ol>
+          {Object.entries(layers).map(([key, [name, sub]], i) => {
+            const q = (data as any)[id].layers[key];
+            return <li><button type="button" data-layer={key} data-go={id === 'all' ? go[key].join(' ') : undefined} aria-pressed={id === 'all' ? undefined : 'false'}><i>{i + 1}</i><b>{name}</b><small>{num(q.pieces)} {!th && q.pieces === 1 ? 'piece' : words.pieces}</small><span>{sub && <>{sub}<br /></>}{num(q.tris)} {words.tris}</span></button></li>;
+          })}
+        </ol>
+      </div>
+    ))}
+  </div>
+</div>
+<script>
+  import { axes, Stage, type Model, type Tab, type View } from './apart';
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const clamp = (t: number, a = 0, b = 1) => Math.min(b, Math.max(a, t));
+  for (const box of document.querySelectorAll<HTMLElement>('.apart')) {
+    const { data, url } = JSON.parse(box.dataset.set!) as { data: Record<string, Tab>; url: Record<string, string> };
+    box.removeAttribute('data-set');
+    const q = <T extends HTMLElement>(s: string) => box.querySelector<T>(s)!;
+    const canvas = q<HTMLCanvasElement>('canvas'), tip = q('.tip'), tags = q('.tags'), note = q('.note'), slide = q<HTMLInputElement>('[type=range]');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let stage: Stage | undefined, tab = 'all', wire = false, t = 0, goal = 0, pick = '', over = '', lit = '', shade = 0, last = 0, frame = 0;
+    // the view: how far she is turned from the first view, how fast she still turns, the zoom and the shift, and the closer look at one layer
+    let yaw = 0, pitch = 0, spin = 0, nudge = -1, zoom = 1, px = 0, py = 0, near = 0, turned = false;
+    let room: Record<string, [number, number]> = {};
+    const down = new Map<number, { x: number; y: number }>(); let moved = 0, when = 0; // the fingers on the stage
+
+    const draw = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    const say = (what: 'turn' | 'load' | 'fail' | '', more = '') => { note.hidden = !what; note.dataset.now = what; if (what) note.textContent = note.dataset[what] + more; };
+    const keys = () => Object.keys(data[tab].layers);
+    // the outer layers leave first
+    const out = (i: number, n: number) => ease(clamp(t * 1.5 - (n - 1 - i) / Math.max(1, n - 1) * .5));
+    const look = (): View => {
+      const T = data[tab], all = keys(), put = Object.fromEntries(all.map((k, i) => [k, out(i, all.length)])), W = canvas.width, H = canvas.height, a = T.view[0] - yaw - (nudge < 0 ? 0 : Math.sin(nudge * Math.PI * 2) * 40), e = T.view[1] + pitch;
+      const tilt = e * Math.PI / 180, fit = ([w, h]: [number, number]) => Math.min(W / (2.16 * w), H / (2.14 * (h * Math.cos(tilt) + w * Math.abs(Math.sin(tilt)) * .9)));
+      const s0 = fit(room['']), s1 = Math.min(W / T.stage[0], H / T.stage[1]) * .97, s = s0 * (s1 / s0) ** ease(t), on = pick || lit;
+      const close = pick && near > 0 ? clamp(fit(room[pick]) * .62 / s, 1, 3) ** near : 1, c = pick ? stage!.place(tab, pick, put[pick], axes(a, e)) : [0, 0, 0];
+      return { tab, wire, yaw: a, pitch: e, scale: s * close * zoom, x: c[0] * near + px, y: c[1] * near + py, put, on, fade: shade, worn: tab === 'all' || tab === 'body' ? 1 - clamp(t * 6) : 0, clay: tab === 'body' ? 1 : tab === 'all' ? clamp(t * 6) : 0 };
+    };
+    const paint = (now: number) => {
+      frame = 0;
+      const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+      if (!stage?.ready(tab)) return;
+      if (!room['']) { room = { '': stage.room(tab), ...Object.fromEntries(keys().map(k => [k, stage!.room(tab, k)])) }; canvas.parentElement!.classList.add('live'); }
+      const on = pick || over, want = on ? 1 : 0, step = (v: number, to: number, speed: number) => still ? to : v + Math.sign(to - v) * Math.min(Math.abs(to - v), dt * speed);
+      if (on) lit = on;
+      if (t !== goal) { t = step(t, goal, goal > t ? 1 / 1.5 : 1 / 1.1); slide.value = String(Math.round(t * 1000)); }
+      shade = step(shade, want, 7); near = step(near, pick ? 1 : 0, 3); if (!shade) lit = '';
+      if (spin && !down.size) { yaw += spin * dt; spin *= Math.exp(-dt * 4); if (Math.abs(spin) < 3) spin = 0; }
+      if (nudge >= 0) { nudge += dt / 3.6; if (nudge >= 1) nudge = -1; }
+      const v = look(); stage.draw(v); label(v);
+      if (t !== goal || shade !== want || (spin && !down.size) || nudge >= 0 || near !== (pick ? 1 : 0)) draw();
+    };
+    // the numbers of the list
+    const label = (v: View) => {
+      const show = clamp((t - .8) / .2), all = keys(), ax = axes(v.yaw, v.pitch), W = canvas.width, H = canvas.height, k = canvas.clientWidth / W;
+      if (tags.dataset.tab !== tab) { tags.dataset.tab = tab; tags.replaceChildren(...all.map((_, i) => Object.assign(document.createElement('i'), { textContent: i + 1 }))); }
+      tags.style.opacity = String(show);
+      if (show) all.forEach((key, i) => {
+        const c = stage!.place(tab, key, v.put[key], ax), el = tags.children[i] as HTMLElement, x = (W / 2 + (c[0] - v.x) * v.scale) * k, y = (H / 2 - (c[1] + stage!.top(tab, key, ax[1]) - v.y) * v.scale) * k - 13;
+        el.style.transform = `translate(${x}px, ${near ? y : Math.max(12, y)}px) translate(-50%, -50%)`; el.classList.toggle('on', key === v.on && shade > 0); el.style.opacity = v.on && key !== v.on ? String(1 - .65 * shade) : '';
+      });
+    };
+    const hit = (e: MouseEvent, reach = 0) => { if (!stage?.ready(tab) || !room['']) return ''; const b = canvas.getBoundingClientRect(), k = canvas.width / b.width; return stage.hit(look(), (e.clientX - b.left) * k, (e.clientY - b.top) * k, reach * k); };
+    const button = (key: string) => box.querySelector<HTMLButtonElement>(`.list[data-tab="${tab}"] [data-layer="${key}"]`);
+    const mark = () => { for (const b of box.querySelectorAll<HTMLElement>('[data-layer][aria-pressed]')) b.setAttribute('aria-pressed', String(!b.closest<HTMLElement>('.list')!.hidden && b.dataset.layer === pick)); };
+    const choose = (key: string, bring = false) => {
+      const to = key && button(key)?.dataset.go?.split(' ');
+      if (to) return open(to[0], to[1]);
+      const same = pick === key; if (!same && key && pick) near = .35;
+      pick = same ? '' : key; if (!pick) { shade = still ? 0 : shade; near = 0; } over = ''; tip.hidden = true; zoom = 1; px = py = 0; mark(); draw();
+      if (bring && pick) { const b = button(pick)!, l = b.closest<HTMLElement>('.list')!; l.scrollTo({ top: b.offsetTop - l.clientHeight / 3, behavior: 'smooth' }); }
+    };
+    const home = () => { yaw = ((yaw + 180) % 360 + 360) % 360 - 180; yaw = pitch = spin = 0; nudge = -1; zoom = 1; px = py = 0; };
+    const open = (id: string, key = '') => {
+      q<HTMLInputElement>(`[name=apart-tab][value="${id}"]`).checked = true;
+      tab = id; pick = key; over = lit = ''; shade = near = 0; t = 0; goal = 1; slide.value = '0'; tip.hidden = true; room = {}; home();
+      for (const l of box.querySelectorAll<HTMLElement>('.list')) l.hidden = l.dataset.tab !== id;
+      mark(); load(); draw();
+    };
+
+    // ---------- loading ----------
+    let sizes: Record<string, number> = {};
+    const load = async () => {
+      if (!stage) return;
+      const id = tab;
+      if (!stage.ready(id)) { say('load'); tags.style.opacity = '0'; }
+      try { await stage.load(id); } catch { return say('fail'); }
+      if (id === tab) { say(turned ? '' : 'turn'); draw(); }
+    };
+    const start = async () => {
+      try {
+        const model = await (await fetch(url.model)).json() as Model;
+        sizes = Object.fromEntries(Object.entries(model.files).map(([n, f]) => [n, f.draws.at(-1)!.b.at(-1)![0]]));
+        const sum = Object.values(sizes).reduce((a, b) => a + b, 0);
+        stage = new Stage(canvas, model, data, url, () => { if (!stage!.ready(tab)) say('load', ` ${Math.min(99, Math.round(stage!.got / sum * 100))}%`); });
+      } catch { return say('fail'); }
+      await load();
+    };
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); stage = undefined; canvas.parentElement!.classList.remove('live'); });
+    canvas.addEventListener('webglcontextrestored', start);
+
+    // ---------- turning and zooming ----------
+    const size = () => { const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w / 1.2); draw(); } };
+    new ResizeObserver(size).observe(canvas); size();
+    const turn = (x: number, y: number) => { yaw += x; pitch = clamp(pitch + y, -50 - data[tab].view[1], 80 - data[tab].view[1]); nudge = -1; if (!turned) { turned = true; if (note.dataset.now === 'turn') say(''); } draw(); };
+    const closer = (by: number, e?: { x: number; y: number }) => {
+      const v = look(), z = clamp(zoom * by, .7, 8), b = canvas.getBoundingClientRect(), k = canvas.width / b.width; by = z / zoom;
+      if (e) { const x = ((e.x - b.left) * k - canvas.width / 2) / v.scale, y = (canvas.height / 2 - (e.y - b.top) * k) / v.scale; px += x * (1 - 1 / by); py += y * (1 - 1 / by); } // what is under the fingers stays there
+      zoom = z; if (z <= 1) px = py = 0; draw();
+    };
+    canvas.addEventListener('pointerdown', e => { if (e.button) return; if (!down.size) moved = 0; down.set(e.pointerId, { x: e.clientX, y: e.clientY }); spin = 0; tip.hidden = true; when = e.timeStamp; });
+    canvas.addEventListener('pointermove', e => {
+      const p = down.get(e.pointerId);
+      if (!p) {
+        if (e.pointerType !== 'mouse' || !stage) return;
+        const key = hit(e), b = canvas.getBoundingClientRect(); canvas.classList.toggle('on', !!key);
+        tip.hidden = !key; if (key) { tip.textContent = button(key)!.querySelector('b')!.textContent; tip.style.left = `${e.clientX - b.left}px`; tip.style.top = `${e.clientY - b.top}px`; }
+        return;
+      }
+      const dx = e.clientX - p.x, dy = e.clientY - p.y, other = [...down].find(([id]) => id !== e.pointerId)?.[1];
+      if (moved < 6 && Math.abs(moved += Math.hypot(dx, dy)) < 6) { down.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; }
+      if (!canvas.hasPointerCapture(e.pointerId)) canvas.setPointerCapture(e.pointerId);
+      if (other) { // two fingers: zoom and move
+        const a = Math.hypot(p.x - other.x, p.y - other.y), b = Math.hypot(e.clientX - other.x, e.clientY - other.y), k = canvas.width / canvas.clientWidth / look().scale;
+        closer(b / Math.max(1, a), { x: (e.clientX + other.x) / 2, y: (e.clientY + other.y) / 2 }); if (zoom > 1) { px -= dx / 2 * k; py += dy / 2 * k; }
+      } else { turn(dx * .55, dy * .4); spin = dx * .55 / Math.max(.008, (e.timeStamp - when) / 1000); }
+      when = e.timeStamp; down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    const up = (e: PointerEvent) => {
+      if (!down.delete(e.pointerId)) return;
+      if (moved < 6 && e.type === 'pointerup') choose(hit(e, e.pointerType === 'mouse' ? 4 : 12), true);
+      if (still || e.timeStamp - when > 60) spin = 0; else spin = clamp(spin, -500, 500);
+      draw();
+    };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
+    canvas.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    canvas.addEventListener('gesturestart', e => e.preventDefault()); // Safari would zoom the page
+    canvas.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); closer(Math.exp(-e.deltaY * .01), { x: e.clientX, y: e.clientY }); }, { passive: false });
+    canvas.addEventListener('keydown', e => {
+      const go: Record<string, () => void> = { ArrowLeft: () => turn(-15, 0), ArrowRight: () => turn(15, 0), ArrowUp: () => turn(0, -10), ArrowDown: () => turn(0, 10), '+': () => closer(1.25), '=': () => closer(1.25), '-': () => closer(.8), Home: () => { home(); draw(); }, Escape: () => { if (pick) choose(pick); } };
+      if (go[e.key]) { e.preventDefault(); go[e.key](); }
+    });
+    q('.view').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-view]'); if (!b || !stage) return; if (b.dataset.view === 'back') { home(); draw(); } else closer(b.dataset.view === 'near' ? 1.35 : 1 / 1.35); });
+
+    // ---------- the rest of the page ----------
+    q('.tabs').addEventListener('change', e => open((e.target as HTMLInputElement).value));
+    q('.how').addEventListener('change', e => { wire = (e.target as HTMLInputElement).value === 'wire'; draw(); });
+    slide.addEventListener('input', () => { t = goal = Number(slide.value) / 1000; draw(); });
+    q('.lists').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-layer]'); if (b) choose(b.dataset.layer!); });
+    for (const b of box.querySelectorAll<HTMLElement>('[data-layer]')) {
+      b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && !pick) { over = b.dataset.layer!; draw(); } });
+      b.addEventListener('pointerleave', () => { if (over) { over = ''; draw(); } });
+    }
+    // loads when it is near, and comes apart by itself the first time it is seen, with a short turn to show that it can
+    const see = new IntersectionObserver(async ([e]) => { if (!e.isIntersecting || !stage?.ready('all')) return; see.disconnect(); setTimeout(() => { if (tab === 'all' && t === 0 && !turned) { goal = 1; if (!still) setTimeout(() => { if (!turned && t === 1) { nudge = 0; draw(); } }, 1900); draw(); } }, 900); }, { threshold: .35 });
+    new IntersectionObserver(async ([e], o) => { if (!e.isIntersecting) return; o.disconnect(); await start(); see.observe(canvas); }, { rootMargin: '600px' }).observe(canvas);
+  }
+</script>
+<style is:global>
+  /* The stage needs the width, the text does not. */
+  :root:has(.apart) { --sl-content-width: 72rem; }
+  .sl-markdown-content:has(> .apart) > :is(p:not(:has(> img)), ul, ol, h2, h3, table, details, .sl-heading-wrapper, .expressive-code) { max-width: 50rem; }
+  .sl-markdown-content:has(> .apart) > p > img { width: auto; max-height: min(46rem, 90vh); }
+  .sl-markdown-content:has(> .apart) > p:has(> img + img) { display: flex; gap: 1rem; }
+  .sl-markdown-content:has(> .apart) > p:has(> img + img) > img { flex: 0 1 auto; min-width: 0; height: auto; object-fit: contain; }
+  .sl-markdown-content:has(> .apart) > p > img + img { margin-top: 0; }
+</style>
+<style>
+  .apart { display: grid; grid-template: 'tabs tabs' auto 'stage lists' auto 'bar lists' auto / minmax(0, 1fr) 20rem; gap: 0.75rem 1.5rem; margin-block: 1.5rem; }
+  fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+  legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabs { grid-area: tabs; display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+  .tabs label, .how label { position: relative; cursor: pointer; }
+  .tabs label { padding: 0.35rem 0; border-bottom: 3px solid transparent; color: var(--sl-color-gray-3); font: 600 1rem/1.5 var(--display); white-space: nowrap; }
+  .tabs label:hover { color: var(--sl-color-white); }
+  .tabs label:has(:checked) { border-color: var(--sl-color-text-accent); color: var(--sl-color-white); }
+  .tabs input, .how input { position: absolute; opacity: 0; pointer-events: none; }
+  label:has([type=radio]:focus-visible), button:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+
+  /* the clothes are dark, so the stage stays light at night too */
+  .stage { grid-area: stage; position: relative; align-self: start; border-radius: 0.375rem; background: #dfe9ee; overflow: hidden; }
+  :global([data-theme='dark']) .stage { background: #c0d0d8; }
+  canvas { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 6 / 5; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  canvas.on { cursor: pointer; }
+  canvas:active { cursor: grabbing; }
+  canvas:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: -3px; }
+  .stage img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+  .stage.live img { display: none; }
+  .tags { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  .tags :global(i) { position: absolute; inset: 0 auto auto 0; min-width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #12242d; color: #fff; font: 600 0.8125rem/1.35rem var(--display); text-align: center; }
+  .tags :global(i.on) { background: #c8371f; }
+  .note { position: absolute; inset: auto 0 0.75rem; width: fit-content; margin: 0 auto; padding: 0.2rem 0.9rem; border-radius: 1rem; background: #12242de6; color: #fff; font: 600 0.875rem/1.6 var(--display); pointer-events: none; }
+  .note[hidden] { display: none; }
+  .tip { position: absolute; translate: 0.9rem 0.9rem; padding: 0.15rem 0.6rem; border-radius: 0.25rem; background: #12242de6; color: #fff; font: 600 0.875rem/1.5 var(--display); white-space: nowrap; pointer-events: none; }
+
+  .bar { grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+  .slide { flex: 1 1 16rem; display: flex; align-items: center; gap: 0.75rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; }
+  .slide input { flex: 1; min-width: 0; height: 2rem; margin: 0; accent-color: var(--sl-color-text-accent); cursor: ew-resize; }
+  .how { display: flex; padding: 0.2rem; border-radius: 0.375rem; background: var(--sl-color-gray-6); }
+  .how label { padding: 0.2rem 0.75rem; border-radius: 0.25rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; line-height: 1.6; }
+  .how label:has(:checked) { background: var(--sl-color-text-accent); color: var(--sl-color-black); font-weight: 600; }
+
+  .lists { grid-area: lists; position: relative; min-height: 0; }
+  .list { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: thin; }
+  .list[hidden] { display: none; }
+  .list p { margin: 0 0 0.6rem; color: var(--sl-color-gray-2); font-size: 0.9375rem; line-height: 1.6; }
+  ol { margin: 0; padding: 0; list-style: none; }
+  button { display: grid; grid-template-columns: 1.5rem 1fr auto; align-items: baseline; gap: 0 0.6rem; width: 100%; padding: 0.4rem 0.6rem 0.4rem 0.4rem; border: 0; border-radius: 0.3rem; background: none; color: var(--sl-color-gray-2); font: inherit; text-align: start; cursor: pointer; }
+  button:hover { background: var(--sl-color-gray-6); }
+  button i { width: 1.45rem; height: 1.45rem; border-radius: 50%; background: var(--sl-color-gray-5); color: var(--sl-color-white); font: 600 0.8125rem/1.45rem var(--display); text-align: center; }
+  button b { color: var(--sl-color-white); font: 600 1rem/1.5 var(--display); }
+  button small { color: var(--sl-color-gray-3); font-size: 0.8125rem; }
+  button[data-go] small::after { content: '›'; margin-inline-start: 0.5rem; color: var(--sl-color-text-accent); font-size: 1.1rem; line-height: 1; }
+  button span { display: none; grid-column: 2 / -1; font-size: 0.875rem; line-height: 1.55; }
+  button[aria-pressed='true'] { background: var(--sl-color-gray-6); }
+  button[aria-pressed='true'] i { background: #c8371f; color: #fff; }
+  button[aria-pressed='true'] span { display: block; }
+  .view { display: flex; gap: 0.3rem; }
+  .view button { grid-template-columns: 1fr; place-items: center; width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%; background: var(--sl-color-gray-6); color: var(--sl-color-white); }
+  .view button:hover { background: var(--sl-color-gray-5); }
+  .view svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  @media (max-width: 60rem) {
+    .apart { grid-template: 'tabs' auto 'stage' auto 'bar' auto 'lists' auto / minmax(0, 1fr); }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); padding-inline: var(--sl-content-pad-x, 1rem); scrollbar-width: none; }
+    .stage { margin-inline: calc(-1 * var(--sl-content-pad-x, 1rem)); border-radius: 0; }
+    .list { position: static; overflow: visible; }
+  }
+</style>

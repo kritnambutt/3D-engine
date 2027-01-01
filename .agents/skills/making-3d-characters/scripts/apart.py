@@ -7,7 +7,7 @@ wire    every triangle over grey clay, front, side and back
 locks   the hair, one colour for each loose piece, triangles drawn
 hair    the locks pulled away from the head, so the layers can be counted
 eyes    the plates of an eye pulled apart, seen from the side and from 3/4, and the opening in the face
-groups  body, head, eyes, hair, outfit and shoes side by side"""
+groups  body, head, eyes, hair, outfit and shoes side by side. The body is a clay mannequin, one piece"""
 import sys, os, colorsys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np, toon_kit as k, wear
 from toon_kit import verts, place, loose, part, unit
@@ -66,8 +66,8 @@ if __name__ == '__main__':
     for d in do:
         k.bpy.ops.wm.open_mainfile(filepath=path); k.use(next(q.name for q in k.bpy.data.scenes if 'unit' in q))
         if d == 'wire': wire(rainbow()); [shot(f'wire_{n}', a, (-150, -8, 150, 612), (1200, 2480)) for n, a in (('front', 0), ('side', 90), ('back', 180))]
-        if d == 'locks': wire(rainbow()); only('Hair', 'Head', 'Eye', 'Mouth', 'Ears', 'Neck'); [shot(f'locks_{n}', a, (-85, 470, 85, 615), (1700, 1450)) for n, a in (('front', 0), ('q', 40), ('side', 90))]
-        if d == 'hair': n = explode(); print('loose locks', n); wire(rainbow()); only('Hair', 'Head', 'Eye', 'Mouth', 'Ears', 'Neck'); [shot(f'hair_{n}', a, (-160, 330, 160, 670), (1500, 1594)) for n, a in (('front', 0), ('side', 90), ('q', 40))]
+        if d == 'locks': wire(rainbow()); only('Hair', 'Head', 'Eye', 'Mouth', 'Ears'); [shot(f'locks_{n}', a, (-85, 470, 85, 615), (1700, 1450)) for n, a in (('front', 0), ('q', 40), ('side', 90))]
+        if d == 'hair': n = explode(); print('loose locks', n); wire(rainbow()); only('Hair', 'Head', 'Eye', 'Mouth', 'Ears'); [shot(f'hair_{n}', a, (-160, 330, 160, 670), (1500, 1594)) for n, a in (('front', 0), ('side', 90), ('q', 40))]
         if d == 'groups': w = row(); shot('groups', 0, (-15, -12, w + 15, 612), (2400, round(2400 * 624 / (w + 30))))
         if d == 'eyes':
             c = verts(part('Eye_L')).mean(0); near = lambda a, r, dx=0.: (lambda u: (u + dx - r, c[2] - r * .82, u + dx + r, c[2] + r * .82))(np.cos(np.radians(a)) * c[0] + np.sin(np.radians(a)) * c[1]); only('Head', 'Eye'); E = [part('Eye_L'), part('Eye_R')]
