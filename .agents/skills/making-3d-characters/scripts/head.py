@@ -10,12 +10,12 @@
   H.at(x, z)                              y of the face there, for everything that lies on it or behind it
   H.keys(B)                               how the skin moves in every expression
 
-form (1 is the usual strength, 0 leaves it out): brow the ridge over the eye, hollow the dip round the eye and beside the nose, cheek, lips, chin.
+form (1 is the usual strength, 0 leaves it out): brow the ridge over the eye, hollow the dip round the eye and beside the nose, ball the eyeball under the lids, cheek, lips, chin.
 
 The net is always the same: loops run round the eyes, the mouth and the ears. So every head has the same points in the same order."""
 import numpy as np
 from body import sm, unit, melt, curve
-FORM = dict(brow=1., hollow=1., cheek=1., lips=1., chin=1.)
+FORM = dict(brow=1., hollow=1., ball=1., cheek=1., lips=1., chin=1.)
 M = 40                                               # points in a ring, as many as the trunk has
 def table(rows):                                     # a smooth curve through rows (key, values...), never beyond them
     t = np.array(sorted(map(tuple, rows)), float); x, y = t[:, 0], t[:, 1:]; h = np.diff(x)[:, None]; m = np.diff(y, axis=0) / h; d = np.zeros_like(y); ok = m[:-1] * m[1:] > 0; a, b = 2 * h[1:] + h[:-1], h[1:] + 2 * h[:-1]
@@ -56,6 +56,7 @@ class Head:
         H = T['head']; s.T, s.neck = H, neck; R = sorted(map(tuple, H['rows'])); s.t = table(R); s.n = table(H['nose']); s.z0, s.z1 = R[0][0], R[-1][0]; s.E, s.Mo = H['eye'], H['mouth']; s.m = table(H['muzzle']) if 'muzzle' in H else None; s.form = {**FORM, **H.get('form', {})}; s.ear = {**dict(y=3., z=None, size=16.5, out=1.), **H.get('ears', {})}; s.k = (s.E['z'] - s.z0) / 34.5; N = np.array(sorted(map(tuple, H['nose']))); N = N[(N[:, 0] > s.Mo['z'] + 4 * s.k) & (N[:, 0] < s.E['z'])]; s.tip = float(N[N[:, 1].argmin(), 0])          # the height of the tip of the nose
         import eyes, mouth; s.eye, s.mouth = eyes.Eye(s.E), mouth.Mouth(s.Mo); z = np.linspace(s.z0, s.z1, 300); g = np.gradient(s.t(z), z, axis=0); s.zg, s.g = z, 1 / np.sqrt(1 + ((np.abs(g[:, 0]) + np.abs(g[:, 2] - g[:, 1]) / 2) / 2) ** 2)
         if s.ear['z'] is None: s.ear['z'] = s.E['z'] - 8.4 * s.k
+        u = s.eye.lines('open')['up']; s.b = None; yi, yo = s.at(u[[0, -1], 0], u[[0, -1], 1]); s.b = (*u[[0, -1], 0], float(yi), float(yo - yi))
     # ---------- the shape ----------
     def relief(s, x, z):
         """How far the face stands out (+) or in (-) from the plain oval of `rows`."""
@@ -70,13 +71,17 @@ class Head:
         r = r + F['cheek'] * k * 1.0 * bell(np.hypot((x - E['x'] - .5 * k) / (8.5 * k), (z - E['z'] + 13.5 * k) / (6.2 * k)), 1.)
         q = s.Mo['w'] / 14.4; zl = s.mouth.middle(x); v = z - zl
         r = r + F['lips'] * k * (1.05 * bell(v - 1.9 * q, 1.5 * q) * bell(x, 5.6 * q) + 1.15 * bell(v + 2.1 * q, 1.55 * q) * bell(x, 4.6 * q) - .5 * bell(v, 1.1 * q) * sm(7.2 * q, 4.6 * q, x) - .35 * bell(v + 5.1 * q, 1.5 * q) * bell(x, 5. * q) - .35 * bell(v - 4.6 * q, 1.6 * q) * bell(x, 1.5 * q) - .7 * bell(np.hypot(x - 7.6 * q, v), 1.5 * q))
-        return r + F['chin'] * k * .5 * bell(np.hypot(x / (5.4 * k), (z - s.z0 - 3.4 * k) / (3. * k)), 1.)
+        r = r + F['chin'] * k * .5 * bell(np.hypot(x / (5.4 * k), (z - s.z0 - 3.4 * k) / (3. * k)), 1.)
+        if s.b is None: return r
+        xi, xo, yi, d = s.b; t = np.clip((x - xi) / (xo - xi), 0, 1.15); y = yi + d * t ** 6.5 - .12 * (z - E['z'])                                                                     # the lids lie on an eyeball: it looks straight ahead over the whole iris and turns to the side only behind it, so from the side the iris is a narrow sliver in front of the white
+        v = (z - E['z'] - .02 * h) / (.52 * h + .5 * k); m = F['ball'] * sm(1.85, 1.12, np.hypot((x - (xi + xo) / 2) / (.5 * (xo - xi) + .5 * k), np.where(v < -1, .5 * v - .5, v))) * sm(xo + 1.6 * k, xo - .4 * k, x); return r + m * (s.oval(x, z) - y - r)
+    def oval(s, x, z): w, f, b, c = np.moveaxis(s.t(z), -1, 0); p = s.power(z); return c + (f - c) * (1 - np.clip(np.abs(x) / np.maximum(w, .01), 0, 1) ** p) ** (1 / p)
     def on(s, P, gap=0.):
         """The points P brought onto the skin of the skull, gap above it, each straight towards the upright middle of the head."""
         P = np.array(P, float); z = np.minimum(P[..., 2], s.z1 - 1.); w, f, b, c = np.moveaxis(s.t(z), -1, 0); x, y = P[..., 0], P[..., 1] - c; r = np.where(y < 0, c - f, b - c); e = np.where(y < 0, s.power(z), 2.2); u = ((np.abs(x) / w) ** e + (np.abs(y) / r) ** e) ** (1 / e); l = np.maximum(np.hypot(x, y), 1e-6); q = 1 / np.maximum(u, 1e-6) + gap / l; return np.stack([x * q, c + y * q, z], -1)
     def power(s, z): return 2.05 + .75 * np.clip((z - s.z0) / (s.E['z'] + 21 * s.k - s.z0), 0, 1)
     def at(s, x, z):
-        x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); w, f, b, c = np.moveaxis(s.t(z), -1, 0); p = s.power(z); y = c + (f - c) * (1 - np.clip(np.abs(x) / np.maximum(w, .01), 0, 1) ** p) ** (1 / p); return y - s.relief(x, z) * sm(c - 2, c - 14 * s.k, y)
+        x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float)); c = s.t(z)[..., 3]; y = s.oval(x, z); return y - s.relief(x, z) * sm(c - 2, c - 14 * s.k, y)
     def lip(s, x, z, kind, f=0.):
         """y of the edge of the mouth. Round mouths (POUT in mouth.py) push the lips forward into one ring, or the upper lip hides half of the hole from the side."""
         from mouth import POUT; a = POUT.get(kind, 0.) * (1 - np.clip(f, 0, 1)) ** 2; y = s.at(x, z); return y + a * (s.at(x, np.full(np.shape(x), s.Mo['z'] + 1. * s.k)) - y)

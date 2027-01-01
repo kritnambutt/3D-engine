@@ -81,12 +81,12 @@ def keys():
             if np.abs(d).max() < 1e-9: continue
             if not o.data.shape_keys: o.shape_key_add(name='Basis', from_mix=False)
             b = o.shape_key_add(name=n[4:], from_mix=False); b.data.foreach_set('co', verts(o).ravel() * S + d); b.value = 0.
-            if 'look' in n: b.slider_min = -1.
+            if 'look' in n and n != 'look_out': b.slider_min = -1.
 def feel(kind='open', look=(0., 0.), right=None, mouth='smile'):
     """Shows one expression without a rig. right: another one for the right eye."""
     for o in SC.objects:
         for b in (o.data.shape_keys.key_blocks[1:] if o.type == 'MESH' and o.data.shape_keys else ()):
-            r = b.name.endswith('_R') or str(o.get('part')).endswith('_R'); b.value = look['xy'.index(b.name[-1])] if b.name.startswith('look') else float(b.name == 'mouth ' + mouth) if b.name.startswith('mouth') else float(b.name.split('_')[0] == ((right or kind) if r else kind))
+            r = b.name.endswith('_R') or str(o.get('part')).endswith('_R'); b.value = max(0., -look[0] if r else look[0]) if b.name == 'look_out' else look['xy'.index(b.name[-1])] if b.name.startswith('look') else float(b.name == 'mouth ' + mouth) if b.name.startswith('mouth') else float(b.name.split('_')[0] == ((right or kind) if r else kind))
 def part(n): return next((o for o in SC.objects if o.get('part') == n), None)
 SECTIONS = ('Torso', 'Neck', 'Arms', 'Hands', 'Legs', 'Feet', 'Head', 'Ears')
 def section(p):

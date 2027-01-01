@@ -233,10 +233,10 @@ class Rig:
         for o in k.SC.objects:                      # every expression is a shape key of the skin, the eye, the brow and the mouth
             K = o.data.shape_keys if o.type == 'MESH' else None
             for b in (K.key_blocks[1:] if K else ()):
-                n, _, sd = b.name.partition('_'); m = b.name[6:] if b.name.startswith('mouth ') else None; sd = sd if sd in ('L', 'R') else o['part'][-1]; src = 'mouth' if m else b.name if n == 'look' else 'eye_' + sd
+                n, _, sd = b.name.partition('_'); m = b.name[6:] if b.name.startswith('mouth ') else None; sd = sd if sd in ('L', 'R') else o['part'][-1]; src = 'mouth' if m else 'look_x' if b.name == 'look_out' else b.name if n == 'look' else 'eye_' + sd
                 if n != 'look' and n not in EYES and m not in MOUTHS: continue
-                if n == 'look': b.slider_min = -1
-                d = b.driver_add('value').driver; d.type = 'SCRIPTED'; v = d.variables.new(); v.name = 'v'; v.targets[0].id = r; v.targets[0].data_path = f'["{src}"]'; d.expression = 'v' if n == 'look' else f'max(0, 1 - abs(v - {MOUTHS[m] if m else EYES[n]}))'
+                if n == 'look' and b.name != 'look_out': b.slider_min = -1
+                d = b.driver_add('value').driver; d.type = 'SCRIPTED'; v = d.variables.new(); v.name = 'v'; v.targets[0].id = r; v.targets[0].data_path = f'["{src}"]'; d.expression = f'max(0, {"" if sd == "L" else "-"}v)' if b.name == 'look_out' else 'v' if n == 'look' else f'max(0, 1 - abs(v - {MOUTHS[m] if m else EYES[n]}))'
         for p, a, b in (('Eye_L', 'expr', 'eye_L'), ('Eye_R', 'expr', 'eye_R'), ('Mouth', 'expr', 'mouth'), ('Eye_L', 'look_x', 'look_x'), ('Eye_R', 'look_x', 'look_x'), ('Eye_L', 'look_y', 'look_y'), ('Eye_R', 'look_y', 'look_y')):
             o = k.part(p)
             if o and not o.data.shape_keys: o[a] = o.get(a, 0); d = o.driver_add(f'["{a}"]').driver; d.type = 'SUM'; v = d.variables.new(); v.name = 'v'; v.targets[0].id = r; v.targets[0].data_path = f'["{b}"]'

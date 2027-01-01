@@ -28,7 +28,7 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 | `scripts/toon_kit.py` | Hair in locks, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
 | `scripts/head.py` | The head with the proportions of a cartoon head (`head.cartoon`): low skull, brow ridge, eye hollows with sockets, a nose and lips that stand out, chin, ears, and how lids and lips move |
 | `scripts/body.py` | The bare body with that head as one mesh, from tables: no seams between head, neck, trunk, arms, hands, legs and feet |
-| `scripts/eyes.py`, `scripts/mouth.py` | Eyes in flat layers inside the sockets, brows, lip line, teeth and tongue, all expressions as shape keys |
+| `scripts/eyes.py`, `scripts/mouth.py` | Eyes in flat layers inside the sockets, with the iris only at the front of the eye, brows, lip line, teeth and tongue, all expressions as shape keys |
 | `scripts/skin.py` | The skin: lays the sculpt out flat and paints a picture on it, one per character. Save it, paint over it, load it |
 | `scripts/face_paint.py` | A quick drawing of eyes and mouth from the numbers, to compare with the sheet before the first build |
 | `scripts/wear.py` | Puts that body into the scene, lets clothes take their shape from it, takes clothes, shoes and hair off and fits them to another body |
@@ -47,7 +47,7 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 6. Bones and movement, if they want it to move: [references/rigging.md](references/rigging.md). It is done when `touch.py` finds nothing that passes through and nothing that jumps, in every action.
 7. Report the real numbers of the last score, what still differs, and what you made up because the sheet didn't show it.
 
-What goes wrong most often: a tall skull with thin hair on it, a profile as flat as a real face, a face like an egg (the jaw needs its corner), a smooth face with holes for eyes (no brow, no hollows: look at it in grey), a head set on the neck like a ball, a body put together from tubes, round irises, lash spikes, empty air between fringe and forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
+What goes wrong most often: a tall skull with thin hair on it, a profile as flat as a real face, a face like an egg (the jaw needs its corner), a smooth face with holes for eyes (no brow, no hollows: look at it in grey), a head set on the neck like a ball, a body put together from tubes, round irises, an iris that shows full from the side (only a sliver at the front edge, white behind it), lash spikes, empty air between fringe and forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
 
 ## The kit
 
