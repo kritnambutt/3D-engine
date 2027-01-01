@@ -78,7 +78,7 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 **This comes before eyes, skin, hair and clothes.** `wear.figure(FIGURE, ...)` makes one closed mesh, the part `Skin`: skull, face, ears, neck, trunk, arms, hands with fingers, legs and feet share their points. The head is `FIGURE['head']` (`head.py`), the rest the other tables (`body.py`). Look at it in grey until it is right:
 
 ```sh
-python build.py clay        # clay/: the whole body and the head close, 0, 35 and 90 degrees, each with and without its triangles
+python build.py clay        # clay/: the whole body, the head close (0, 35 and 90 degrees) and a hand close, each with and without its triangles
 ```
 
 **The head** needs a few heights and the outline of the face from the front view. `head.cartoon` knows the rest: the proportions of a cartoon head from the side (cartoon-style.md, Head and face).
@@ -105,6 +105,29 @@ HEAD = head.cartoon(EYE, LIPS, chin=500.6, crown=585, front=-41.4,     # heights
 - Never put a body together from tubes stuck into each other, or set a head on a neck: shoulders, hips and throat look like a jointed doll, and clothes measured on it have no shape to follow. `body.py` melts the volumes of the tables into one surface and lays an even net of four-sided faces on it, with loops round the eyes, the mouth, each chest, the shoulder, the armpit, the hip and each finger.
 - That is how sculptors block a figure out by hand too, and what to keep if you model one in an open Blender: start with one ring round the rib cage, mirrored. Keep the faces large and four-sided until the outline is right. **Pull the arm, the neck with the head, and the leg out of openings in the trunk** and never add them as separate pieces. For the face: a ring of faces round each eye, drawn on the front view and then set back in the side view. A strip down the middle line, laid on the profile: bridge, nose, lips, chin. Rings round the mouth. Then fill the cheek between them, the jaw, the forehead and the back of the skull, and pull the neck out of the head. Compare the front and the side by turns after every change. Subdivide, and only then smooth. Ears, collar bones and other small forms come last.
 - **Turn the grey figure round before you go on.** Flat spots, a step at the throat, a hollow shoulder or a face that isn't one yet will show in colour and in the clothes later. It is a clay mannequin: one colour, smooth, no inner suit and no anatomical detail. For a character who is, or might be, a minor leave a plain base layer on and don't show the bare body.
+
+### The hands
+
+They are part of the same mesh, and `body.py` models them the way a sculptor does:
+
+1. **One finger first:** a slim tube that tapers to a round tip, with loops of faces before, on and after every joint, so it bends there and nowhere else.
+2. Four of them side by side, each with its own length. The knuckles stand on an arc, the middle one in front and highest, the little finger further back, lower and bent more.
+3. **The palm is the four fingers drawn back to the wrist.** Its lines run from the fingers to the wrist without a break, so the back of the hand is one smooth arch. A box with fingers stuck on it is what a wooden hand looks like.
+4. **The webs lie a little beyond the knuckles,** and from the back the skin slopes down into them.
+5. **The thumb grows out of an opening in the side of the palm,** near the wrist, off the plane of the palm and turned towards it, with a fold of skin to the index finger. It is the same tube, shorter and thicker, and ends near the first joint of the index finger.
+6. The ball of the thumb and the heel of the hand stand up, the middle of the palm is hollow. The wrist is narrower than the hand and runs into the arm.
+
+`wrist` and `knuckle` (of the middle finger) say where the hand is and where it points, `hand=dict(...)` changes the rest. Read them off the front view first: the line from the wrist to the fingertips, its length, and how far the thumb stands away from it. Then the side view: how wide the hand is, and how far thumb and little finger spread.
+
+| `hand=` | Is |
+|---|---|
+| `size` | How large the hand is for its distance from wrist to knuckle. A hand is a little over twice that distance long. Palm too long for its fingers: a shorter distance and a larger `size` |
+| `front=(x, y, z)` | Where the thumb side faces. `(-.25, -.97, 0)`: an arm that hangs, seen from its back in the side view. `(-.55, -.83, 0)`: turned in a little |
+| `bend`, `curl=(index, middle, ring, little)` | Degrees at the knuckles, and at the joints after them. 12 and `(8, 10, 12, 15)` is a hand at rest, 0 and 0 a flat one |
+| `thumb=(spread, towards the palm, length)` | 1 is normal. Small in the first: the thumb lies close to the index finger |
+| `long`, `slim`, `wide`, `fan` | Length and thickness of the fingers, width of the palm, how far the fingers spread |
+
+Look at `clay/hand_*.png` from the back, the thumb side and the palm, with the triangles: a loop at each joint, no dent or tooth in the webs, tips that are round and not pointed. **Then close the hand:** in the run the fingers have to curl into the palm, with the thumb along the side of the index finger. They turn about the line across their own knuckles, which `swing.py` reads from the joints, so check it from the palm side for a hand you model yourself.
 
 ### The eyes, the brows and the mouth
 
@@ -154,7 +177,7 @@ skin.save('skin.png'); skin.guide(B, 'guide.png'); skin.load('skin.png')        
 | A single lock or a stray strand | `scalp_clump(mesh, shell(SKULL), [(angle, z), ...], widths, n=strands)` | the same |
 | Free locks, tails, buns | `clump(mesh, points, widths, normals, n=strands)`, `braid(...)` | front and side view together |
 | Arms, legs, sleeves | `Mesh.tube(points, radii)` | front and side |
-| Hands | `hand(mesh, wrist, knuckles, curl=...)` | front view |
+| Hands | on the body, see The hands. `hand(mesh, wrist, knuckles, curl=...)` makes a loose one, for a glove or a doll | front view |
 | Shoes | rings of `ring(half, front, back, z, x=...)` | side view |
 
 `parts.py` has the ones that come back in most designs: `hair_sheet` (one piece over the skull with a drawn lower edge: only for hair that is combed flat under a tail or a hat, or as the dark layer below the locks. As a fringe it looks like one piece with paint on it), `tail` and `tie`, `puff` sleeves, `pleats`, `frill`, `bow`, `shoe` with straps.
@@ -316,11 +339,14 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | Cloth looks flat, `tone` is low | `shade=k.ratio(...)`, `deep` and `at` of its material, more folds |
 | The highlight on the hair is too hard | `shine=` a light tone of the hair, `shine_k` lower, `shine_w` wider |
 | Teeth or tongue come through the lips | `z` and `w` of the mouth in `HEAD` and in `mouth.build` must be the same numbers |
-| A step at the wrist | `radius` and `size` of the hand, end of the arm the same width |
+| A step at the wrist | The last row of `arm` as wide as the wrist of the hand (about 5.5 units at `size=1`), and the line from there to `wrist` and `knuckle` without a sharp corner |
 | Dirty patches on cloth or skin | `shadow=` of that mesh lower: fringe 0, skin .4, skirt .5 |
 | Dark lines all over a part | `outline=` lower, or two layers closer than 1 unit: raise `lift` |
 | Layers flicker or cut through | 1.2 units or more between them, all from the same `shell` |
-| Fingers like a fork | `curl` larger, knuckles closer to the wrist, check the front direction |
+| Fingers like a fork | `curl` and `bend` larger, `fan` lower, check `front` |
+| The hand in the front view points another way than on the sheet | The line from `wrist` to `knuckle`, then `bend`. Lay the outline of the grey hand over the sheet before you turn anything else |
+| The thumb can't be seen from the side | `front` more towards y, the second number of `thumb` lower |
+| Fingers bend backwards, or sideways | The axis must run across the knuckles of that hand. `swing.py` reads it from the joints: a hand of your own needs `joints` like those of `wear.figure` |
 
 ## 5. Show it in Blender
 

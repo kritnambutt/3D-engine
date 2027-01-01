@@ -3,13 +3,13 @@
   python apart.py Name.blend out              all pictures: clay, wire, locks, hair, eyes, groups
   python apart.py Name.blend out hair eyes    some of them
 
-clay    the bare sculpt in grey, the whole body and the head close, each with and without its triangles. The step to judge before any skin is painted
+clay    the bare sculpt in grey, the whole body, the head and a hand close, each with and without its triangles. The step to judge before any skin is painted
 wire    every triangle over grey clay, front, side and back, dressed
 locks   the hair, one colour for each loose piece, triangles drawn
 hair    the locks pulled away from the head, so the layers can be counted
 eyes    the plates of an eye pulled out of their socket, seen from the side and from 3/4, and the empty socket
 groups  the clay body with its head, hair, outfit and shoes side by side. The body is one piece from the crown to the toes"""
-import sys, os, colorsys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import sys, os, json, colorsys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np, toon_kit as k, wear
 from toon_kit import verts, place, loose, part, unit
 
@@ -64,12 +64,19 @@ def only(*names):
     for o in k.SC.objects:
         if o.type == 'MESH': o.hide_render = not any(o.get('part', '').startswith(n) for n in names)
 def bust(*names): wear.uncover(); only(*names, 'Skin', 'Head', 'Ears', 'Eye', 'Brow', 'Mouth')      # with the head and the shoulders in clay
+def hand(z=300.):
+    """The left hand on its own, as a copy that hangs straight down with its back to the front. Returns the copy and the box of its picture."""
+    o = part('Skin'); J = json.loads(o['joints']); W = np.array(J['wrist'][0]); J = {f: np.array(P) for f, P in J['L'].items()}; v = verts(o); K = np.mean([J[f][0] for f in ('Index', 'Middle', 'Ring', 'Pinky')], 0); p = unit(K - W); f = J['Index'][0] - J['Pinky'][0]; f = unit(f - p * (f @ p)); n = np.cross(p, f); e = np.sign((J['Middle'][3] - K) @ n); h = np.linalg.norm(J['Middle'][3] - W)
+    q = o.copy(); q.data = o.data.copy(); k.SC.collection.objects.link(q); q['part'] = 'Hand_close'; q.shape_key_clear(); d = v - W - p * h / 2; place(q, np.c_[d @ f * -e, d @ n * e, z - d @ p]); sec = np.zeros(len(v), 'i4'); o.data.attributes['Sec'].data.foreach_get('value', sec); a = np.linalg.norm(d, axis=1) > .78 * h
+    import bmesh; b = bmesh.new(); b.from_mesh(q.data); b.verts.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.verts[i] for i in np.flatnonzero(a | ~((sec == 2) | (sec == 3) | (sec > 9)))], context='VERTS'); b.to_mesh(q.data); b.free(); return q, (-.62 * h, z - .62 * h, .62 * h, z + .62 * h)
 def pictures(path, out, do=('clay', 'wire', 'locks', 'hair', 'eyes', 'groups')):
     path, out = os.path.abspath(path), os.path.abspath(out); os.makedirs(out, exist_ok=True); shot = lambda f, az, box, px, **q: k.shoot(os.path.join(out, f + '.png'), az, box, px, 8, **q)
     for d in do:
         k.bpy.ops.wm.open_mainfile(filepath=path); k.use(next(q.name for q in k.bpy.data.scenes if 'unit' in q))
         if d == 'clay':                             # judge the shape here, before the skin is painted
-            wear.show(['Body']); k.bake(); views = lambda s: [shot(f'clay_{n}{s}', a, (-150, -8, 150, 612), (900, 1860)) for n, a in (('front', 0), ('q', 35), ('side', 90), ('back', 180))] + [shot(f'face_{n}{s}', a, (-54, 474, 54, 602), (1100, 1304)) for n, a in (('front', 0), ('q', 35), ('side', 90))]; views(''); wire(size=.7); views('_wire')
+            wear.show(['Body']); k.bake(); views = lambda s: [shot(f'clay_{n}{s}', a, (-150, -8, 150, 612), (900, 1860)) for n, a in (('front', 0), ('q', 35), ('side', 90), ('back', 180))] + [shot(f'face_{n}{s}', a, (-54, 474, 54, 602), (1100, 1304)) for n, a in (('front', 0), ('q', 35), ('side', 90))]
+            H, box = hand(); near = lambda s: [only('Hand_close'), *[(setattr(H, 'rotation_euler', (0, 0, np.radians(a))), shot(f'hand_{n}{s}', 0, box, (1000, 1000))) for n, a in (('back', 0), ('thumb', 90), ('palm', 180), ('palm_q', 145))], only('Skin'), setattr(H, 'hide_render', True)]; H.hide_render = True
+            views(''); near(''); wire(size=.7); views('_wire'); near('_wire')
         if d == 'wire': wire(rainbow()); [shot(f'wire_{n}', a, (-150, -8, 150, 612), (1200, 2480)) for n, a in (('front', 0), ('side', 90), ('back', 180))]
         if d == 'locks': wire(rainbow()); bust('Hair'); [shot(f'locks_{n}', a, (-85, 470, 85, 615), (1700, 1450)) for n, a in (('front', 0), ('q', 40), ('side', 90))]
         if d == 'hair': n = explode(); print('loose locks', n); wire(rainbow()); bust('Hair'); [shot(f'hair_{n}', a, (-160, 330, 160, 670), (1500, 1594)) for n, a in (('front', 0), ('side', 90), ('q', 40))]

@@ -252,7 +252,7 @@ class Rig:
         for sd, (a, b) in s.canon.items():
             Q[sd + 'Arm'] = Q.get(sd + 'Arm', I3) @ a; Q[sd + 'ForeArm'] = a.T @ Q.get(sd + 'ForeArm', I3) @ b
             for n in list(Q):
-                if n.startswith(sd + 'Hand'): Q[n] = b.T @ Q[n] @ b
+                if n == sd + 'Hand': Q[n] = b.T @ Q[n] @ b
         return Q
     def stand(s, Q, root):
         """Keeps the feet where they are: bends hips and knees to fit."""
@@ -261,10 +261,26 @@ class Rig:
             m = np.array([q, 1, 1.]); hp, ke, an = [s.J[n] * m for n in ('hip', 'knee', 'ankle')]; H = D['Hips'][0] @ hp + D['Hips'][1]; l1, l2 = np.linalg.norm(ke - hp), np.linalg.norm(an - ke); d = an - H; L = min(np.linalg.norm(d), (l1 + l2) * .9995); u = unit(d); a = (l1 * l1 - l2 * l2 + L * L) / (2 * L); f = np.array([0, -1., 0]); f = unit(f - u * (f @ u)); K = H + u * a + f * np.sqrt(max(l1 * l1 - a * a, 0)); Rh = D['Hips'][0]; R1 = arc(ke - hp, K - H)[0]; R2 = arc(R1 @ (an - ke), an - K)[0] @ R1; Q[sd + 'UpLeg'] = Rh.T @ R1; Q[sd + 'Leg'] = R1.T @ R2; Q[sd + 'Foot'] = R2.T
         return Q
     def fingers(s, Q, amount):
+        """Curls the fingers into the palm, each about the line across its own knuckle, and the thumb over the palm, or along the side of
+        the index finger when the hand is closed, as far as the fingers leave it room. Read from the joints of this hand, so that it is right for a hand held any way round."""
+        turn = lambda a, deg: (lambda K, r: I3 + np.sin(r) * K + (1 - np.cos(r)) * K @ K)(np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]]), np.radians(deg))
+        def line(P, n):                              # points along a finger as it is bent now
+            X, R = [P[0]], I3
+            for i in range(3): R = R @ Q[f'{n}{i + 1}']; X.append(X[-1] + R @ (P[i + 1] - P[i]))
+            return np.concatenate([X[i] + (X[i + 1] - X[i]) * np.linspace(0, 1, 9)[:, None] for i in range(3)])
         for sd, q in (('Left', 1), ('Right', -1)):
-            ax = unit(np.array([.35, -.90, .25]) * [q, 1, 1]); K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]])
-            for i, f in enumerate(('Index', 'Middle', 'Ring', 'Pinky')):
-                for j in range(3): r = np.radians(amount * (1 + .12 * i) * (1., 1.15, .8)[j] * q); Q[f'{sd}Hand{f}{j + 1}'] = I3 + np.sin(r) * K + (1 - np.cos(r)) * K @ K
+            J = {f: P for (a, f), P in s.F.items() if a == sd}; four = [f for f in ('Index', 'Middle', 'Ring', 'Pinky') if f in J]
+            if len(four) < 2: continue
+            p = unit(np.mean([J[f][0] for f in four], 0) - s.J['wrist'] * [q, 1, 1]); f = J[four[0]][0] - J[four[-1]][0]; n = unit(np.cross(p, f)); n = n * (np.sign(sum((J[g][3] - J[g][0]) @ n for g in four)) or 1)      # n: out of the palm, where the fingers already lean
+            for i, g in enumerate(four):
+                ax = unit(np.cross(J[g][1] - J[g][0], n))
+                for k_ in range(3): Q[f'{sd}Hand{g}{k_ + 1}'] = turn(ax, amount * (1 + .12 * i) * (1., 1.15, .8)[k_])
+            if 'Thumb' in J:
+                P = J['Thumb']; ax = unit(np.cross(P[2] - P[1], J[four[-2]][0] + n * np.linalg.norm(f) * .6 - P[3])); o = np.concatenate([line(J[g], f'{sd}Hand{g}') for g in four]); free = .16 * np.linalg.norm(J[four[0]][3] - J[four[0]][0])
+                up = unit(np.cross(P[2] - P[1], n))  # the thumb folds over the palm (ax), and where closed fingers are in the way along the side of the index finger (up)
+                for c, e in sorted(((c, e) for c in np.linspace(0, 1, 11) for e in np.linspace(0, 1, 11) if c + e < 1.01), key=lambda q: (-round(q[0] + q[1], 3), -q[0])):
+                    for k_ in range(3): Q[f'{sd}HandThumb{k_ + 1}'] = turn(up, e * amount * (.1, .5, .7)[k_]) @ turn(ax, c * amount * (.3, .5, .7)[k_])
+                    if np.linalg.norm(line(P, sd + 'HandThumb')[9:, None] - o[None], axis=2).min() > free: break
     def breathe(s, t, T, amp=1.):
         w = 2 * np.pi / T; n = max(1, round(T / 3.7)); b, b2, a, c = np.sin(w * n * t), np.sin(w * n * t - .6), np.sin(w * t), np.cos(w * t); Q = dict(Hips=ry(.9 * a * amp) @ rz(1.2 * c * amp), Spine=ry(-.7 * a * amp) @ rx(-.4 * b), Spine1=rx(-.9 * b) @ rz(-.7 * c), Spine2=rx(-.8 * b) @ ry(-.5 * a), Neck=rx(.8 * b2), Head=rx(.7 * b2) @ ry(-1.6 * a * amp) @ rz(1.5 * np.sin(w * t - .8)))
         for sd, q in (('Left', 1), ('Right', -1)): Q[sd + 'Shoulder'] = ry(-1.5 * b * q); Q[sd + 'Arm'] = ry(q * (1.6 + 1.1 * b2)) @ rx(-1.5 * np.sin(w * t - .5 * q)); Q[sd + 'ForeArm'] = rx(-3 - 1.5 * np.sin(w * t - .9)) @ ry(.8 * q * b2); Q[sd + 'Hand'] = rx(-1.5 * np.sin(w * t - 1.4))

@@ -40,7 +40,7 @@ def figure(T, color, line=None, group='Body', look=None, **shape):
     torso=[(z, half width, front y, back y)...] from the crotch to the neck, WITHOUT the chest: bust=(x, z, half width, half height, depth) puts it on
     neck=[((x, y, z), radius)...]  arm=[...] from inside the shoulder to just above the wrist; the second row is the joint of the shoulder
     leg=[((x, y, z), half width, half depth)...] from the hip down  foot=[((x, y, z), half width, half height)...] from the ankle to the toes
-    wrist, knuckle=(x, y, z)  hand=dict(size, curl, front), if wanted
+    wrist, knuckle=(x, y, z)  hand=dict(size, bend, curl, front, thumb, long, slim, wide, fan), if wanted: see body.HAND
     add=[(egg or limb, r)...] lays muscles and bones on, cut=[(limb, r)...] draws a groove, sway=[(z, x)...] a middle line that isn't straight."""
     import skin as sk
     B = bare(T); s = {**SHAPE, **shape}; B.move = lambda P: grow(B.sway(np.asarray(P, float)), s); look = {'base': color, **(look or {})}; P = points(T, **shape); n = B.places(); m = Mesh('Skin', 'Skin', color, line, group=group, shadow=.4); m.V, m.C, m.F, m.n = [P], [sk.points(B, look)], B.F.tolist(), len(P); m.W = [np.c_[P[:, 0], P[:, 2], np.zeros(len(P))]]; M = B.mark
@@ -51,7 +51,7 @@ def figure(T, color, line=None, group='Body', look=None, **shape):
         f = M[:, 1]; open_ = (M[:, 0] > 0) & (M[:, 0] < 4); m.thin = np.where(open_, np.round(np.where(M[:, 0] == 3, np.interp(f, [-.1, 0, .35, 1.], [.02, .15, .3, 1.]), np.interp(f, [0, .5, 1.], [.02, .04, 1.])), 2), np.where(n == 7, .6, m.thin)); m.line = np.where((n > 5)[:, None], np.array(T['head'].get('line', (120, 70, 70)), float), m.line)
         if 'Face' in k.MAT: m.also.append(('Face', ((n[B.F] == 6) | (n[B.F] == 1)).any(1)))
         m.K = {q: B.move(B.P + d) - B.move(B.P) for q, d in B.head.keys(B).items()}
-    o = m.make(); [o.data.attributes.new(a, 'INT', 'POINT').data.foreach_set('value', np.asarray(v).astype('i4')) for a, v in (('Sec', n), ('What', np.where((M[:, 1] >= 0) | (M[:, 0] > 3), M[:, 0], -M[:, 0])))]; g = lambda Q, q: B.move(np.array(Q, float) * (q, 1, 1)).tolist(); o['joints'] = json.dumps({sd: {f: g(Q, q) for f, Q in B.J.items()} for sd, q in (('L', 1), ('R', -1))})
+    o = m.make(); [o.data.attributes.new(a, 'INT', 'POINT').data.foreach_set('value', np.asarray(v).astype('i4')) for a, v in (('Sec', n), ('What', np.where((M[:, 1] >= 0) | (M[:, 0] > 3), M[:, 0], -M[:, 0])))]; g = lambda Q, q: B.move(np.array(Q, float) * (q, 1, 1)).tolist(); o['joints'] = json.dumps({**{sd: {f: g(Q, q) for f, Q in B.J.items()} for sd, q in (('L', 1), ('R', -1))}, 'wrist': g([B.W], 1)})
     if any(q.type == 'TEX_IMAGE' for x in o.data.materials for q in x.node_tree.nodes): o.data.attributes.new('Wash', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.ones(len(P) * 4, 'f4')); sk.put(B, look)
     return B
 def clay(on=True):
@@ -148,10 +148,11 @@ def lift(names, least=.7):
 
 # ---------- a wardrobe ----------
 def _under(clothes, names, reach, rows):             # the skin of these sections, and what of it lies under the cloth
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     o = part('Skin'); on = np.any([k.section('Skin/' + n)[1] for n in names], 0); ix = np.flatnonzero(on); C = [part(c) for c in clothes if part(c)]
     if not C: return ix, np.zeros(len(ix), bool)
     V, F = k._joined(C); T = BVHTree.FromPolygons(np.concatenate(V).tolist(), F); v, n = verts(o), normals(o); peek = lambda p, q: (h := T.ray_cast(Vector(p), Vector(-q), 3.))[0] is not None and h[1] @ Vector(q) > 0        # skin that already stands out of the cloth a little
-    under = lambda p, q: T.ray_cast(Vector(p + q * .05), Vector(q), reach)[0] is not None or T.ray_cast(Vector(p + q * reach), Vector(-q), reach)[0] is not None or peek(p, q); bare_ = np.ones(len(v), bool); bare_[ix] = [not under(v[i], n[i]) for i in ix]; _, e = loose(o)
+    under = lambda p, q: T.ray_cast(Vector(p + q * .05), Vector(q), reach)[0] is not None or T.ray_cast(Vector(p + q * reach), Vector(-q), reach)[0] is not None or peek(p, q); bare_ = np.ones(len(v), bool); bare_[ix] = [not under(v[i], n[i]) for i in ix]; _, e = loose(o); w = e[bare_[e].all(1)]; isle = connected_components(coo_matrix((np.ones(len(w)), w.T), (len(v), len(v))), False)[1]; bare_ &= np.bincount(isle)[isle] > 24      # a few points that see no cloth, in the fold of an armpit, are not bare skin
     for _ in range(rows): b = bare_.copy(); b[e[bare_[e[:, 1]], 0]] = True; b[e[bare_[e[:, 0]], 1]] = True; bare_ = b          # some rows of faces go on under the edge of the cloth
     return ix, ~bare_[ix]
 def cover(clothes, names=('Torso', 'Neck', 'Arms', 'Legs', 'Feet'), reach=11., rows=2):

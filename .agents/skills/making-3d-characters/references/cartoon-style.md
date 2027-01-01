@@ -77,7 +77,9 @@ Two small lips, sculpted, with a real cut between them. In colour they are hardl
 
 ## Hands, legs, shoes
 
-- Hands are relaxed: slim fingers that taper, curl a little, more towards the little finger, and lie close together. The thumb rests in front. No flat paddle, no spread star, no thick sausages.
+- Hands are relaxed: long slim fingers that taper to a round tip, bend at the knuckles, curl a little, more towards the little finger, and lie close together. No flat paddle, no spread star, no thick sausages.
+- **The back of the hand is one smooth arch that runs on into the fingers,** and the palm is hollow. The thumb comes out of the side near the wrist and is turned towards the palm, not a fifth finger beside the others. Between the fingers the skin dips down to the web.
+- The wrist is slim and runs into the hand without a step. Joints show by where the finger bends, not as lumps.
 - Hands of an adult are about as long as from the chin to the brow. On this style, slightly smaller.
 - Legs are slim but have a knee and a calf. Shoes need their real side view: heel, arch, toe.
 
@@ -109,6 +111,6 @@ Answer each with yes, from a picture you opened, before you call a character don
 3. Does the jaw have its corner? Does the fringe touch the forehead?
 4. Is the hair one tone, in real locks of different sizes that lie over each other, with a band of light and no stripes? Look at the triangles too (`apart.py`): every lock its own piece?
 5. Does every cloth have a soft change of tone and its trims?
-6. Do the hands look like relaxed hands from the front **and** the side?
+6. Do the hands look like relaxed hands from the front **and** the side, in grey too? Do the fingers close into the palm in the run?
 7. From 35° and from the back: no holes, no floating parts, nothing cutting through? In every action: does `touch.py` say 0?
 8. Would someone who knows the sheet say it is the same person?
