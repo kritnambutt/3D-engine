@@ -4,6 +4,7 @@
   B.P, B.F, B.sec                      points, four-sided faces, and the name of the section each point is in
   B.P[:B.cage], B.Fc                   the same body with a quarter of the faces
   B.points(bust=1.6, arms=1.1)         the same body with other sliders: same points, same order
+  B.head                               with T['head'] the head grows out of the neck, on the same skin: see head.py
 
 How it is made: the volumes of the tables (rib cage, hips, chest, limbs, fingers) melt into one surface. A net of four-sided faces that
 always has the same knots (loops round the shoulder, the hip and every finger) is laid on it and drawn even."""
@@ -43,7 +44,7 @@ class Trunk:
 
 class Body:
     def __init__(s, T, fine=1, rounds=60):
-        s.T = T; s.hand(); s.net(); s.F0 = s.volumes({}); s.lay(s.F0, rounds); s.cage = len(s.P); s.Fc = s.F
+        s.T = T; s.head = None; s.hand(); s.net(); s.F0 = s.volumes({}); s.lay(s.F0, rounds); s.cage = len(s.P); s.Fc = s.F
         s.pin = s.tips
         for _ in range(fine): s.split(); s.lay(s.F0, 8)
     # ---------- what it is made of ----------
@@ -59,7 +60,7 @@ class Body:
         """section -> the surface its points lie on. o: sliders for the chest and the thickness of arms and legs."""
         T = s.T; bust, ka, kl = o.get('bust', 1.), o.get('arms', 1.), o.get('legs', 1.); M = np.array([-1., 1, 1]); two = lambda g, p, r: melt(g(p), g(p * M), r); z, w, f, b = sorted(T['torso'])[-1]; m = (f + b) / 2; tr = Trunk([*T['torso'], (z + 7, w * .8, m + .8 * (f - m), m + .8 * (b - m)), (z + 15, w * .5, m + .5 * (f - m), m + .5 * (b - m))]);      # the top runs out inside the neck
         rows = lambda R, q=1.: [(*c, *(np.array(r) * q)) for c, *r in R]
-        arm = Limb(rows(T['arm'], ka) + s.palm, s.pfn[1], 1.5); leg = Limb(rows(T['leg'], kl) + rows(T['foot']), (1, 0, 0)); neck = Limb(rows(T['neck'])); dig = [Limb(d, s.pfn[1], 1.) for d in s.digits]; sh = np.array(T['arm'][1][0], float); X, Z = sh[0], sh[2]
+        arm = Limb(rows(T['arm'], ka) + s.palm, s.pfn[1], 1.5); leg = Limb(rows(T['leg'], kl) + rows(T['foot']), (1, 0, 0)); neck = Limb(rows(T['neck'])); hd = s.head; dig = [Limb(d, s.pfn[1], 1.) for d in s.digits]; sh = np.array(T['arm'][1][0], float); X, Z = sh[0], sh[2]
         # the chest: a round cup, and a slope that runs into it from above
         bx, bz, bw, bh, bd = T['bust']; g = bust ** .5; zc = np.array([bz]); y0 = float(tr.ring(np.arcsin(min(.95, bx / tr.at(zc)[0, 0]) ** (tr.p / 2)), zc)[0][1]); ry = 1.1 * bw * g; cup = Egg((bx * (1 + .05 * (g - 1)), y0 - bd * bust + ry, bz - 1.5 * (g - 1)), (bw * g, ry, bh * g), (-8, 10))
         def slope(p): x, z = np.abs(p[:, 0]) - bx * .97, p[:, 2] - bz - .55 * bh; h = .62 * bd * bust * np.exp(-(x / (1.12 * bw)) ** 2 - (z / np.where(z > 0, 1.25 * bh, .9 * bh)) ** 2) * sm(0, -12, p[:, 1] + 14); q = p.copy(); q[:, 1] += h; return q
@@ -68,7 +69,9 @@ class Body:
             d = melt(tr(slope(p)), neck(p), 9)
             for e, r in add: d = melt(d, two(e, p, 3.), r)
             for c, r in cut: d = carve(d, c(p), r)
-            return melt(d, two(cup, p, 2.5), 10.)
+            d = melt(d, two(cup, p, 2.5), 10.)
+            if hd is not None and (i := p[:, 2] > hd.z0 - 14).any(): d[i] = melt(d[i], hd(p[i]), 7.)
+            return d
         def joint(p, d): z = p[:, 2]; r = 2.5 + 11 * sm(Z - 30, Z - 8, z); return melt(d, arm(p), r)       # the arm flows into the shoulder, and hardly into the side of the chest
         def hip(p, d, a): r = 4 + 9 * sm(T['torso'][0][0] - 14, T['torso'][0][0] + 18, p[:, 2]); return melt(d, a, r)
         def whole(p): d = trunk(p); d = joint(p, d); return hip(p, d, two(leg, p, 2.5))
@@ -77,10 +80,10 @@ class Body:
             d = melt(arm(p), dig[4](p), 5)
             for g in dig[:4]: d = melt(d, g(p), 2.2)
             return d
-        F = dict(trunk=whole, arm=lambda p: joint(p, trunk(p)), leg=side, hand=hand, thumb=lambda p: melt(arm(p), dig[4](p), 5)); [F.__setitem__(f'finger{i}', lambda p, g=dig[i]: melt(arm(p), g(p), 2.2)) for i in range(4)]; s.tr, s.neckline, s.armline, s.legline = tr, neck, arm, leg; return F
+        F = dict(trunk=whole, head=trunk, arm=lambda p: joint(p, trunk(p)), leg=side, hand=hand, thumb=lambda p: melt(arm(p), dig[4](p), 5)); [F.__setitem__(f'finger{i}', lambda p, g=dig[i]: melt(arm(p), g(p), 2.2)) for i in range(4)]; s.tr, s.neckline, s.armline, s.legline = tr, neck, arm, leg; return F
     # ---------- the net ----------
     def net(s):
-        s.volumes({}); T = s.T; P, sec, F, pin, tips = [], [], [], [], []; tr = s.tr; sh = np.array(T['arm'][1][0], float); z0 = T['torso'][0][0]; zt = T['torso'][-1][0]; a = np.arange(N) * 2 * np.pi / N
+        s.volumes({}); T = s.T; s.head = __import__('head').Head(T, s.neckline) if T.get('head') else None; P, sec, F, pin, tips, mark = [], [], [], [], [], {}; tr = s.tr; sh = np.array(T['arm'][1][0], float); z0 = T['torso'][0][0]; zt = T['torso'][-1][0]; a = np.arange(N) * 2 * np.pi / N
         def put(Q, name): i = len(P); P.extend(np.asarray(Q, float)); sec.extend([name] * len(Q)); return list(range(i, i + len(Q)))
         def band(A, B, flip=False):
             for i in range(len(A)): j = (i + 1) % len(A); f = [A[i], A[j], B[j], B[i]]; F.append(f[::-1] if flip else f)
@@ -90,11 +93,6 @@ class Body:
             for j in range(N):
                 if r0 <= i < r0 + 6 and (c0 <= j < c1 or N - c1 <= j < N - c0) or chest(i, j): continue
                 F.append([R[i][j], R[i][(j + 1) % N], R[i + 1][(j + 1) % N], R[i + 1][j]])
-        # the neck has half the points: four faces become two
-        nk = s.neckline.Q; zz = np.linspace(zt + 2.5, nk[-1, 2] - 1, 9); ring = lambda z, m, w=1.: np.stack([(lambda q: np.stack([q[0] + w * q[3] * np.sin(t), q[1] - w * q[3] * np.cos(t), np.full_like(t, z)], -1))(np.array([np.interp(z, nk[:, 2], nk[:, i]) for i in range(4)])) for t in [np.arange(m) * 2 * np.pi / m]])[0]
-        t0 = put(ring(zz[0], 20), 'trunk'); mid = (tr.ring(a, np.full(N, Z[-1])) + ring(zz[0], N)) / 2; M = {j: put(mid[j:j + 1], 'trunk')[0] for j in range(N) if j % 4}; B = R[-1]
-        for g in range(0, N, 4): b = [B[(g + i) % N] for i in range(5)]; u, v, w = t0[g // 2], t0[(g // 2 + 1) % 20], t0[(g // 2 + 2) % 20]; m = [M[g + 1], M[g + 2], M[g + 3]]; F += [[b[0], b[1], m[0], u], [b[1], b[2], m[1], m[0]], [b[2], b[3], m[2], m[1]], [b[3], b[4], w, m[2]], [u, m[0], m[1], v], [v, m[1], m[2], w]]
-        for z in zz[1:]: t1 = put(ring(z, 20), 'trunk'); band(t0, t1); t0 = t1
         def lid(loop, name, flip=False, end=True):   # shuts a ring of 4n points with a square of n x n faces
             n = len(loop) // 4; C = np.array([P[i] for i in loop]); G = np.full((n + 1, n + 1), -1); e = [(0, i) for i in range(n)] + [(i, n) for i in range(n)] + [(n, n - i) for i in range(n)] + [(n - i, 0) for i in range(n)]
             for q, i in zip(e, loop): G[q] = i
@@ -104,7 +102,17 @@ class Body:
             c = int(G[n // 2, n // 2]); pin.extend([*loop, c] if end else [c]); tips.extend([c] * end)      # an end that nothing holds would be drawn in
             for i in range(n):
                 for j in range(n): f = [G[i, j], G[i, j + 1], G[i + 1, j + 1], G[i + 1, j]]; F.append([int(q) for q in (f[::-1] if flip else f)])
-        lid(t0, 'cap')
+        if s.head:                                   # the neck goes on into the head with all its points
+            c, nk = s.head.z0, s.neckline.Q; t0 = R[-1]; put.at = P
+            for g in (.3, .62, 1.): zf, zb = Z[-1] + (c + .6 - Z[-1]) * g, Z[-1] + (c + .8 - Z[-1]) * g; z = (zf + zb) / 2 - (zf - zb) / -2 * np.cos(a); q = np.stack([np.interp(z, nk[:, 2], nk[:, i]) for i in range(4)]); t1 = put(np.c_[q[0] + q[3] * np.sin(a), q[1] - q[3] * np.cos(a), z], 'trunk'); band(t0, t1); t0 = t1
+            s.head.net(t0, put, F, lid, mark)
+        else:
+            # the neck has half the points: four faces become two
+            nk = s.neckline.Q; zz = np.linspace(zt + 2.5, nk[-1, 2] - 1, 9); ring = lambda z, m, w=1.: np.stack([(lambda q: np.stack([q[0] + w * q[3] * np.sin(t), q[1] - w * q[3] * np.cos(t), np.full_like(t, z)], -1))(np.array([np.interp(z, nk[:, 2], nk[:, i]) for i in range(4)])) for t in [np.arange(m) * 2 * np.pi / m]])[0]
+            t0 = put(ring(zz[0], 20), 'trunk'); mid = (tr.ring(a, np.full(N, Z[-1])) + ring(zz[0], N)) / 2; M = {j: put(mid[j:j + 1], 'trunk')[0] for j in range(N) if j % 4}; B = R[-1]
+            for g in range(0, N, 4): b = [B[(g + i) % N] for i in range(5)]; u, v, w = t0[g // 2], t0[(g // 2 + 1) % 20], t0[(g // 2 + 2) % 20]; m = [M[g + 1], M[g + 2], M[g + 3]]; F += [[b[0], b[1], m[0], u], [b[1], b[2], m[1], m[0]], [b[2], b[3], m[2], m[1]], [b[3], b[4], w, m[2]], [u, m[0], m[1], v], [v, m[1], m[2], w]]
+            for z in zz[1:]: t1 = put(ring(z, 20), 'trunk'); band(t0, t1); t0 = t1
+            lid(t0, 'cap')
         for q in (1, -1):                            # round loops on the chest, as the shape is round there
             at = lambda i, j: R[rc + i][(jc + j) if q > 0 else (N - jc - j) % N]; loop = [at(-2, j) for j in range(-2, 2)] + [at(i, 2) for i in range(-2, 2)] + [at(2, -j) for j in range(-2, 2)] + [at(-i, -2) for i in range(-2, 2)]; C = np.array([P[i] for i in loop]); m = C.mean(0); m[0], m[2] = q * bx, bz; l = np.linalg.norm(C - m, axis=1)
             for g in (.68, .42): new = put(m + (C - m) / l[:, None] * l.mean() * g, 'trunk'); band(loop, new); loop = new
@@ -135,9 +143,11 @@ class Body:
             close(tip, D[-1, :3] + unit(D[-1, :3] - D[-2, :3]) * D[-1, 3], 'thumb', fl); B = PR[-1]; web = [B[19]] + [put([(np.array(P[B[2 * i]]) + P[B[18 - 2 * i]]) / 2], 'hand')[0] for i in (1, 2, 3)] + [B[9]]
             for i in range(4): r = [B[2 * i], B[2 * i + 1], B[2 * i + 2], web[i + 1], B[16 - 2 * i], B[17 - 2 * i], B[18 - 2 * i], web[i]]; D = curve(np.array(s.digits[i]), 13); tip = out(r, D[4:], q, f'finger{i}', fl)[-1]; close(tip, D[-1, :3] + unit(D[-1, :3] - D[-2, :3]) * D[-1, 3], f'finger{i}', fl)
             r = [R[0][c(j)] for j in range(N // 2 + 1)] + [st[2], st[1], st[0]]; path = s.legline.Q; path = curve(path[np.argmin(np.abs(path[:, 2] - (z0 - 12)))::4, :4], 62); rings = out(r, path, q, 'leg', q < 0); lid(rings[-1], 'leg', q < 0)
-        s.P = np.array(P); s.sec = np.array(sec); s.F = np.array(F); u = np.unique(s.F); new = np.full(len(s.P), -1); new[u] = np.arange(len(u)); s.P, s.sec, s.F = s.P[u], s.sec[u], new[s.F]; s.pin, s.tips = new[pin], new[tips]; s.link(); s.turn()
-    def link(s):
-        E = np.sort(np.concatenate([s.F[:, [i, (i + 1) % 4]] for i in range(4)]), 1); s.E, s.inv, s.cnt = np.unique(E, axis=0, return_inverse=True, return_counts=True); s.inv = s.inv.ravel(); s.deg = np.bincount(s.E.ravel(), minlength=len(s.P)); m = cKDTree(s.P).query(s.P * [-1, 1, 1]); assert m[0].max() < .01, m[0].max(); s.twin = m[1]; s.mid = s.twin == np.arange(len(s.P)); s.half = np.flatnonzero((s.P[:, 0] > 0) | s.mid); assert (s.cnt == 2).all(), 'the net has a hole'
+        s.P = np.array(P); s.sec = np.array(sec); s.F = np.array(F); u = np.unique(s.F); new = np.full(len(s.P), -1); new[u] = np.arange(len(u)); s.P, s.sec, s.F = s.P[u], s.sec[u], new[s.F]; s.pin, s.tips = new[pin], new[tips]; s.mark = np.zeros((len(u), 4)); [s.mark.__setitem__(new[i], m) for i, m in mark.items() if new[i] >= 0]; s.link(); s.turn()
+    def link(s, twin=None):
+        E = np.sort(np.concatenate([s.F[:, [i, (i + 1) % 4]] for i in range(4)]), 1); s.E, s.inv, s.cnt = np.unique(E, axis=0, return_inverse=True, return_counts=True); s.inv = s.inv.ravel(); s.deg = np.bincount(s.E.ravel(), minlength=len(s.P))
+        if twin is None: m = cKDTree(s.P).query(s.P * [-1, 1, 1]); assert m[0].max() < .01, m[0].max(); twin = m[1]
+        s.twin = twin; s.mid = s.twin == np.arange(len(s.P)); s.half = np.flatnonzero((s.P[:, 0] > 0) | s.mid); assert (s.cnt == 2).all(), 'the net has a hole'
     def turn(s):                                     # all faces look out: one face tells its neighbours the way round
         at = {}; [at.setdefault(tuple(sorted((f[i], f[(i + 1) % 4]))), []).append(k) for k, f in enumerate(s.F.tolist()) for i in range(4)]; F = s.F.tolist(); seen = {0}; todo = [0]
         while todo:
@@ -146,31 +156,37 @@ class Body:
                 a, b = f[i], f[(i + 1) % 4]; o = next(x for x in at[tuple(sorted((a, b)))] if x != k)
                 if o in seen: continue
                 g = F[o]; j = g.index(a); F[o] = g[::-1] if g[(j + 1) % 4] == b else g; seen.add(o); todo.append(o)
-        F = np.array(F); c = s.P[F]; v = (c[:, 0] * np.cross(c[:, 1], c[:, 2])).sum() + (c[:, 0] * np.cross(c[:, 2], c[:, 3])).sum(); assert len(seen) == len(F), 'the net is in pieces'; s.F = F if v > 0 else F[:, ::-1]; s.link()
+        F = np.array(F); c = s.P[F]; v = (c[:, 0] * np.cross(c[:, 1], c[:, 2])).sum() + (c[:, 0] * np.cross(c[:, 2], c[:, 3])).sum(); assert len(seen) == len(F), 'the net is in pieces'; s.F = F if v > 0 else F[:, ::-1]; s.link(s.twin)
     def mean(s, X): return np.stack([np.bincount(s.E[:, 0], X[s.E[:, 1], j], len(X)) + np.bincount(s.E[:, 1], X[s.E[:, 0], j], len(X)) for j in range(3)], 1) / s.deg[:, None]
     def split(s):                                    # every face becomes four
         n, m = len(s.P), len(s.E); fc = s.P[s.F].mean(1); k = len(s.F); ec = s.P[s.E].mean(1); I = s.inv.reshape(4, k).T + n; c = np.arange(k) + n + m; name = np.r_[s.sec, s.sec[s.E[:, 0]], s.sec[s.F[:, 0]]]
         for i, e in enumerate(s.E):                  # the finer section wins on a border, as it knows both sides
-            if s.sec[e[0]] != s.sec[e[1]]: a, b = s.sec[e]; name[n + i] = a if (a.startswith(('fin', 'thu')) or b == 'trunk') else b
-        s.F = np.concatenate([np.stack([s.F[:, i], I[:, i], c, I[:, i - 1]], 1) for i in range(4)]); s.P = np.concatenate([s.P, ec, fc]); s.sec = name; s.link()
+            if s.sec[e[0]] != s.sec[e[1]]: a, b = s.sec[e]; name[n + i] = next((q for q in ('cap', 'ear', 'head') if q in (a, b) and s.head), a if (a.startswith(('fin', 'thu')) or b == 'trunk') else b)
+        def mean(ix): q = s.mark[ix]; on = (q[:, :, 0] == q[:, :1, 0]).all(1) & (q[:, 0, 0] > 0); v = q[:, :, 2:].sum(1); l = np.linalg.norm(v, axis=1); return np.c_[q[:, 0, 0], q[:, :, 1].mean(1), v / np.maximum(l, 1e-9)[:, None] * (l > .3)[:, None]] * on[:, None]
+        t = s.twin; find = lambda A, B: (lambda o: o[np.searchsorted(A[o], B)])(np.argsort(A)); key = lambda e: (lambda e: e[:, 0] * n + e[:, 1])(np.sort(e, 1)); face = lambda f: (lambda f: (f[:, 0] * n + f[:, 1]) * n + f[:, 2])(np.sort(f, 1).astype(np.int64)); tw = np.r_[t, n + find(key(s.E), key(t[s.E])), n + m + find(face(s.F), face(t[s.F]))]
+        s.mark = np.concatenate([s.mark, mean(s.E), mean(s.F)]); s.F = np.concatenate([np.stack([s.F[:, i], I[:, i], c, I[:, i - 1]], 1) for i in range(4)]); s.P = np.concatenate([s.P, ec, fc]); s.sec = name; s.link(tw)
     def onto(s, F, P, ix, turns=2):                  # along the slope onto the surface
         X = P[ix].copy(); H = np.array([[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]]) * .25; G = np.zeros_like(X); sec = s.sec[ix]
         for nm in np.unique(sec):
-            if nm == 'cap': continue
+            if nm in ('cap', 'ear'): continue
             m = np.flatnonzero(sec == nm); f = F[nm]
             for _ in range(turns):
                 x = X[m]; v = np.stack([f(x + h) for h in H]); d = v.mean(0); g = (v[:, :, None] * H[:, None]).sum(0); l = np.maximum((g * g).sum(1) / .25 ** 2 / 16 * 1., 1e-6); g = g / .25; g2 = np.maximum((g * g).sum(1), .05); st = -d[:, None] * g / g2[:, None] * 1.; ln = np.linalg.norm(st, axis=1, keepdims=True); X[m] = x + st * np.minimum(1, 4 / np.maximum(ln, 1e-6)); G[m] = g
         return X, unit(G)
     def lay(s, F, rounds):
-        P = s.P.copy(); h = s.half; mir = lambda X: (X.__setitem__((s.mid, 0), 0.), X.__setitem__(s.twin[h], X[h] * [-1, 1, 1]), X)[-1]; cap = s.sec == 'cap'; X, G = s.onto(F, P, h, 4); P[h] = X; P = mir(P)
+        P = s.P.copy(); h = s.half; mir = lambda X: (X.__setitem__((s.mid, 0), 0.), X.__setitem__(s.twin[h], X[h] * [-1, 1, 1]), X)[-1]; cap = s.sec == 'cap'; hold = (lambda P: s.head.hold(P, s.mark)) if s.head else lambda P: P; X, G = s.onto(F, P, h, 4); P[h] = X; P = hold(mir(P))
         for r in range(rounds):
-            D = s.mean(P) - P; D[s.pin] = 0; D = D[h]; X, G = s.onto(F, P, h, 1); D = D - G * (D * G).sum(1, keepdims=True); P[h] = X + .55 * D; P = mir(P)
-        X, G = s.onto(F, P, h, 4); P[h] = X; s.P = mir(P)
+            D = s.mean(P) - P; D[s.pin] = 0; D = D[h]; X, G = s.onto(F, P, h, 1); D = D - G * (D * G).sum(1, keepdims=True); P[h] = X + .55 * D; P = hold(mir(P))
+        X, G = s.onto(F, P, h, 4); P[h] = X; s.P = P = hold(mir(P))
+        if s.head:                                   # the corner under the chin, where the neck comes in, is smoothed once more
+            c, k = s.head.z0, s.head.k; w = (.6 * sm(c - 10 * k, c - 5 * k, P[:, 2]) * sm(c + 7 * k, c + 3 * k, P[:, 2]) * sm(-4 * k, -9 * k, P[:, 1]) * sm(-31 * k, -25 * k, P[:, 1]) * (s.mark[:, 0] == 0))[:, None]
+            for _ in range(8): P += w * (s.mean(P) - P)
+            s.P = mir(P)
     def points(s, bust=1., arms=1., legs=1., **o):  # the same points on the same body with a fuller chest, other arms or legs
         if (bust, arms, legs) == (1, 1, 1): return s.P.copy()
         h = s.half; P = s.P.copy(); P[h] = s.onto(s.volumes(dict(bust=bust, arms=arms, legs=legs)), P, h, 8)[0]; D = P - s.P; P = s.P + .5 * D + .5 * s.mean(D); P[h] = s.onto(s.volumes(dict(bust=bust, arms=arms, legs=legs)), P, h, 3)[0]; P[s.mid, 0] = 0; P[s.twin[h]] = P[h] * [-1, 1, 1]; P[s.mid, 0] = 0; return P
     def places(s):                                   # the number of the section of every point, see toon_kit.SECTIONS; 10 to 14 are index, middle, ring, little finger, thumb
-        z = s.P[:, 2]; n = np.zeros(len(z), int); t = s.sec; n[(t == 'trunk') & (z > s.T['torso'][-1][0]) | (t == 'cap')] = 1; n[t == 'arm'] = 2; n[t == 'hand'] = 3; n[t == 'leg'] = 4; n[(t == 'leg') & (z < s.T['foot'][0][0][2] + 4)] = 5; [n.__setitem__(t == q, 10 + i) for i, q in enumerate(('finger0', 'finger1', 'finger2', 'finger3', 'thumb'))]; return n
+        z = s.P[:, 2]; n = np.zeros(len(z), int); t = s.sec; n[(t == 'trunk') & (z > s.T['torso'][-1][0]) | (t == 'cap')] = 1; n[(t == 'head') | (t == 'cap') & (s.head is not None)] = 6; n[t == 'ear'] = 7; n[t == 'arm'] = 2; n[t == 'hand'] = 3; n[t == 'leg'] = 4; n[(t == 'leg') & (z < s.T['foot'][0][0][2] + 4)] = 5; [n.__setitem__(t == q, 10 + i) for i, q in enumerate(('finger0', 'finger1', 'finger2', 'finger3', 'thumb'))]; return n
     def sway(s, P):                                  # the trunk of a drawing is seldom quite straight: its middle line, (z, x)
         t = s.T.get('sway'); P = P.copy()
         if t: z, x = np.array(sorted(t), float).T; P[:, 0] += np.interp(P[:, 2], z, x) * (1 - sm(44, 60, np.abs(P[:, 0])))

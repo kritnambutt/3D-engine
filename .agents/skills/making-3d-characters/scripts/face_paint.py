@@ -1,4 +1,5 @@
-"""Paint the eyes and the mouth as sprite sheets. Needs: pip install opencv-python-headless numpy
+"""A quick drawing of the eyes and the mouth from their numbers, to compare with the sheet before the first build. On the model eyes.py and
+mouth.py make them as shapes. Nothing of this goes on it. Needs: pip install opencv-python-headless numpy
 
   python face_paint.py job.json     reads job.json "face", writes face/eye_sheet.png, iris.png, mouth_sheet.png, face.json and preview.png
 

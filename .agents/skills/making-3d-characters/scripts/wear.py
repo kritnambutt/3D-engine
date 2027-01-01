@@ -6,6 +6,7 @@
   wear.become(T, bust=1.6)                     gives the finished character other sliders and refits all that she wears
   wear.cover(clothes)                          hides the skin that lies under cloth, so it can never come through while she moves
   wear.show(['Body'])                          takes everything else off. Without the outfit the body is a plain clay mannequin
+  wear.clay()                                  the grey sculpt, head and body, without skin: what to look at while you model
   wear.save(folder, groups)                    one .blend per group: Outfit, Shoes, Hair, Eyes..., each with the body it was made on
   wear.take(path)                              puts a saved group on the body that is in the scene, fitted
 
@@ -17,7 +18,7 @@ from toon_kit import sm, unit, shell, Mesh, verts, part, place, loose, normals
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 SHAPE = dict(bust=1., waist=1., hips=1., shoulders=1., arms=1., legs=1., tall=1.)
-CLAY = (196, 182, 176)
+CLAY = (176, 176, 178)
 
 # ---------- the body ----------
 def grow(P, shape):
@@ -33,24 +34,33 @@ def bare(T):
     if q not in LAST: LAST.clear(); LAST[q] = body.Body(T)
     return LAST[q]
 def points(T, **shape): B = bare(T); s = {**SHAPE, **shape}; return grow(B.sway(B.points(**s)), s)
-def figure(T, color, line=None, group='Body', **shape):
-    """One mesh from the neck to the toes and the fingers. T, all in units, left side only:
+def figure(T, color, line=None, group='Body', look=None, **shape):
+    """One mesh from the crown to the toes and the fingers. look: what the skin is like, see skin.LOOK. T, all in units, left side only:
+    head=dict(...) the head with its hollows for the eyes, on the same skin as the neck: see head.py. Without it the body ends at the neck
     torso=[(z, half width, front y, back y)...] from the crotch to the neck, WITHOUT the chest: bust=(x, z, half width, half height, depth) puts it on
     neck=[((x, y, z), radius)...]  arm=[...] from inside the shoulder to just above the wrist; the second row is the joint of the shoulder
     leg=[((x, y, z), half width, half depth)...] from the hip down  foot=[((x, y, z), half width, half height)...] from the ankle to the toes
     wrist, knuckle=(x, y, z)  hand=dict(size, curl, front), if wanted
     add=[(egg or limb, r)...] lays muscles and bones on, cut=[(limb, r)...] draws a groove, sway=[(z, x)...] a middle line that isn't straight."""
-    B = bare(T); P = points(T, **shape); n = B.places(); m = Mesh('Skin', 'Skin', color, line, group=group, shadow=.4); m.V, m.C, m.F, m.n = [P], [np.broadcast_to(m.color, P.shape)], B.F.tolist(), len(P); m.W = [np.c_[P[:, 0], P[:, 2], np.zeros(len(P))]]
-    m.sh = np.array([.5, .7, .35, .3, .35, .3])[np.where(n > 9, 3, n)]; m.thin = np.where((n == 3) | (n > 9), .7, 1.)
-    if 'Leg' in k.MAT: m.also = 'Leg', P[B.F][:, :, 2].mean(1) < T['torso'][0][0] - 60
-    o = m.make(); o.data.attributes.new('Sec', 'INT', 'POINT').data.foreach_set('value', n.astype('i4')); g = lambda Q, q: grow(B.sway(np.array(Q, float) * (q, 1, 1)), {**SHAPE, **shape}).tolist(); o['joints'] = json.dumps({sd: {f: g(Q, q) for f, Q in B.J.items()} for sd, q in (('L', 1), ('R', -1))}); return B
+    import skin as sk
+    B = bare(T); s = {**SHAPE, **shape}; B.move = lambda P: grow(B.sway(np.asarray(P, float)), s); look = {'base': color, **(look or {})}; P = points(T, **shape); n = B.places(); m = Mesh('Skin', 'Skin', color, line, group=group, shadow=.4); m.V, m.C, m.F, m.n = [P], [sk.points(B, look)], B.F.tolist(), len(P); m.W = [np.c_[P[:, 0], P[:, 2], np.zeros(len(P))]]; M = B.mark
+    m.sh = np.array([.5, .7, .35, .3, .35, .3, 0., .3])[np.where(n > 9, 3, n)]; m.thin = np.where((n == 3) | (n > 9), .7, 1.); m.also = []
+    if 'Leg' in k.MAT: m.also.append(('Leg', P[B.F][:, :, 2].mean(1) < T['torso'][0][0] - 60))
+    if B.head:                                       # the face has a paint of its own, a thin line, no shadow but the one under the chin, and its expressions
+        H = B.head; y = B.P[:, 1]; jaw = np.interp(y, [H.t(H.z0 + 4 * H.k)[1], H.neck.Q[-1, 1] - 15 * H.k, H.ear['y'], H.ear['y'] + 30], [H.z0 + .6 * H.k, H.z0 + 3 * H.k, H.ear['z'] - .5 * H.ear['size'], H.ear['z'] - .62 * H.ear['size']]); low = T['torso'][-1][0]; m.fix = .75 * np.where(n == 6, np.clip((jaw + 2 * H.k - B.P[:, 2]) / (3 * H.k), 0, 1), (n == 1) * sm(-3 * H.k, 3 * H.k, B.P[:, 2] - .02 * B.P[:, 0] ** 2 - low - .4 * (H.z0 - low)))      # the shadow of the chin on the neck, always there as in a drawing: it ends before the chest begins
+        f = M[:, 1]; open_ = (M[:, 0] > 0) & (M[:, 0] < 4); m.thin = np.where(open_, np.round(np.where(M[:, 0] == 3, np.interp(f, [-.1, 0, .35, 1.], [.02, .15, .3, 1.]), np.interp(f, [0, .5, 1.], [.02, .04, 1.])), 2), np.where(n == 7, .6, m.thin)); m.line = np.where((n > 5)[:, None], np.array(T['head'].get('line', (120, 70, 70)), float), m.line)
+        if 'Face' in k.MAT: m.also.append(('Face', ((n[B.F] == 6) | (n[B.F] == 1)).any(1)))
+        m.K = {q: B.move(B.P + d) - B.move(B.P) for q, d in B.head.keys(B).items()}
+    o = m.make(); [o.data.attributes.new(a, 'INT', 'POINT').data.foreach_set('value', np.asarray(v).astype('i4')) for a, v in (('Sec', n), ('What', np.where((M[:, 1] >= 0) | (M[:, 0] > 3), M[:, 0], -M[:, 0])))]; g = lambda Q, q: B.move(np.array(Q, float) * (q, 1, 1)).tolist(); o['joints'] = json.dumps({sd: {f: g(Q, q) for f, Q in B.J.items()} for sd, q in (('L', 1), ('R', -1))})
+    if any(q.type == 'TEX_IMAGE' for x in o.data.materials for q in x.node_tree.nodes): o.data.attributes.new('Wash', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', np.ones(len(P) * 4, 'f4')); sk.put(B, look)
+    return B
 def clay(on=True):
-    """The bare body in one smooth clay colour, without skin paint and outline. show() calls it."""
+    """The bare sculpt in one smooth grey, without skin and outline, so that only the shape counts. show() calls it for a body without clothes."""
     o = part('Skin')
     if not o: return
     M = o.data.materials; on = bool(on)
     if on and 'Clay' not in k.MAT:                   # no painted light here: a soft round shade, so every bump of the shape can be seen
-        m = k.MAT['Clay'] = k.new_mat('Clay'); g = k.G(m); n = g.n('NewGeometry').outputs['Normal']; ao = g.n('SeparateColor'); g.L(g.attr('Bk')['Color'], ao.inputs[0]); up = g.M('MULTIPLY_ADD', g.V('DOT_PRODUCT', n, tuple(map(float, k.KEY))), .5, .5); lit = g.M('ADD', g.M('MULTIPLY', g.M('POWER', g.M('MAXIMUM', up, 0.), 1.5), .78), g.M('MULTIPLY_ADD', ao.outputs[1], .10, .12)); g.out(g.mix(1., g.attr('Col')['Color'], g.comb(lit, g.M('MULTIPLY', lit, .985), g.M('MULTIPLY', lit, .99)), 'MULTIPLY'))
+        m = k.MAT['Clay'] = k.new_mat('Clay'); g = k.G(m); n = g.n('NewGeometry').outputs['Normal']; ao = g.n('SeparateColor'); g.L(g.attr('Bk')['Color'], ao.inputs[0]); up = g.M('MULTIPLY_ADD', g.V('DOT_PRODUCT', n, tuple(map(float, k.KEY))), .5, .5); lit = g.M('ADD', g.M('MULTIPLY', g.M('POWER', g.M('MAXIMUM', up, 0.), 1.5), .78), g.M('MULTIPLY_ADD', ao.outputs[1], .10, .12)); g.out(g.mix(1., g.attr('Col')['Color'], g.comb(lit, lit, lit), 'MULTIPLY'))
     if on != bool(o.get('clay')):
         c = o.data.attributes['Col'].data
         if on: q = np.zeros(len(c) * 4, 'f4'); c.foreach_get('color', q); (o.data.attributes.get('Own') or o.data.attributes.new('Own', 'FLOAT_COLOR', 'POINT')).data.foreach_set('color', q); c.foreach_set('color', np.tile(np.r_[k.lin(CLAY), 1.], len(c)).astype('f4')); o['paint'] = [m.name for m in M]
@@ -177,12 +187,26 @@ def save(folder, names):
         for o in O: o['group'] = n; o['hides'] = json.dumps(C); o['unit'] = k.SC['unit']
         p = os.path.join(folder, f'{k.NAME}-{n}.blend'); bpy.data.libraries.write(p, O | {t}, fake_user=True, compress=True); keep.append(p)
     bpy.data.texts.remove(t); return keep
+def _face(P, on):
+    """The front of a face as a smooth sheet y(x, z), closed over the eyes and the mouth, from the points of the skin that lie round them."""
+    from scipy.interpolate import RBFInterpolator as Sheet
+    Q = P[on]; c = (P[on][:, 1].min() + P[on][:, 1].max()) / 2; Q = Q[Q[:, 1] < c - 12]; f = Sheet(Q[::2][:, [0, 2]], Q[::2][:, 1], neighbors=90, smoothing=.05); return lambda p: f(np.asarray(p, float)[:, [0, 2]])
+def _lay(o, move, old, new, size=1.):
+    """Lays the plates of an eye or a mouth as deep behind another face as they lay behind their own, in every expression. size: of the new opening against the old one."""
+    P0 = verts(o); Q0 = move(P0)
+    def there(P): Q = Q0 + (P - P0) * size; Q[:, 1] = P[:, 1] + new(Q) - old(P); return Q
+    K = o.data.shape_keys.key_blocks if o.data.shape_keys else []; U = k.S; D = []
+    for b in K: q = np.zeros(len(b.data) * 3); b.data.foreach_get('co', q); D.append(there(q.reshape(-1, 3) / U))
+    place(o, there(P0)); [b.data.foreach_set('co', (q * U).ravel()) for b, q in zip(K, D)]; o.data.update()
+def _scale(o, r):
+    for D in (o.data.vertices, *[b.data for b in (o.data.shape_keys.key_blocks if o.data.shape_keys else [])]): q = np.zeros(len(D) * 3); D.foreach_get('co', q); D.foreach_set('co', q * r)
+    o.data.update()
 def take(path):
     """Brings a saved group into the scene and fits it to the character that stands there: clothes and shoes to the body, hair, ornaments and
-    eyes to the head. Any two characters made with figure() and toon_kit.Face can swap. What was there of that group goes out."""
+    eyes to the head. Any two characters made with figure() can swap. What was there of that group goes out."""
     with bpy.data.libraries.load(path) as (src, dst): dst.objects = src.objects; dst.texts = [t for t in src.texts if t.startswith('made on')]
-    O = [o for o in dst.objects if o]; n = O[0]['group']; [bpy.data.objects.remove(o) for o in group(n)]; hides = json.loads(O[0].get('hides', '[]')); old = {m: np.array(v, float) for m, v in json.loads(dst.texts[0].as_string()).items()}; bpy.data.texts.remove(dst.texts[0]); on = 'Skin' if n in ('Outfit', 'Shoes') else 'Head'
-    if on == 'Skin':
+    O = [o for o in dst.objects if o]; n = O[0]['group']; [bpy.data.objects.remove(o) for o in group(n)]; hides = json.loads(O[0].get('hides', '[]')); old = {m: np.array(v, float) for m, v in json.loads(dst.texts[0].as_string()).items()}; bpy.data.texts.remove(dst.texts[0]); worn = n in ('Outfit', 'Shoes')
+    if worn:
         o = part('Skin'); v = verts(o); w = old.get('Skin', v[:0])
         if len(v) != len(w): raise SystemExit('this body was not made with wear.figure()')
         if n == 'Shoes':                            # a shoe shapes the foot: a high heel stands on its toes, whoever wears it. It flows into the leg above the ankle
@@ -190,21 +214,28 @@ def take(path):
             for q in (-1, 1): m = (v[:, 0] * q > 0) & (v[:, 2] < top + 26); ring = m & (np.abs(v[:, 2] - top) < 5); d = (v[ring] - w[ring]).mean(0) * (1, 1, 0); f = sm(top + 24, top - 2, v[m][:, 2])[:, None]; u[m] = v[m] * (1 - f) + (w[m] + d) * f
             place(o, u)
         f = Fit(w, skin(), faces())
-    else:                                           # heads have no points in common: the same direction from the middle is the same place
-        A = old['Head'][::3]; v = verts(part('Head')); c0, c1 = [np.array([0, (q[:, 1].min() + q[:, 1].max()) / 2, (q[:, 2].min() + q[:, 2].max()) / 2]) for q in (old['Head'], v)]; sc = np.ptp(v[:, 2]) / np.ptp(old['Head'][:, 2]); T = BVHTree.FromPolygons(v.tolist(), [list(p.vertices) for p in part('Head').data.polygons]); B = []
+    elif 'Head' in old:                             # heads of an older build, a part of their own: they have no points in common, and the same direction from the middle is the same place
+        A = old['Head'][::3]; v = k.points('Head'); F_ = k.surf(['Head'])[1]; c0, c1 = [np.array([0, (q[:, 1].min() + q[:, 1].max()) / 2, (q[:, 2].min() + q[:, 2].max()) / 2]) for q in (old['Head'], v)]; sc = np.ptp(v[:, 2]) / np.ptp(old['Head'][:, 2]); T = BVHTree.FromPolygons(v.tolist(), F_); B = []
         for a in A: d = unit((a - c0) * (1, 1, 1)); h = T.ray_cast(Vector(c1 + d * 200), Vector(-d)); B.append(h[0] if h[0] is not None else c1 + (a - c0) * sc)
         f = Fit(A, np.array(B, float), [[0, 1, 2]])
+    else:                                           # every head has the same points: the eyes go with the rim of the eyes, the mouth with the lips, the hair with the skull
+        o = part('Skin'); v = verts(o); w = old['Skin']; on = k.section('Skin/Head')[1]
+        if len(v) != len(w): raise SystemExit('this head was not made with wear.figure()')
+        if n in ('Eyes', 'Mouth'): q = k.read(o, 'What'); on = on & np.isin(np.abs(q), (1, 2) if n == 'Eyes' else (3,))
+        f = Fit(w[on], v[on], [[0, 1, 2]])
+        if n in ('Eyes', 'Mouth'): skin_ = [_face(p, (q >= 0) & k.section('Skin/Head')[1]) for p in (w, v)]; rim = q == (1 if n == 'Eyes' else 3); size = np.ptp(v[rim, 0]) / np.ptp(w[rim, 0])
     held = {}
     for o in O:
-        k.put(o, n); place(o, verts(o) * (k.SC['unit'] / o.get('unit', k.SC['unit'])))      # a taller character has larger units
+        k.put(o, n); _scale(o, k.SC['unit'] / o.get('unit', k.SC['unit']))      # a taller character has larger units
         for m in o.data.materials:
             if m: m[k.TAG] = k.NAME
-        if on == 'Skin': held[o['part']] = f.cloth(o)
-        else: place(o, f(verts(o), 10.))
-    if on == 'Skin': k.SC['covers'] = json.dumps({**json.loads(k.SC.get('covers', '{}')), n: hides}); recover()
-    if n == 'Hair' and part('Head'): k.apart([p for p in ('Hair_Skull', 'Hair_Cap') if part(p)], ['Head'], .9, rise=True)
+        if worn: held[o['part']] = f.cloth(o)
+        elif n in ('Eyes', 'Mouth') and 'Head' not in old: _lay(o, lambda P: f(P, 2.), *skin_, size)
+        else: place(o, f(verts(o), 2. if n in ('Eyes', 'Mouth') else 10.))
+    if worn: k.SC['covers'] = json.dumps({**json.loads(k.SC.get('covers', '{}')), n: hides}); recover()
+    if n == 'Hair': k.apart([p for p in ('Hair_Skull', 'Hair_Cap') if part(p)], ['Head'], .9, rise=True)
     return f, held
-def become(T, groups=('Outfit', 'Shoes', 'Hair', 'Ornaments', 'Head', 'Eyes'), **shape):
+def become(T, groups=('Outfit', 'Shoes', 'Hair', 'Ornaments', 'Head', 'Eyes', 'Mouth'), **shape):
     """Gives the body in the scene other sliders and refits all that it wears. T: what figure() got. Returns the Fit: its call moves
     the joints of the rig too."""
     o = part('Skin'); A = skin(); B = A + points(T, **shape) - points(T); f = Fit(A, B, faces()); held = {}

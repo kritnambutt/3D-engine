@@ -1,6 +1,6 @@
 ---
 name: making-3d-characters
-description: Use when making, sculpting, dressing, rigging, animating, colouring or exporting a character, in Blender or with @kritnambutt/3d-engine-kit in the 3D-engine repo. Use it whenever someone gives a design sheet, turnaround or picture of a character and wants a 3D model of it, or says a model doesn't look like the design. Covers the cartoon style (Japanese anime, Honkai Star Rail look), sculpting through Blender MCP, measuring the model against the sheet and correcting it alone until it is about 90% alike, eyes in flat layers, hair in real locks, hands, a body with clothes, shoes and hair that come off and fit another character, bones, hair and cloth that swing without passing through anything, idle, walk, run, smile, laugh, cel shading, new hairstyles, faces and presets. Also for Thai requests such as ปั้นตัวละคร, ปั้นโมเดล, สไตล์การ์ตูน, การ์ตูนญี่ปุ่น, ตัวละครอนิเมะ, ปั้นตามแบบ, ยังไม่เหมือนแบบ, ปั้นใน Blender, ใส่กระดูก, ผมพลิ้ว, สีหน้า, ท่าเดิน, ท่าวิ่ง, เบ้าตา, เพิ่มทรงผม, ผมเป็นช่อ, เปลี่ยนชุด, ทะลุ.
+description: Use when making, sculpting, dressing, rigging, animating, colouring or exporting a character, in Blender or with @kritnambutt/3d-engine-kit in the 3D-engine repo. Use it whenever someone gives a design sheet, turnaround or picture of a character and wants a 3D model of it, or says a model doesn't look like the design. Covers the cartoon style (Japanese anime), sculpting in grey clay first with real eye hollows and brows, head, neck and body in one piece, the skin as its own texture, measuring against the sheet and correcting alone until about 90% alike, hair in real locks, clothes, shoes and hair that come off and fit another character, bones, swinging hair and cloth, idle, walk, run, expressions, cel shading, new faces and presets. Also for Thai requests such as ปั้นตัวละคร, ปั้นโมเดล, สไตล์การ์ตูน, ตัวละครอนิเมะ, ปั้นตามแบบ, ยังไม่เหมือนแบบ, ปั้นใน Blender, โครงหน้า, โพรงตา, เบ้าตา, คิ้ว, ดินเทา, เท็กซ์เจอร์ผิว, ใส่กระดูก, ผมพลิ้ว, สีหน้า, ท่าเดิน, ท่าวิ่ง, เพิ่มทรงผม, ผมเป็นช่อ, เปลี่ยนชุด, ทะลุ.
 ---
 
 # Making 3D characters
@@ -25,27 +25,29 @@ Read [references/cartoon-style.md](references/cartoon-style.md) (how it must loo
 |---|---|
 | `scripts/sheet.py` | Cuts the sheet into views at one scale, reads sizes and colours, says how far the sheet can be followed at all, **scores the model per view and says what to fix next** |
 | `scripts/fit.py` | The last few units: pushes the finished shape towards all views at once, adds the missing pen lines and the soft light. Not a replacement for the tables |
-| `scripts/toon_kit.py` | Head, hair in locks, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
-| `scripts/eyes.py` | Eyes in flat layers behind an opening in the face, all expressions as shape keys |
-| `scripts/face_paint.py` | Paints the mouth with all expressions |
-| `scripts/body.py` | The bare body as one mesh, from tables: no seams between trunk, arms, hands, legs and feet |
+| `scripts/toon_kit.py` | Hair in locks, cloth, hands, painted materials, shadows, pictures. Runs in Blender |
+| `scripts/head.py` | The head from a table: brow ridge, eye hollows with sockets, nose, lips, chin, ears, and how lids and lips move |
+| `scripts/body.py` | The bare body with that head as one mesh, from tables: no seams between head, neck, trunk, arms, hands, legs and feet |
+| `scripts/eyes.py`, `scripts/mouth.py` | Eyes in flat layers inside the sockets, brows, lip line, teeth and tongue, all expressions as shape keys |
+| `scripts/skin.py` | The skin: lays the sculpt out flat and paints a picture on it, one per character. Save it, paint over it, load it |
+| `scripts/face_paint.py` | A quick drawing of eyes and mouth from the numbers, to compare with the sheet before the first build |
 | `scripts/wear.py` | Puts that body into the scene, lets clothes take their shape from it, takes clothes, shoes and hair off and fits them to another body |
 | `scripts/parts.py` | Hair sheet, pony and twin tails, puffed sleeves, pleats, frills, bows, shoes |
 | `scripts/starter.py` | A whole simple character. Copy it and change its tables |
 | `scripts/swing.py` | Bones, swinging hair and cloth, idle, walk, run, smile, laugh, expressions; compares a gait with a reference clip |
 | `scripts/touch.py` | Keeps hair, cloth and arms out of each other in motion, **and measures what still passes through and what jumps** |
-| `scripts/apart.py` | Shows how it is built: triangles, every lock in its own colour, hair and eyes pulled apart |
+| `scripts/apart.py` | Shows how it is built: grey clay with and without triangles, every lock in its own colour, hair and eyes pulled apart |
 
 0. No sheet yet, only an idea? [references/sheet-prompt.md](references/sheet-prompt.md) has a prompt for an image model that makes a sheet whose views agree with each other. That decides how far the likeness can go.
 1. Look at the sheet, write `job.json`, run `sheet.py cut` and `sizes`, then read every part off `sheet.py grid` enlargements before you build. That saves more rounds than anything else.
-2. Set the numbers of the eyes, paint the mouth. Compare them with the sheet on their own.
-3. Build every part roughly from the numbers: **the bare body first, one mesh, and look at it on its own as a clay mannequin** (`wear.show(['Body'])`). Then the clothes, measured from that body (`wear.Drape`), the hair lock by lock, each part in its group.
+2. **Sculpt in plain grey first: head, neck and body as one mesh.** Real hollows for the eyes under a brow ridge, nose, lips, chin. Look at it from the front, 35° and the side, with and without triangles (`python build.py clay`), until the grey face is a face without any eyes in it.
+3. Set the numbers of the eyes and the mouth and compare them with the sheet on their own. **Then the skin, as a picture of its own** (`skin.LOOK`): the same sculpt can wear another one. Then the clothes, measured from that body (`wear.Drape`), the hair lock by lock, each part in its group.
 4. **Build, score, look, fix, again**, until `score` says GOAL MET (90 or more in every view, and for the face and the eyes on their own) **and** the look-by-eye list at the end of cartoon-style.md is all yes. Do this alone. A first version is a start, not a result, and nobody wants to be asked after each round. When every part is in its place, run `fit.py all`, then look at every seam enlarged. blender.md says what to do when the number stops rising, and when stopping below 90 is right.
 5. Put it into the person's open Blender through Blender MCP, in a scene of its own. Never touch their scenes.
 6. Bones and movement, if they want it to move: [references/rigging.md](references/rigging.md). It is done when `touch.py` finds nothing that passes through and nothing that jumps, in every action.
 7. Report the real numbers of the last score, what still differs, and what you made up because the sheet didn't show it.
 
-What goes wrong most often: a face like an egg (the jaw needs its corner), a body put together from tubes, a hollow round the eyes or round irises, lash spikes, a fringe that stands away from the forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
+What goes wrong most often: a face like an egg (the jaw needs its corner), a smooth face with holes for eyes (no brow, no hollows: look at it in grey), a head set on the neck like a ball, a body put together from tubes, round irises, lash spikes, a fringe that stands away from the forehead, hair that is one piece with lines painted on it, hair in stripes of many colours, flat cloth, stiff fork-like fingers, an eye or mouth that disappears from the side. Look for these in every round, the score doesn't see them.
 
 ## The kit
 

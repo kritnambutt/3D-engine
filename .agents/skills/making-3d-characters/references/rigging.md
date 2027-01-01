@@ -6,7 +6,7 @@ In `build.py`, the function `rig()` is a complete example. `python build.py rig`
 
 ## Keep parts apart
 
-One object per part that moves by itself: head, each eye, mouth, fringe, back hair, side locks, tails, ribbons, the bare body (torso, arms, legs, feet), top, skirt, sleeves, hands, shoes. That is how the kit builds them. Don't join them. One object takes **one** kind of chain: `fall` or `tail`, not both. So the curls beside the face are not in the fringe, and hanging ribbons are not in the ornament they hang from.
+One object per part that moves by itself: the bare body (one skin from the crown to the toes), each eye, each brow, mouth, fringe, back hair, side locks, tails, ribbons, top, skirt, sleeves, hands, shoes. That is how the kit builds them. Don't join them. One object takes **one** kind of chain: `fall` or `tail`, not both. So the curls beside the face are not in the fringe, and hanging ribbons are not in the ornament they hang from.
 
 ## Steps
 
@@ -24,12 +24,12 @@ One object per part that moves by itself: head, each eye, mouth, fringe, back ha
 | Wide sleeves | `r.sleeve('Sleeve', parts, lengths)`. Tight sleeves need nothing |
 
    `heights` go from where it starts to move down to the tips: three points for short hair, five or six for long.
-3. `r.bind({part: rule})` for the rest. A rule is a bone name (`'Head'`, `'Neck'`, `'Spine2'`) for stiff things, or `'skin'` for the body of `wear.figure` (one surface, so the shoulders, hips and knuckles bend softly) **and for cloth that lies close to it: bodice, collar, belt, tight sleeves**. Cloth with that rule moves exactly like the skin under it, so neither comes through the other. Or `'body'`, `'torso'`, `'arms'`, `'legs'` for what is worn there. It stops and names the parts you forgot.
+3. `r.bind({part: rule})` for the rest. A rule is a bone name (`'Head'`, `'Neck'`, `'Spine2'`) for stiff things, or `'skin'` for the body of `wear.figure` (one surface with the head, so the neck, shoulders, hips and knuckles bend softly and the face stays stiff) **and for cloth that lies close to it: bodice, collar, belt, tight sleeves**. Cloth with that rule moves exactly like the skin under it, so neither comes through the other. Or `'body'`, `'torso'`, `'arms'`, `'legs'` for what is worn there. It stops and names the parts you forgot.
    Pen lines (`Ink_<part>`) take the weights of the part they are drawn on. They need no rule.
 4. `r.acts(Idle=r.idle(), Walk=r.walk(), Run=r.run(), Smile=r.smile(), Laugh=r.laugh(), Emotes=r.emotes())` works them all out side by side, then `r.done('Idle')`. In an open Blender call `r.act('Idle', r.idle())` one at a time.
 5. **Check that nothing passes through anything** (next section).
 
-The rig object has the face: `eye_L`, `eye_R` (0 open, 1 half, 2 closed, 3 happy, 4 angry, 5 sad, 6 surprised), `mouth` (0 smile, 1 laugh, 2 a, 3 o, 4 i, 5 frown, 6 closed grin, 7 gasp), `look_x`, `look_y`. The eyes are shape keys, so 1.5 is half way between half and closed. The mouth is a picture and takes whole numbers. For your own animation make a list of `r.pose(f, N, face, {bone: turn})` and use `swing.show(E, a, b, 'happy', 'laugh')`.
+The rig object has the face: `eye_L`, `eye_R` (0 open, 1 half, 2 closed, 3 happy, 4 angry, 5 sad, 6 surprised), `mouth` (0 smile, 1 laugh, 2 a, 3 o, 4 i, 5 frown, 6 closed grin, 7 gasp), `look_x`, `look_y`. All of them are shape keys on the skin and on the plates behind it, so 1.5 is half way between half and closed, and a mouth can go slowly from a smile to a laugh. For your own animation make a list of `r.pose(f, N, face, {bone: turn})` and use `swing.show(E, a, b, 'happy', 'laugh')`.
 
 ## Nothing passes through anything
 

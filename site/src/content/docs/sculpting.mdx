@@ -24,32 +24,41 @@ An image model made this sheet from a prompt. It is the only thing the agent was
 
 ![Five views of the sheet, and below them the same five views of the finished model](../../../../docs/images/luna-compare.webp)
 
-Above is the sheet, below the model in Blender. It took 45 rounds of building, measuring and correcting. Out of 100, with 90 as the goal:
+Above is the sheet, below the model in Blender. It took 51 rounds of building, measuring and correcting. Out of 100, with 90 as the goal:
 
 | | Front | Face | Eyes | Back | Left side | Right side | Three-quarter |
 |---|---|---|---|---|---|---|---|
-| Luna | **90.7** | **90.7** | **92.0** | 87.1 | 86.3 | 86.3 | 83.2 |
+| Luna | **90.7** | **90.5** | **92.1** | 87.1 | 86.3 | 86.3 | 83.2 |
 
 The front, the face and the eyes reached the goal. The other views didn't, because the sheet contradicts itself: the front and the mirrored back agree in only 85% of their outline. One model can't follow both, so the front came first.
 
 ## Take her apart
 
-Press a part, pull its layers apart or put them back with the slider, and press a layer to see it alone. **Drag to turn her all the way round** at any place of the slider, and zoom with two fingers. **Triangles** shows that every layer is a real shape, with each piece in a colour of its own.
+Press a part, pull its layers apart or put them back with the slider, and press a layer to see it alone. **Drag to turn her all the way round** at any place of the slider, and zoom with two fingers. **Grey clay** takes the colours away, so only the shape is left. **Triangles** shows that every layer is a real shape, with each piece in a colour of its own. Under **Face**, press a coloured dot to give her another skin.
 
-This page uses a reduced model of 430,000 triangles. The numbers in the list are those of the full model in Blender, which has 780,000.
+This page uses a reduced model of 420,000 triangles. The numbers in the list are those of the full model in Blender, which has 780,000.
 
 <Apart />
 
 - **Hair** is made of separate locks, laid on from the inside out. Each new lock rests on the ones below it.
-- **Eyes** are flat plates, one behind the other, in an opening cut into the face. They close, smile, widen and look around.
-- **The mouth** is a picture that follows the curve of the face.
-- **Body, head, eyes, hair, ornaments, outfit and shoes** are groups of their own. Each can be saved to a file and put on another character.
+- **Eyes** are thin plates, one behind the other, in a hollow of the face. They close, smile, widen and look around.
+- **Eyebrows** are a part of their own. They lie on the brow ridge and move with the expression.
+- **The mouth** is a real cut between two lips, with teeth and a tongue behind it.
+- **Body, eyes, mouth, hair, ornaments, outfit and shoes** are groups of their own. Each can be saved to a file and put on another character. The head is part of the body.
+
+## The face in grey first, then the skin
+
+![Above, Luna's face sculpted in grey clay from the front, at an angle and from the side, and its net of four-sided faces. Below, the same face with its skin painted, with the eyes in, and with two other skins](../../../../docs/images/luna-face.webp)
+
+Every character starts in one plain grey, because colour can hide a bad shape and grey shows every bump. The face has a brow ridge. Under it the face goes in to make the **eye hollows**, deepest beside the nose, and comes out again as the cheek. It has to read as a face before there are any eyes in it. The net runs in loops round the eyes and the mouth, so the skin doesn't crease when they close and open.
+
+Only then comes the **skin**. It is a picture of its own, separate from the shape, one for each character. All four pictures below show the same sculpt: with its skin painted, with the eyes and brows in, and with two other skins. Light and shade are not in that picture, so they turn with her.
 
 ## The body first, then the clothes
 
 ![Luna's clay body from the front, at an angle, from the side and from behind, and the net of four-sided faces of the same body](../../../../docs/images/luna-body.webp)
 
-Under the clothes is a clay mannequin made of **one piece**. Neck, trunk, arms, hands, legs and feet are one surface. Arms and legs grow out of openings in the trunk instead of being stuck into it, so shoulders and hips bend without a seam. The net runs in loops round the chest, the shoulder, the armpit, the hip and each finger, the way a sculptor lays it by hand. All five pictures show the same body.
+Under the clothes is a clay mannequin made of **one piece**. Head, neck, trunk, arms, hands, legs and feet are one surface. The neck runs on into the jaw and the back of the head, and arms and legs grow out of openings in the trunk instead of being stuck into it, so neck, shoulders and hips bend without a seam. The net runs in loops round the eyes, the mouth, the chest, the shoulder, the armpit, the hip and each finger, the way a sculptor lays it by hand. All five pictures show the same body.
 
 The clothes take their shape from it. Bodice, belt, collar and gold trims stand a few millimetres off the skin and follow the curve of the chest, waist and back. Change a number of the body, build again, and the clothes change with it. Every character made with this skill starts from a body like this.
 
@@ -66,7 +75,7 @@ The clothes are refitted to the body that wears them. Every point keeps its dist
 
 She has six animations: Idle, Walk, Run, Smile, Laugh and Emotes. The walk is nearly upright, and the run leans forward about 20 degrees. Hair, skirt and ribbons hang on springs and trail behind.
 
-Nothing should pass through anything else, so the skirt makes room for the legs, the arms make room for the skirt, and the hair stays off the shoulders. Measured in every frame of the walk and the run and in 32 frames of the others, arms, sleeves and legs pass through nothing in Idle, Walk, Smile and Laugh, and no skin comes through the cloth in any of the six. Still left: in 6% of the frames of the run the sleeves touch the skirt, about 7 mm deep, in 3% of Emotes one lock of hair does, and the root of the ponytail moves up to 6 mm into the hair tie.
+Nothing should pass through anything else, so the skirt makes room for the legs, the arms make room for the skirt, and the hair stays off the shoulders. Measured in every frame of the walk and the run and in 32 frames of the others, arms, sleeves and legs pass through nothing in Idle, Walk, Smile and Laugh, and no skin comes through the cloth in any of the six. Still left: in 6% of the frames of the run the sleeves touch the skirt, about 7 mm deep, in 3% of Laugh and Emotes one lock of hair does, and the root of the ponytail moves up to 6 mm into the hair tie.
 
 ## A better prompt for your own sheet
 
@@ -123,7 +132,7 @@ Half of the score is the outline, 30% is the right colour in the right place and
 
 ## Try the scripts without a design
 
-The skill comes with Mina, a plain test figure. She has no design sheet and is only there to show that the scripts run on your computer. No agent is needed for this. You need Python and about a minute, plus the time to download Blender. `bpy` is Blender as a Python module, and each release fits only one version of Python: for Blender 5.3 that is Python 3.13.
+The skill comes with Mina, a plain test figure. She has no design sheet and is only there to show that the scripts run on your computer. No agent is needed for this. You need Python and about two minutes, plus the time to download Blender. `bpy` is Blender as a Python module, and each release fits only one version of Python: for Blender 5.3 that is Python 3.13.
 
 ```sh
 mkdir -p export/characters/mina-blender
@@ -147,24 +156,24 @@ Save this as `job.json` in the same folder. The numbers say where the eyes and t
 Then build her:
 
 ```sh
-# paints the mouth, with all its expressions
-.venv/bin/python face_paint.py job.json
+# the grey sculpt in clay/: body and face, with and without triangles
+.venv/bin/python build.py clay
 # Mina.blend, and pictures from four sides in renders/
 .venv/bin/python build.py look
 # Mina-rig.blend: bones, and six animations
 .venv/bin/python build.py rig
 ```
 
-On a 4-core computer the last two took 16 and 26 seconds. Every shape is a table of numbers in `build.py`. Change a number and build again. Units are the same for every character: 0 is the ground and 600 is the top of the head.
+On a 4-core computer the last two took about 30 and 45 seconds. Every shape is a table of numbers in `build.py`. Change a number and build again. Units are the same for every character: 0 is the ground and 600 is the top of the head.
 
 Take her apart as above, and measure what touches in motion:
 
 ```sh
-# triangles, locks in colour, hair pulled off
+# grey clay, triangles, locks in colour, hair pulled off and more
 .venv/bin/python apart.py Mina.blend out
 # the layers of an eye
 .venv/bin/python apart.py Mina.blend out eyes
-# the one-piece clay body, head, hair, outfit and shoes side by side
+# the one-piece clay body, hair, outfit and shoes side by side
 .venv/bin/python apart.py Mina.blend out groups
 # what passes through what, and what jumps
 .venv/bin/python touch.py Mina-rig.blend Walk Run Idle
@@ -185,6 +194,13 @@ wear.become(b.FIGURE, bust=1.6, hips=1.1)
 k.bake()
 # pictures from four sides
 k.look('other')
+```
+
+To put another skin on the same sculpt, add these lines before `k.look`:
+
+```py
+import skin
+skin.put(wear.bare(b.FIGURE), dict(base=(214, 168, 136), freckles=70))
 ```
 
 The sliders are `bust`, `waist`, `hips`, `shoulders`, `arms`, `legs` and `tall`. In the file of another character, `wear.take('wardrobe/Mina-Outfit.blend')` puts the outfit on. Change clothes first and add the bones afterwards, because a skeleton belongs to one body.
