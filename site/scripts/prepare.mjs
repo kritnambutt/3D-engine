@@ -16,11 +16,11 @@ for (const font of ['fontsource/bai-jamjuree/files/bai-jamjuree-latin-600-normal
 
 const REPO = 'https://github.com/kritnambutt/3D-engine';
 const out = path.join(site, 'src/content/docs/th');
-const SOURCES = ['assets', 'vehicles', 'scenes', 'car-parts', 'car-detail', 'characters'];
+const SOURCES = ['assets', 'vehicles', 'scenes', 'car-parts', 'car-detail', 'characters', 'sculpting'];
 // Pictures in docs/ use full addresses so they also work elsewhere. The site uses the files themselves.
 const local = body => body
   .replaceAll('https://raw.githubusercontent.com/kritnambutt/3D-engine/main/docs/images/', '../../../../../docs/images/')
-  .replace(/`docs\/(assets|vehicles|scenes|car-parts|car-detail|characters)\.md`/g, (m, page) => `[${m}](/th/${page}/)`);
+  .replace(/`docs\/(assets|vehicles|scenes|car-parts|car-detail|characters|sculpting)\.md`/g, (m, page) => `[${m}](/th/${page}/)`);
 const write = (slug, source, title, body, description) => {
   const head = {
     title: title.replace(/ \(?`.*$/, ''), // without the file name

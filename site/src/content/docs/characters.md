@@ -3,7 +3,7 @@ title: Characters
 description: Rigged characters with swappable outfits, faces and emotions, and motion from NVIDIA Kimodo.
 ---
 
-Characters are built from the inside out, like the cars: bones first, then skin, then clothes. Poses are stored as joint angles, so one pose works on every character in every outfit. All of them are original designs, modelled in code. In the [3D library](/library/), the third tab has the ready-made characters and the fourth has every part, with buttons to show one kind at a time. From either one you can put your own character together.
+Characters are built from the inside out, like the cars: bones first, then skin, then clothes. Poses are stored as joint angles, so one pose works on every character in every outfit. All of them are original designs, modelled in code. In the [3D library](/library/), the third tab has the ready-made characters and the fourth has every part, with buttons to show one kind at a time. From either one you can put your own character together. To make a model that looks like a drawing of your own, [sculpt it in Blender](/sculpting/).
 
 ## Quick start
 

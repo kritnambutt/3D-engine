@@ -26,7 +26,8 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 | Grass carpet | Real grass blades over any ground, light enough for kilometres of roadside | `src/assets/turf.js` |
 | Trade-show parts | Booths, stages, LED walls | `src/assets/booth.js`, `src/assets/ledwall.js` |
 | Vehicles | 203 car models you can drive, 15 motorcycle models and 5 cars from the 1920s to 1940s, built from the skeleton out. Any of the 203 cars comes apart into named pieces in the order it was put together, and any of them can wear race numbers and stickers | `src/vehicles/`, `src/vehicles/explode.js`, `src/vehicles/stickers.js` |
-| Characters | 17 rigged characters: 14 cartoon ones, from a small child to grandparents, in a range of skin tones, and 3 in an anime style. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. Body muscle and fat are sliders too, for the whole body or for arms, shoulders, chest, abs, back and legs, with eight builds to start from. The neck, face fat and jawline have their own sliders, and by default the face follows the build. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. Characters talk from Thai or English text, walk at any speed, look at each other and act out scenes written as plain data. 29 emotions to start from, 16 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, a standing posture you can tune per person, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). A [Colab notebook](tools/kimodo-poses.ipynb) makes new motions from text. Long hair swings as they move and in the wind. Anime eyes come from one sheet of drawings, a cell for each expression, and you can use a sheet you drew yourself | `src/characters/` |
+| Characters | 17 rigged characters: 14 cartoon ones, from a small child to grandparents, in a range of skin tones, and 3 in an anime style. Build your own on the library page: swap faces, hair, facial hair, layered outfits, jewellery, tattoos and hand-held items. Body muscle and fat are sliders too, for the whole body or for arms, shoulders, chest, abs, back and legs, with eight builds to start from. The neck, face fat and jawline have their own sliders, and by default the face follows the build. The face is made of muscles you can set by degree: mix several emotions, gaze and speech at once, or drag single sliders. Characters talk from Thai or English text, walk at any speed, look at each other and act out scenes written as plain data. 29 emotions to start from, 16 of them exaggerated manga faces with drawn lines and sweat drops, 27 poses, a standing posture you can tune per person, and motion clips from [NVIDIA Kimodo](https://github.com/nv-tlabs/kimodo). A [Colab notebook](tools/kimodo-poses.ipynb) makes new motions from text. Long hair swings as they move and in the wind. Anime faces are modelled too: eyeballs in real sockets, lids that close over them, and a mouth that opens | `src/characters/` |
+| Sculpting in Blender | Scripts an agent uses to turn a design sheet into a Blender character: they measure the model against every view, lay the hair lock by lock, fit the same clothes to different bodies, and add bones, walking, running and expressions. [How it works](https://3d-engine.yoplayground.com/sculpting/) | `.agents/skills/making-3d-characters/scripts/` |
 | Driving sounds | Engine pulses, EV motor, tyres and wind, mixed for the camera position. A second mix for racing adds tyre squeal, brakes, gear shifts, crashes and the cars around you, plus rain, wet roads, puddles, mud, stones and dry leaves | `src/audio/` |
 | Replay | Remembers how every car moved, then shows it again from any camera, at any speed, from any moment | `src/vehicles/tape.js` |
 | Test course | A 2.3 km loop with 29 bends, its scenery, and a computer driver that times every car | `src/track/` |
@@ -52,6 +53,8 @@ Used by [3D-map](https://github.com/kritnambutt/3D-map). Games can use it the sa
 ![One set of race stickers on a pickup, a race car and a small car](docs/images/car-stickers.webp)
 
 ![Anime characters: whole body, a face with different expressions, a head as a bare mesh, and hair swinging in a turn](docs/images/characters-anime.webp)
+
+![A character sculpted in Blender with the scripts of the skill: standing, walking, running and six expressions](docs/images/sculpt-character.webp)
 
 ![The 14 cartoon characters](docs/images/characters-people.webp)
 
@@ -152,7 +155,12 @@ Outside JavaScript, use the GLB files instead of the code.
 
 The repo has an agent skill, a guide that coding agents load by themselves when you ask for a character: [.agents/skills/making-3d-characters](.agents/skills/making-3d-characters/SKILL.md). Codex, Gemini CLI and Google Antigravity read that folder. Claude Code reads `.claude/skills/`, which links to it. In this repo there is nothing to set up.
 
-The npm package has the skill too, from the first version after 0.6.0. To use it in your own project, copy it once:
+The skill covers two ways to make a character:
+
+- **Put one together in code** from the parts of this library, for Three.js.
+- **Sculpt one in Blender** from a design sheet. The agent measures its model against every view and corrects it, with 90 out of 100 as the goal. Hair is made of separate locks, eyes of flat layers, and clothes, shoes and hair come off and fit other characters. Ask for it like this: "Sculpt this character in Blender from the sheet in ~/designs/mina.png. Keep going by yourself until it is about 90% alike in every view." The [sculpting page](https://3d-engine.yoplayground.com/sculpting/) has an example character to build yourself and says what to expect.
+
+The npm package has the skill since 0.7.0, and the Blender part from the first version after that. To use it in your own project, copy it once:
 
 ```sh
 mkdir -p .agents/skills .claude/skills
@@ -226,7 +234,7 @@ GitHub Actions checks the library, publishes it, then writes the version to `pac
 - **Here**: anything a second project could use, such as a tree, a surface, a car, or a lighting effect.
 - **In the project**: anything tied to one place or one game, such as a building's dimensions, a booth layout, or game rules.
 
-The engine never imports from a project. How to add parts is described in `docs/assets.md`, `docs/vehicles.md`, `docs/scenes.md`, `docs/car-parts.md` and `docs/characters.md` (in Thai).
+The engine never imports from a project. How to add parts is described in `docs/assets.md`, `docs/vehicles.md`, `docs/scenes.md`, `docs/car-parts.md`, `docs/characters.md` and `docs/sculpting.md` (in Thai).
 
 ## Accuracy
 

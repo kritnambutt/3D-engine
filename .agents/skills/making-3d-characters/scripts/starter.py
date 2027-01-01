@@ -26,7 +26,7 @@ FOOT = [((17.7, 2, 62), 7.6, 7.6), ((17.4, 1.6, 44), 7.4, 8.2), ((17.2, -1, 28),
 SHOULDER, ELBOW, WRIST, KNUCKLE = (36, -6, 466), (66, -8, 404), (104, -7, 342), (123, -8, 313)
 # the bare body, in a plain inner suit. The chest is flat in `torso` and put on by `bust` (x, z, width, height, depth), so that a slider can change it
 FIGURE = dict(torso=[(318, 14, -18, 12), (326, 27, -30, 18), (338, 35, -39, 24), (354, 36, -43, 25), (366, 33, -44, 21), (382, 29, -40.6, 12), (398, 27.6, -40, 9), (416, 30, -41, 10), (430, 32.4, -42, 12), (444, 33.4, -41, 13.6), (456, 33, -36, 13.6), (468, 29.6, -27, 11.6), (474, 20, -21.6, 8), (480, 12.6, -18.8, 4.6), (487, 9.4, -15, 1.6)], bust=(14.5, 432, 11.5, 13.5, 7.),
-              neck=[((0, -7, 474), 11.4), ((0, -7.4, 490), 10.6), ((0, -6.6, 508), 11.2), ((0, -4, 524), 10.4)], arm=[((25, -5, 463), 9), ((36, -6, 462), 12), ((43, -6.4, 450), 11.4), ((49, -7, 437), 10), ((66, -8, 404), 8.2), ((82, -8, 378), 7.6), ((97, -7.4, 354), 6)], leg=LEG, foot=FOOT, wrist=WRIST, knuckle=KNUCKLE)
+              neck=[((0, -7, 474), 11.4), ((0, -7.4, 490), 10.6), ((0, -6.6, 508), 11.2), ((0, -4, 524), 10.4)], arm=[((25, -5, 463), 9), ((36, -6, 462), 12), ((43, -6.4, 450), 11.4), ((49, -7, 437), 10), ((66, -8, 404), 8.2), ((82, -8, 378), 7.6), ((97, -7.4, 354), 6), ((105, -7, 340.4), 5.5)], leg=LEG, foot=FOOT, wrist=WRIST, knuckle=KNUCKLE)
 #          path of (angle at the crown .. tip, height), half widths, lift, strands. The lowest layer first: stack() lays the next one on top
 FRINGE = [([(-1.1, 596), (-1.42, 578), (-1.56, 548), (-1.60, 512)], [4, 10, 11, 5], .8, [5, 6, 5]), ([(1.1, 596), (1.42, 578), (1.56, 548), (1.60, 512)], [4, 10, 11, 5], .8, [5, 6, 5]), ([(-.20, 596), (-.34, 576), (-.44, 552), (-.52, 533)], [3, 9, 9.5, 5], .8, [4, 5, 4]), ([(.24, 596), (.36, 576), (.44, 552), (.50, 534)], [3, 9, 9.5, 5], .8, [4, 5, 4]), ([(0., 597), (.02, 577), (0., 554), (-.04, 536)], [3, 8, 8.5, 4], 1., [4, 5, 3]),
           ([(-.60, 596), (-.76, 576), (-.94, 548), (-1.04, 526)], [3, 9, 9.5, 5], 1.6, [5, 6, 4]), ([(.60, 596), (.76, 576), (.94, 548), (1.02, 527)], [3, 9, 9.5, 5], 1.6, [5, 6, 4]), ([(-.95, 594), (-1.18, 568), (-1.38, 532), (-1.36, 507)], [3, 8, 7.5, 3], 2.4, [4, 6]), ([(.95, 594), (1.18, 568), (1.38, 532), (1.34, 508)], [3, 8, 7.5, 3], 2.4, [4, 6]),
@@ -47,15 +47,16 @@ def head():
     for s in (-1, 1): t = np.linspace(0, 2 * np.pi, 24, endpoint=False); m.grid(np.stack([np.stack([s * (w + 2.2 * np.sin(t) * 0), 2 + r * 5.2 * np.cos(t) + 1.5 * np.sin(t) * r, 529 + r * 9 * np.sin(t)], -1) for w, r in ((26 * np.ones(24), .9), (31 * np.ones(24), 1.), (32.2 * np.ones(24), .8), (31.2 * np.ones(24), .45))]), close=True, cap=True)
     m.make()
 def hair():
+    top = lambda P, W: dict(path=[(P[0][0], 599)] + P, W=[W[0] * .5] + W)        # every lock starts at the very top, so the cap doesn't show when she nods
     h = shell(SKULL, 2.15); a = np.linspace(0, 2 * np.pi, 72, endpoint=False); fr = np.cos(a)
     # a cap under the locks, open at the forehead, so no skin shows between them
     P = []
     for z in np.linspace(510, 597, 36): lim = np.radians(78) if z < 560 else 0; q = (a + np.pi) % (2 * np.pi) - np.pi; q = np.where(np.abs(q) < lim, np.sign(q + 1e-9) * lim, q); r = h(q, z, -4.5); r[:, 1] = np.where(np.abs(q) <= lim + .001, np.maximum(r[:, 1], -8), r[:, 1]) if lim else r[:, 1]; n = np.clip((z - 508) / 34, 0, 1) ** .6; r[:, 1] = np.where(r[:, 1] > 0, r[:, 1] * n, r[:, 1]); r[:, 0] *= .7 + .3 * n; P.append(r)      # it runs in at the nape, for the moment when the hair flies up
     Mesh('Hair_Cap', 'Hair', np.array(HAIR) * .74, outline=0, group='Hair').grid(np.array(P), close=True, cap=True).make()
     b = Mesh('Hair_Back', 'Hair', HAIR, group='Hair', shadow=.4)
-    for i, (a0, a1, z, w) in enumerate(BACK): k.scalp_clump(b, h, [(a0, 597), (a0, 583), (a0, 560), (a0, 535), ((a0 + a1) / 2, 512), (a1, z)], [3, 6.5, w * .9, w, w * .92, 5], lift=1.5 + .8 * (i % 2), n=[5, 7, 6], split=.62, seed=i)
+    for i, (a0, a1, z, w) in enumerate(BACK): k.scalp_clump(b, h, **top([(a0, 597), (a0, 583), (a0, 560), (a0, 535), ((a0 + a1) / 2, 512), (a1, z)], [3, 6.5, w * .9, w, w * .92, 5]), lift=1.5 + .8 * (i % 2), n=[5, 7, 6], split=.62, seed=i)
     b.make(); m = Mesh('Hair_Fringe', 'Hair', HAIR, group='Hair', shadow=.3)
-    for i, (P, W, l, n) in enumerate(FRINGE): k.scalp_clump(m, h, P, W, lift=l, n=n, split=.6 if n in (1, 2) else .68, seed=20 + i)
+    for i, (P, W, l, n) in enumerate(FRINGE): k.scalp_clump(m, h, **top(P, W), lift=l, n=n, split=.6 if n in (1, 2) else .68, seed=20 + i)
     m.make()
 def body(): wear.figure(FIGURE, SKIN, (96, 104, 124), (150, 90, 90))
 def sleeves():
