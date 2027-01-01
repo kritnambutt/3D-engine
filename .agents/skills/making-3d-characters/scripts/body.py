@@ -10,6 +10,7 @@ How it is made: the volumes of the tables (rib cage, hips, chest, limbs, fingers
 always has the same knots (loops round the shoulder, the hip and every finger) is laid on it and drawn even."""
 import numpy as np
 from scipy.spatial import cKDTree
+HAND = dict(size=1., bend=12, curl=(8, 10, 12, 15), front=(-.55, -.83, 0), thumb=(1., 1., 1.), long=1., slim=1., wide=1., fan=1.)
 N, ARM, LEG = 40, 20, 24                             # points in a ring of the trunk, an arm, a leg
 unit = lambda v: np.asarray(v, float) / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 def sm(a, b, t): q = np.clip((np.asarray(t, float) - a) / (b - a), 0, 1); return q * q * (3 - 2 * q)
@@ -49,18 +50,24 @@ class Body:
         for _ in range(fine): s.split(); s.lay(s.F0, 8)
     # ---------- what it is made of ----------
     def hand(s):
-        T = s.T; W, K = np.array(T['wrist'], float), np.array(T['knuckle'], float); o = {**dict(size=1., curl=(2, 5, 10, 16), front=(-.55, -.83, 0), radius=5.4), **(T.get('hand') or {})}; p = unit(K - W); f = np.array(o['front'], float); f = unit(f - p * (f @ p)); n = np.cross(p, f); n *= -np.sign(n[0]) or 1.; L = np.linalg.norm(K - W) / 34 * o['size']; s.W, s.K, s.pfn, s.hl = W, K, (p, f, n), L; J = {}
-        s.palm = [(*(W + p * q * L + f * e * L), a * L, b * L) for q, e, a, b in ((-4, 0, 5.3, 4.9), (4, 0, 5.5, 4.6), (12, .3, 7.4, 4.5), (20, .3, 8.9, 4.0), (28, .1, 9.3, 3.4), (34, 0, 8.8, 2.7))]; s.digits = []
-        for nm, e, ln, r, c, t in (('Index', 6.9, 26, 2.65, o['curl'][0], .07), ('Middle', 2.35, 28.5, 2.7, o['curl'][1], .015), ('Ring', -2.25, 26.5, 2.6, o['curl'][2], -.03), ('Pinky', -6.6, 21, 2.25, o['curl'][3], -.09)):
-            q = B = K + f * e * L - p * (abs(e) * .36) * L; P = [B - p * 7 * L, B]; j = [B]
-            for g, u in zip((c * .4, c, c * 1.5), (.45, .30, .25)): g = np.radians(g); d = unit(np.cos(g) * p + np.sin(g) * n + f * t); P += [q + d * ln * L * u * .5, q + d * ln * L * u]; q = P[-1]; j.append(q)
-            P.append(q + d * r * L * .55); s.digits.append([(*a, b * r * L, b * r * L * .96) for a, b in zip(P, (.9, 1.02, .98, .97, .92, .93, .88, .76, .5))]); J[nm] = j
-        B = W + p * 9 * L + f * 4 * L; P = [B + (p * a + f * b + n * c) * L for a, b, c in ((-5, -2.5, .5), (4, 3.6, 1.4), (12, 7.4, 1.8), (20, 9.7, 1.4), (25, 10.5, 1.), (27, 10.7, .8))]; s.digits.append([(*a, b * L, b * L * .94) for a, b in zip(P, (3.6, 4.5, 3.2, 2.8, 2.2, 1.3))]); J['Thumb'] = P[1:5]; s.J = J
+        """The hand, made the way it is modelled: one finger with a loop at every joint, four of them side by side on an arc, the four drawn back to
+        the wrist as the palm, the web a little in front of the knuckles, and the thumb out of the side of the palm, turned towards it."""
+        T = s.T; W, K = np.array(T['wrist'], float), np.array(T['knuckle'], float); o = {**HAND, **(T.get('hand') or {})}; p = unit(K - W); f = np.array(o['front'], float); f = unit(f - p * (f @ p)); n = np.cross(p, f); n *= -np.sign(n[0]) or 1.; L = np.linalg.norm(K - W) / 34 * o['size']; s.W, s.K, s.pfn, s.hl = W, K, (p, f, n), L; J = {}; s.digits, s.ray, s.stop = [], [], []; w_, lg = o['slim'], o['long']
+        go = lambda g, t=0.: (lambda g: unit(np.cos(g) * p + np.sin(g) * n + f * t))(np.radians(g)); wd = o['wide']; at = lambda a, b, c: W + (p * a + f * b * wd + n * c) * L
+        #                  across, back, towards the palm: where its knuckle sits. length, half width, fan, and how much more it bends than the index
+        for i, (nm, e, ba, dn, ln, r, t, g) in enumerate((('Index', 7., 1., .5, 35, 2.3, .045, 0), ('Middle', 2.35, 0, 0, 38.5, 2.35, .01, 1), ('Ring', -2.3, 1.1, .4, 35.5, 2.25, -.03, 3), ('Pinky', -6.8, 3.4, 1.0, 28.5, 1.95, -.075, 4))):
+            ln, r, t = ln * L * lg, r * L * w_, t * o['fan']; B = K + (f * e * wd - p * ba + n * dn) * L; c = o['curl'][i]; q, P, j = B, [B], [B]
+            for a, u in zip((o['bend'] + g, o['bend'] + g + c, o['bend'] + g + c * 1.7), (.46, .29, .25)): d = go(a, t); P += [q + d * ln * u * .5, q + d * ln * u]; q = P[-1]; j.append(q)
+            P[-2:] = [q - d * r * 1.9, q - d * r * .66]; s.digits.append([(*a, b * r, b * r * .97) for a, b in zip(P, (1.08, 1.0, 1.0, .95, .92, .87, .68))]); J[nm] = j; d = go(o['bend'] + g, t); web = .19 * ln
+            s.ray.append([(*a, b * L, h * L) for a, b, h in ((at(6, e * .44, .2), 1.9 * wd, 2.9), (at(17, e * .78, .3), 2.9 * wd, 3.3), (B + n * .35 * L, 1.14 * r / L, 3.2), (B + d * web * .5 + n * .3 * L, 1. * r / L, 2.6), (B + d * web + n * .4 * L, .84 * r / L, 1.6))])
+        y, x, l = o['thumb']; P = [at(a if a < 14 else 13 + (a - 13) * l, b * y, c * x) for a, b, c in ((4, 1.6, 1.2), (13, 6., 4.6), (21.3, 9.8, 7.8), (26.8, 11.5, 9.1), (31.7, 12.7, 10.1), (36.1, 13.6, 10.7), (40.5, 14.1, 11.05))]; s.digits.append([(*a, b * L * w_, b * L * w_ * .95) for a, b in zip(P, (3.1, 4.2, 3.3, 2.85, 2.75, 2.6, 1.9))]); J['Thumb'] = [P[1], P[2], P[4], P[6] + unit(P[6] - P[5]) * 1.9 * L]; s.J = J
+        d = go(o['bend'] + 1); s.palm = [(*a, b * L, h * L) for a, b, h in ((at(-4, 0, 0), 5.3 * wd, 4.8), (at(4, 0, 0), 5.5 * wd, 4.4), (at(12, .3, .3), 7.4 * wd, 4.), (at(20, .3, .3), 8.8 * wd, 3.7), (at(28, .2, .2), 9.4 * wd, 3.4), (at(34, 0, .3), 9.2 * wd, 3.1), (K + d * 8 * L, 8.4 * wd, 2.3))]
+        s.heel = [(*at(8, -3.4, 1.), 2.6 * L), (*at(16, -5.5, 1.7), 3.1 * L), (*at(25, -6.3, 1.6), 2.7 * L), (*at(32, -6.5, 1.2), 2. * L)]; s.cup = [(*at(13, .2, 7.6), 2.6 * L, 2.2 * L), (*at(21, -.3, 7.4), 4.2 * L, 3.2 * L), (*at(28, -.3, 7.7), 3.6 * L, 2.6 * L)]
     def volumes(s, o):
         """section -> the surface its points lie on. o: sliders for the chest and the thickness of arms and legs."""
         T = s.T; bust, ka, kl = o.get('bust', 1.), o.get('arms', 1.), o.get('legs', 1.); M = np.array([-1., 1, 1]); two = lambda g, p, r: melt(g(p), g(p * M), r); z, w, f, b = sorted(T['torso'])[-1]; m = (f + b) / 2; tr = Trunk([*T['torso'], (z + 7, w * .8, m + .8 * (f - m), m + .8 * (b - m)), (z + 15, w * .5, m + .5 * (f - m), m + .5 * (b - m))]);      # the top runs out inside the neck
         rows = lambda R, q=1.: [(*c, *(np.array(r) * q)) for c, *r in R]
-        arm = Limb(rows(T['arm'], ka) + s.palm, s.pfn[1], 1.5); leg = Limb(rows(T['leg'], kl) + rows(T['foot']), (1, 0, 0)); neck = Limb(rows(T['neck'])); hd = s.head; dig = [Limb(d, s.pfn[1], 1.) for d in s.digits]; sh = np.array(T['arm'][1][0], float); X, Z = sh[0], sh[2]
+        arm = Limb(rows(T['arm'], ka) + s.palm[:2] + [(*(s.W + s.pfn[0] * q * s.hl), a * s.hl, b * s.hl) for q, a, b in ((12, 5.6, 3.6), (19, 4.4, 2.6))], s.pfn[1], 1.5); leg = Limb(rows(T['leg'], kl) + rows(T['foot']), (1, 0, 0)); neck = Limb(rows(T['neck'])); hd = s.head; dig = [Limb(d, s.pfn[1], 1.) for d in s.digits]; ray = [Limb(d, s.pfn[1], 1.) for d in s.ray]; heel, cup = Limb(s.heel, s.pfn[1], 1.), Limb(s.cup, s.pfn[1], 1.); sh = np.array(T['arm'][1][0], float); X, Z = sh[0], sh[2]
         # the chest: a round cup, and a slope that runs into it from above
         bx, bz, bw, bh, bd = T['bust']; g = bust ** .5; zc = np.array([bz]); y0 = float(tr.ring(np.arcsin(min(.95, bx / tr.at(zc)[0, 0]) ** (tr.p / 2)), zc)[0][1]); ry = 1.1 * bw * g; cup = Egg((bx * (1 + .05 * (g - 1)), y0 - bd * bust + ry, bz - 1.5 * (g - 1)), (bw * g, ry, bh * g), (-8, 10))
         def slope(p): x, z = np.abs(p[:, 0]) - bx * .97, p[:, 2] - bz - .55 * bh; h = .62 * bd * bust * np.exp(-(x / (1.12 * bw)) ** 2 - (z / np.where(z > 0, 1.25 * bh, .9 * bh)) ** 2) * sm(0, -12, p[:, 1] + 14); q = p.copy(); q[:, 1] += h; return q
@@ -76,14 +83,15 @@ class Body:
         def hip(p, d, a): r = 4 + 9 * sm(T['torso'][0][0] - 14, T['torso'][0][0] + 18, p[:, 2]); return melt(d, a, r)
         def whole(p): d = trunk(p); d = joint(p, d); return hip(p, d, two(leg, p, 2.5))
         def side(p): return hip(p, trunk(p), leg(p))
-        def hand(p):
-            d = melt(arm(p), dig[4](p), 5)
-            for g in dig[:4]: d = melt(d, g(p), 2.2)
-            return d
-        F = dict(trunk=whole, head=trunk, arm=lambda p: joint(p, trunk(p)), leg=side, hand=hand, thumb=lambda p: melt(arm(p), dig[4](p), 5)); [F.__setitem__(f'finger{i}', lambda p, g=dig[i]: melt(arm(p), g(p), 2.2)) for i in range(4)]; s.tr, s.neckline, s.armline, s.legline = tr, neck, arm, leg; return F
+        def palm(p):
+            d = ray[0](p)
+            for g in ray[1:]: d = melt(d, g(p), 4.)
+            d = melt(melt(arm(p), d, 5.), heel(p), 5.); return melt(carve(d, cup(p), 4.), dig[4](p), 5.5 - 4.5 * sm(21, 28, (p - s.W) @ s.pfn[0] / s.hl))      # past its web the thumb is free of the palm
+        def hand(p): d = palm(p); return np.min([melt(d, g(p), 2.2) for g in dig[:4]], 0)        # a finger flows into the palm and never into the next finger
+        F = dict(trunk=whole, head=trunk, arm=lambda p: joint(p, trunk(p)), leg=side, hand=hand, thumb=palm); [F.__setitem__(f'finger{i}', lambda p, g=dig[i]: melt(palm(p), g(p), 2.2)) for i in range(4)]; s.tr, s.neckline, s.armline, s.legline = tr, neck, arm, leg; return F
     # ---------- the net ----------
     def net(s):
-        s.volumes({}); T = s.T; s.head = __import__('head').Head(T, s.neckline) if T.get('head') else None; P, sec, F, pin, tips, mark = [], [], [], [], [], {}; tr = s.tr; sh = np.array(T['arm'][1][0], float); z0 = T['torso'][0][0]; zt = T['torso'][-1][0]; a = np.arange(N) * 2 * np.pi / N
+        s.volumes({}); T = s.T; s.head = __import__('head').Head(T, s.neckline) if T.get('head') else None; P, sec, F, pin, tips, mark, rail = [], [], [], [], [], {}, {}; tr = s.tr; sh = np.array(T['arm'][1][0], float); z0 = T['torso'][0][0]; zt = T['torso'][-1][0]; a = np.arange(N) * 2 * np.pi / N
         def put(Q, name): i = len(P); P.extend(np.asarray(Q, float)); sec.extend([name] * len(Q)); return list(range(i, i + len(Q)))
         def band(A, B, flip=False):
             for i in range(len(A)): j = (i + 1) % len(A); f = [A[i], A[j], B[j], B[i]]; F.append(f[::-1] if flip else f)
@@ -129,21 +137,26 @@ class Body:
             c = lambda j: j if q > 0 else (N - j) % N; e = 1 if q > 0 else 0
             loop = [R[r0 + i][c(c0)] for i in range(6)] + [R[r0 + 6][c(c0 + i)] for i in range(4)] + [R[r0 + 6 - i][c(c1)] for i in range(6)] + [R[r0][c(c1 - i)] for i in range(4)]
             A = s.armline.Q; k = np.argmin(np.linalg.norm(A[:, :3] - sh, axis=1)); e = np.argmin(np.linalg.norm(A[:, :3] - W, axis=1)); m = np.linspace(k + 2, e - 2, 26).round().astype(int); rings = out(loop, A[m], q, 'arm', q > 0)
-            # palm: back 0..8, side 9, inside 10..18, side 19 (towards the thumb)
-            E = [np.array(x[:3]) for x in s.palm]; H = curve(np.array(s.palm), 9)[2:]; th = np.radians(18 * (np.arange(20) + 1)); ov = lambda h: np.array(h[:3]) + h[3] * np.cos(th)[:, None] * f - h[4] * np.sin(th)[:, None] * n_; w = np.array([P[i] for i in rings[-1]]) * [q, 1, 1]; w = w - w.mean(0); o0 = ov(H[0]); o0 = o0 - o0.mean(0)
-            best = min(((np.linalg.norm(w[(sg * np.arange(20) + k) % 20] - o0, axis=1).sum(), sg, k) for sg in (1, -1) for k in range(20))); ix = (best[1] * np.arange(20) + best[2]) % 20; old = [rings[-1][i] for i in ix]; fl = (q > 0) == (best[1] > 0); PR = [old]
-            for h in H: new = put(ov(h) * [q, 1, 1], 'hand'); PR.append(new)
-            tb = 2                                   # the thumb grows out of the side of the palm, two rows high
+            # the palm is the four fingers drawn back to the wrist. Loops of 20: back 0..8, side 9, inside 10..18, side 19 (towards the thumb)
+            U = np.stack([curve(np.array(r), 41) for r in s.ray]); th = np.radians(18 * (np.arange(20) + 1)); t = 1.5 - 2.15 * np.cos(th); i0 = np.clip(t.astype(int), 0, 2); g = (t - i0)[:, None]; ov = lambda u: (lambda X: X[:, :3] - X[:, 4:] * np.sin(th)[:, None] * n_)(U[i0, u] * (1 - g) + U[i0 + 1, u] * g); H = [ov(u) for u in (2, 9, 15, 21, 27, 34, 40)]; w = np.array([P[i] for i in rings[-1]]) * [q, 1, 1]; w = w - w.mean(0); o0 = H[0] - H[0].mean(0)
+            best = min(((np.linalg.norm(w[(sg * np.arange(20) + k) % 20] - o0, axis=1).sum(), sg, k) for sg in (1, -1) for k in range(20))); ix = (best[1] * np.arange(20) + best[2]) % 20; old = [rings[-1][i] for i in ix]; fl = (q > 0) == (best[1] > 0); PR = [old] + [put(h * [q, 1, 1], 'hand') for h in H]
+            tb = 2                                   # the thumb grows out of the side of the palm, two rows high, a little on the inside
             for i in range(len(PR) - 1):
                 for j in range(20):
-                    if tb <= i < tb + 2 and j in (18, 19): continue
+                    if tb <= i < tb + 2 and j in (17, 18): continue
                     g = [PR[i][j], PR[i][(j + 1) % 20], PR[i + 1][(j + 1) % 20], PR[i + 1][j]]; F.append(g[::-1] if fl else g)
-            hole = [PR[tb][18], PR[tb][19], PR[tb][0], PR[tb + 1][0], PR[tb + 2][0], PR[tb + 2][19], PR[tb + 2][18], PR[tb + 1][18]]; D = curve(np.array(s.digits[4]), 12); tip = out(hole, D[4:], q, 'thumb', fl)[-1]
             def close(r, c, name, flip): i = put([np.asarray(c) * [q, 1, 1]], name)[0]; pin.extend([*r, i]); tips.append(i); F.extend([(lambda g: g[::-1] if flip else g)([r[a], r[(a + 1) % 8], r[(a + 2) % 8], i]) for a in (0, 2, 4, 6)])
-            close(tip, D[-1, :3] + unit(D[-1, :3] - D[-2, :3]) * D[-1, 3], 'thumb', fl); B = PR[-1]; web = [B[19]] + [put([(np.array(P[B[2 * i]]) + P[B[18 - 2 * i]]) / 2], 'hand')[0] for i in (1, 2, 3)] + [B[9]]
-            for i in range(4): r = [B[2 * i], B[2 * i + 1], B[2 * i + 2], web[i + 1], B[16 - 2 * i], B[17 - 2 * i], B[18 - 2 * i], web[i]]; D = curve(np.array(s.digits[i]), 13); tip = out(r, D[4:], q, f'finger{i}', fl)[-1]; close(tip, D[-1, :3] + unit(D[-1, :3] - D[-2, :3]) * D[-1, 3], f'finger{i}', fl)
+            def digit(loop, i, at, name, free=0):            # loops at, before and after every joint, so that it bends there
+                D = np.array(s.digits[i]); D = curve(D, 200); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(D[:, :3], axis=0), axis=1))]; ix = np.searchsorted(l, at).clip(1, 198); t = frames(D); r = D[-1, 3]; tip = D[-1, :3] + t[-1] * r; end = np.r_[D[-1, :3] + t[-1] * r * .5, r * .87, r * .87]; L = out(loop, np.r_[D[ix], [end]], q, name, fl); ix = np.r_[ix, 199]; D = np.r_[D[:199], [end]]; [rail.__setitem__(v, (*(D[j, :3] * [q, 1, 1]), *(t[j] * [q, 1, 1]))) for j, r in zip(ix[free:], L[free:]) for v in r]; close(L[-1], tip, name, fl); return L, D[ix], t[ix]
+            way = lambda Q: np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.array(Q)[:, :3], axis=0), axis=1))]
+            a, b, c_, e = way(s.digits[4])[[1, 2, 4, 6]]; hole = [PR[tb][17], PR[tb][18], PR[tb][19], PR[tb + 1][19], PR[tb + 2][19], PR[tb + 2][18], PR[tb + 2][17], PR[tb + 1][17]]; r, d, t = digit(hole, 4, (b - 2.5 * L_, b - .3 * L_, b + 2. * L_, c_ - 2.4 * L_, c_, c_ + 2.4 * L_, e - .2 * L_), 'thumb', 2)
+            for v, v1 in zip(hole, r[0]): P[v] = np.array(P[v1]) + ((np.array(P[v1]) * [q, 1, 1] - d[0, :3]) * .25 - t[0] * 4 * L_) * [q, 1, 1]      # its opening starts round the root of the thumb
+            B = PR[-1]; web = [B[19]] + [put([(np.array(P[B[2 * i]]) + P[B[18 - 2 * i]]) / 2], 'hand')[0] for i in (1, 2, 3)] + [B[9]]
+            for i in (1, 2, 3): a, b = np.array(s.ray[i - 1][-1][:3]), np.array(s.ray[i][-1][:3]); [rail.__setitem__(v, (*((a + b) / 2 * [q, 1, 1]), *(unit(a - b) * [q, 1, 1]))) for v in (B[2 * i], web[i], B[18 - 2 * i])]      # the web stays in the middle between two fingers
+            for i in range(4):
+                a, b, e = way(s.digits[i])[[2, 4, 6]]; r = s.digits[i][2][3]; digit([B[2 * i], B[2 * i + 1], B[2 * i + 2], web[i + 1], B[16 - 2 * i], B[17 - 2 * i], B[18 - 2 * i], web[i]], i, (.79 * a, a - .8 * r, a, a + .95 * r, b - .9 * r, b, b + .9 * r, e - .1 * r), f'finger{i}')
             r = [R[0][c(j)] for j in range(N // 2 + 1)] + [st[2], st[1], st[0]]; path = s.legline.Q; path = curve(path[np.argmin(np.abs(path[:, 2] - (z0 - 12)))::4, :4], 62); rings = out(r, path, q, 'leg', q < 0); lid(rings[-1], 'leg', q < 0)
-        s.P = np.array(P); s.sec = np.array(sec); s.F = np.array(F); u = np.unique(s.F); new = np.full(len(s.P), -1); new[u] = np.arange(len(u)); s.P, s.sec, s.F = s.P[u], s.sec[u], new[s.F]; s.pin, s.tips = new[pin], new[tips]; s.mark = np.zeros((len(u), 4)); [s.mark.__setitem__(new[i], m) for i, m in mark.items() if new[i] >= 0]; s.link(); s.turn()
+        s.P = np.array(P); s.sec = np.array(sec); s.F = np.array(F); u = np.unique(s.F); new = np.full(len(s.P), -1); new[u] = np.arange(len(u)); s.P, s.sec, s.F = s.P[u], s.sec[u], new[s.F]; s.pin, s.tips = new[pin], new[tips]; s.mark = np.zeros((len(u), 4)); [s.mark.__setitem__(new[i], m) for i, m in mark.items() if new[i] >= 0]; s.rail = np.zeros((len(u), 7)); [s.rail.__setitem__(new[i], (1, *m)) for i, m in rail.items()]; s.link(); s.turn()
     def link(s, twin=None):
         E = np.sort(np.concatenate([s.F[:, [i, (i + 1) % 4]] for i in range(4)]), 1); s.E, s.inv, s.cnt = np.unique(E, axis=0, return_inverse=True, return_counts=True); s.inv = s.inv.ravel(); s.deg = np.bincount(s.E.ravel(), minlength=len(s.P))
         if twin is None: m = cKDTree(s.P).query(s.P * [-1, 1, 1]); assert m[0].max() < .01, m[0].max(); twin = m[1]
@@ -164,7 +177,8 @@ class Body:
             if s.sec[e[0]] != s.sec[e[1]]: a, b = s.sec[e]; name[n + i] = next((q for q in ('cap', 'ear', 'head') if q in (a, b) and s.head), a if (a.startswith(('fin', 'thu')) or b == 'trunk') else b)
         def mean(ix): q = s.mark[ix]; on = (q[:, :, 0] == q[:, :1, 0]).all(1) & (q[:, 0, 0] > 0); v = q[:, :, 2:].sum(1); l = np.linalg.norm(v, axis=1); return np.c_[q[:, 0, 0], q[:, :, 1].mean(1), v / np.maximum(l, 1e-9)[:, None] * (l > .3)[:, None]] * on[:, None]
         t = s.twin; find = lambda A, B: (lambda o: o[np.searchsorted(A[o], B)])(np.argsort(A)); key = lambda e: (lambda e: e[:, 0] * n + e[:, 1])(np.sort(e, 1)); face = lambda f: (lambda f: (f[:, 0] * n + f[:, 1]) * n + f[:, 2])(np.sort(f, 1).astype(np.int64)); tw = np.r_[t, n + find(key(s.E), key(t[s.E])), n + m + find(face(s.F), face(t[s.F]))]
-        s.mark = np.concatenate([s.mark, mean(s.E), mean(s.F)]); s.F = np.concatenate([np.stack([s.F[:, i], I[:, i], c, I[:, i - 1]], 1) for i in range(4)]); s.P = np.concatenate([s.P, ec, fc]); s.sec = name; s.link(tw)
+        def track(ix): q = s.rail[ix]; return np.c_[np.ones(len(q)), q[:, :, 1:4].mean(1), unit(q[:, :, 4:].mean(1))] * ((q[:, :, 0] > 0).all(1) & (np.linalg.norm(q[:, :, 4:].mean(1), axis=1) > .8))[:, None]
+        s.mark = np.concatenate([s.mark, mean(s.E), mean(s.F)]); s.rail = np.concatenate([s.rail, track(s.E), track(s.F)]); s.F = np.concatenate([np.stack([s.F[:, i], I[:, i], c, I[:, i - 1]], 1) for i in range(4)]); s.P = np.concatenate([s.P, ec, fc]); s.sec = name; s.link(tw)
     def onto(s, F, P, ix, turns=2):                  # along the slope onto the surface
         X = P[ix].copy(); H = np.array([[1, -1, -1], [-1, -1, 1], [-1, 1, -1], [1, 1, 1]]) * .25; G = np.zeros_like(X); sec = s.sec[ix]
         for nm in np.unique(sec):
@@ -175,9 +189,12 @@ class Body:
         return X, unit(G)
     def lay(s, F, rounds):
         P = s.P.copy(); h = s.half; mir = lambda X: (X.__setitem__((s.mid, 0), 0.), X.__setitem__(s.twin[h], X[h] * [-1, 1, 1]), X)[-1]; cap = s.sec == 'cap'; hold = (lambda P: s.head.hold(P, s.mark)) if s.head else lambda P: P; X, G = s.onto(F, P, h, 4); P[h] = X; P = hold(mir(P))
+        A = s.rail[h]; on = A[:, :1] * 1.; along = lambda V: (V * A[:, 4:]).sum(1, keepdims=True) * A[:, 4:] * on
         for r in range(rounds):
-            D = s.mean(P) - P; D[s.pin] = 0; D = D[h]; X, G = s.onto(F, P, h, 1); D = D - G * (D * G).sum(1, keepdims=True); P[h] = X + .55 * D; P = hold(mir(P))
-        X, G = s.onto(F, P, h, 4); P[h] = X; s.P = P = hold(mir(P))
+            D = s.mean(P) - P; D[s.pin] = 0; D = D[h]; D = D - along(D) + along(A[:, 1:4] - P[h]); X, G = s.onto(F, P, h, 1); D = D - G * (D * G).sum(1, keepdims=True); P[h] = X + .55 * D; P = hold(mir(P))
+        X, G = s.onto(F, P, h, 4); P[h] = X; s.P = P = hold(mir(P)); Q = np.abs(P) * (1, 0, 0) + P * (0, 1, 1); e = np.array([r[-1][:3] for r in s.ray]); w = .5 * sm(4.2 * s.hl, 1.8 * s.hl, cKDTree(np.r_[(e[1:] + e[:-1]) / 2 + s.pfn[0] * 1.6 * s.hl, [(np.array(s.digits[4][2][:3]) + s.ray[0][2][:3]) / 2]]).query(Q)[0])[:, None]
+        for _ in range(8): P += w * (s.mean(P) - P)      # the webs between the fingers and at the thumb are brushed smooth
+        s.P = P = mir(P)
         if s.head:                                   # the corner under the chin, where the neck comes in, is smoothed once more
             c, k = s.head.z0, s.head.k; w = (.6 * sm(c - 10 * k, c - 5 * k, P[:, 2]) * sm(c + 7 * k, c + 3 * k, P[:, 2]) * sm(-4 * k, -9 * k, P[:, 1]) * sm(-31 * k, -25 * k, P[:, 1]) * (s.mark[:, 0] == 0))[:, None]
             for _ in range(8): P += w * (s.mean(P) - P)
