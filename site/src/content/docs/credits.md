@@ -14,6 +14,7 @@ These parts come from others:
 - **Always-lit face and swinging hair:** worked out after reading [anime-pilot](https://github.com/andrewtdiz/anime-pilot) by Andrew DiZenzo, MIT. The code, the numbers and the drawings here are our own.
 - **Sound recording:** the electric motor is from [30 CC0 SFX loops](https://opengameart.org/content/30-cc0-sfx-loops) by rubberduck, CC0 1.0. The other sounds are made in code.
 - **Rendering:** [Three.js](https://threejs.org/).
+- **Compression of the model on the sculpting page:** [meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine, MIT.
 - **This website:** [Astro Starlight](https://starlight.astro.build/).
 
 Car and brand names belong to their owners. This project is not connected to any car maker.
