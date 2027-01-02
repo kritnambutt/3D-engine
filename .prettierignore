@@ -1,0 +1,9 @@
+node_modules/
+dist/
+export/
+site/
+pnpm-lock.yaml
+*.webp
+*.glb
+*.bin
+src/audio/samples/

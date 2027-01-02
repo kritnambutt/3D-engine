@@ -123,7 +123,7 @@ npm install @kritnambutt/3d-engine-kit three
 
 This gets the newest version. You need Node.js 20 or later and Three.js 0.180 or later. `pnpm add`, `yarn add` and `bun add` work the same way. The [Install page](https://3d-engine.yoplayground.com/start/install/) covers Vite, Next.js, webpack and TypeScript.
 
-Import by path. `@kritnambutt/3d-engine-kit/…` points at `src/…`:
+Import by path. `@kritnambutt/3d-engine-kit/…` points at `src/…`. The grouped entries `@kritnambutt/3d-engine-kit/core`, `/assets`, `/characters`, `/vehicles`, `/look`, `/audio` and `/track` re-export the usual builders and carry TypeScript types. The old file paths still work.
 
 ```js
 import * as THREE from 'three';
@@ -213,6 +213,9 @@ Up to version 0.5 the package was called `3d-engine` and came from GitHub. To mo
 | `pnpm run export:assets` | Saves every other part to `export/assets/`. Run `pnpm run build` first |
 | `pnpm run site:images` | Renders the pictures of the documentation site from the parts themselves. Add names to render only some, such as `tile-trees` or `look-street-case`. Needs Playwright and the packages in `site/` |
 | `pnpm run check:package` | Packs the library the way npm does and installs it in empty projects, with the oldest and the newest supported Three.js. In each one it follows the steps of the first scene page, then the example in the agent skill, and opens both in a browser. Takes about a minute. Needs Playwright |
+| `pnpm run lint` | Runs ESLint on `src/` and `tools/` |
+| `pnpm run format` | Rewrites files with Prettier. Existing sources are not reformatted yet, so a later pass can land on its own |
+| `pnpm run check:types` | Type-checks the new grouped entry points |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
 
 `export:cars` and `export:assets` need Playwright with Chromium. GLB files and `dist/` are not on GitHub because they can be rebuilt.

@@ -24,6 +24,9 @@ pnpm install
 | `pnpm run check:characters` | Tests only the characters, in about five minutes: skin, feet, hands and clothes in every pose and motion clip. To test only some, name them: `node tools/check-characters.mjs praew tawan` |
 | `pnpm run check:anime` | Tests only the [anime parts](/characters/#anime-characters), in about 25 seconds: head shapes, eyeballs that stay in their sockets, lids that close, mouths that open, the nose, hair locks, hats over them, and hair that swings and comes to rest, also in GLB files |
 | `pnpm run check:package` | Packs the library the way npm does, installs it in empty projects with the oldest and the newest supported Three.js, follows the [first scene](/start/first-scene/) page and the example in the agent skill, and opens both in a browser. Takes about a minute and needs [Playwright](https://playwright.dev/) |
+| `pnpm run lint` | Runs ESLint on `src/` and `tools/` |
+| `pnpm run format` | Rewrites files with Prettier. Existing sources stay as they are until a later format pass |
+| `pnpm run check:types` | Type-checks the grouped entry points |
 | `pnpm run match <job.json> <folder>` | Measures a character against a [reference picture](/characters/#matching-a-reference-picture) with OpenCV |
 | `pnpm run check:bikes` | Checks both detail levels, tyre contact, assembly and fleet rendering for all 15 bikes. |
 | `pnpm run export:bikes` | Saves the 15 GLBs with named parts, an Explode animation and `specs.json` to `export/motorcycles/`. Pass IDs to export a subset. |

@@ -24,6 +24,9 @@ pnpm install
 | `pnpm run check:characters` | ตรวจเฉพาะตัวละคร ราว 5 นาที: ผิว เท้า มือ และเสื้อผ้าในทุกท่าและทุกคลิป ถ้าจะตรวจบางตัว ใส่ชื่อต่อท้าย: `node tools/check-characters.mjs praew tawan` |
 | `pnpm run check:anime` | ตรวจเฉพาะ[แนวอนิเมะ](/th/characters/#แนวอนิเมะ) ราว 25 วินาที: รูปหัว ลูกตาในเบ้า เปลือกตาที่ปิดสนิท ปากที่อ้าได้ จมูก ช่อผม หมวกที่ใส่ทับ และผมที่แกว่งแล้วกลับมานิ่ง รวมถึงในไฟล์ GLB |
 | `pnpm run check:package` | แพ็กคลังแบบเดียวกับ npm ติดตั้งในโปรเจกต์เปล่ากับ Three.js รุ่นเก่าสุดที่รองรับและรุ่นล่าสุด ทำตามหน้า[ฉากแรก](/th/start/first-scene/) และฉากตัวอย่างใน skill ของ agent แล้วเปิดในเบราว์เซอร์ ราวหนึ่งนาที ต้องมี [Playwright](https://playwright.dev/) |
+| `pnpm run lint` | ตรวจ ESLint ใน `src/` และ `tools/` |
+| `pnpm run format` | จัดรูปแบบไฟล์ด้วย Prettier ซอร์สเดิมยังไม่ถูกจัดใหม่ จนกว่าจะมีรอบจัดรูปแบบทีหลัง |
+| `pnpm run check:types` | ตรวจชนิดข้อมูลของจุดเข้าแบบกลุ่ม |
 | `pnpm run match <งาน.json> <โฟลเดอร์>` | วัดตัวละครเทียบกับ[ภาพอ้างอิง](/th/characters/#เหลาให้ตรงกับภาพอ้างอิง)ด้วย OpenCV |
 | `pnpm run check:bikes` | ตรวจรูปทรง ล้อ และการประกอบมอเตอร์ไซค์ 15 รุ่น |
 | `pnpm run export:bikes` | บันทึก GLB และสเปกลง `export/motorcycles/` |
