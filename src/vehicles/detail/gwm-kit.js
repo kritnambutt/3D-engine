@@ -1,6 +1,7 @@
 // เครื่องมือที่รถ GWM ใช้ร่วมกัน
-import { loft } from '../detail.js';
-import { mix, line } from './ford-pickup.js';
+import { loft, spread } from '../detail.js';
+import { mix, line, unit } from './ford-pickup.js';
+import { fc } from './mitsu-kit.js';
 const { PI, cos, sin, max, min } = Math;
 // จุดบนเส้นหัก [x, y] ที่ความสูง y (เรียงจากบนลงล่าง)
 export const xAt = (L, y) => { let i = 1; while (i < L.length - 1 && L[i][1] > y) i++; const [a, b] = [L[i - 1], L[i]]; return mix(a[0], b[0], (y - a[1]) / (b[1] - a[1] || 1)); };
@@ -15,3 +16,14 @@ export const clock = (a0, ...R) => R.map(r => r.map(([a, q]) => { const d = (a -
 export const clampT = (t, a, b) => min(1, max(0, (t - a) / (b - a)));
 // ลบมุมรูปปิดสองรอบ (ฝาเติมน้ำมันที่วัดมาเป็นจุดห่าง ๆ)
 export const soft = (L, n = 2) => n ? soft(L.flatMap((a, i) => { const b = L[(i + 1) % L.length]; return [.25, .75].map(t => [mix(a[0], b[0], t), mix(a[1], b[1], t)]); }), n - 1) : L;
+// ขอบบนกันชนที่ยื่นเป็นชั้น: เดินตามผิวกันชนที่ระดับ y0 ขึ้นไปถึง top แล้วพับเข้าหาตัวถัง
+export const ledge = (b, path, L, top, n, d) => loft(b, 'plastic', path(L, n).map(q => { const h = unit([q.n[0], 0, q.n[2]]), t = top(q.p), y0 = q.p[1], e = (o, y) => [q.p[0] + h[0] * o, y, q.p[2] + h[2] * o]; return [e(-.004, y0), e(.0015, y0 + .002), e(.002, t - .022), e(-.005, t - .008), e(-.02, t), e(-d, t + .002)]; }), { cut: [1, 2, 4], c: [0, .5, 0] });
+// แถบหนาวางบนผิว: L = [[จุดล่าง], [จุดบน], สูง]…
+export const slab = (b, k, at, L, e = .15) => { const w = (a, c, t) => at(mix(a[0], c[0], t), mix(a[1], c[1], t)), R = L.map(([a, c, h]) => [up(w(a, c, 0), -.006), up(w(a, c, .02), h * .7), up(w(a, c, e), h), up(w(a, c, 1 - e), h), up(w(a, c, .98), h * .7), up(w(a, c, 1), -.006)]), m = R[R.length >> 1]; return loft(b, k, R, { cut: [1, 2, 3, 4], c: m[0].map((v, i) => (v + m[5][i]) / 2) }); };
+// เบ้าโค้งหลังมือจับ: รูบนผิวจาก draw 'cup' แล้วบุด้วยชามสีรถ
+export const bowl = (g, at, E, deep) => { const o = E.reduce((s, q) => [s[0] + q[0] / E.length, s[1] + q[1] / E.length], [0, 0]), c = at(...o).p, R = E.concat([E[0]]), m = 6; loft(g, 'paint', Array.from({ length: m + 1 }, (_, i) => { const t = max(.02, i / m); return R.map(([x, y]) => { const q = at(mix(o[0], x, t), mix(o[1], y, t)); return up(q, -deep * (1 - t ** 3)); }); }), { c: c.map((v, i) => v - at(...o).n[i]) }); };
+// โป่งล้อพลาสติก: ลาดจากผิวรถออกไปสันที่ x แล้วพับเข้าซุ้ม ขอบในเป็นคิ้ว p
+export const flare = (H, b, A, [O, T, I, cut], hi, za) => { const n = hi ? 30 : 10, [o, t, i] = [O, T, I].map(L => spread(L, n)), R = t.map((m, j) => { const a = A(...o[j]).p, e = min(1, 4 * min(j, n - j) / n), X = mix(.938, .967, e), s = (f, x) => [x, mix(o[j][1], m[1], f), mix(o[j][0], m[0], f)], v = [i[j][0] - m[0], i[j][1] - m[1]], w = (f, x) => [x, m[1] + v[1] * f, m[0] + v[0] * f]; return { z: m[0], r: [[a[0] - .006, o[j][1], o[j][0]], s(.03, a[0] + .008), s(.5, mix(a[0], X, .62)), s(.93, X - .004), w(0, X), w(.12, X - .004), w(.9, X + .002), w(1, X - .004), w(1.02, X - .07)] }; });
+  const k = cut ? R.findIndex(r => r.z <= cut) : 0, u = k && (R[k - 1].z - cut) / (R[k - 1].z - R[k].z), E = k && { r: R[k].r.map((p, j) => p.map((v, a) => mix(R[k - 1].r[j][a], v, u))) };
+  for (const [g, L] of k ? [[H.doorR, [...R.slice(0, k), E]], [b, [E, ...R.slice(k)]]] : [[b, R]]) if (L.length > 1) loft(g, 'plastic', L.map(r => r.r), { cut: [1, 4, 5, 6, 7], c: [.6, .4, za] });
+  for (const [g, e, d] of [[b, R[0], 1], [b, R[n], -1]]) fc(cut && d > 0 ? H.doorR : g, 'plastic', e.r, [0, -1, d * .5]); };
