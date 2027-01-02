@@ -75,13 +75,17 @@ Two small lips, sculpted, with a real cut between them. In colour they are hardl
 - Outlines are thin and take a dark tone of the colour beside them, not black.
 - Skirts have real folds at the hem. Trims, ribbons, gems and patterns are part of the likeness: a dress without them looks like another dress.
 
-## Hands, legs, shoes
+## Arms, hands, legs, feet
 
+- **Arms have flesh.** The upper arm is about as thick as the neck and tapers softly to the wrist. The shoulder slopes from the neck and rounds over into the arm, without a ball. Slim is fine, bony is not.
 - Hands are relaxed: long slim fingers that taper to a round tip, bend at the knuckles, curl a little, more towards the little finger, and lie close together. No flat paddle, no spread star, no thick sausages.
-- **The back of the hand is one smooth arch that runs on into the fingers,** and the palm is hollow. The thumb comes out of the side near the wrist and is turned towards the palm, not a fifth finger beside the others. Between the fingers the skin dips down to the web.
+- **The back of the hand is one smooth arch that runs on into the fingers,** and the palm has its pads: the ball of the thumb, the edge of the hand, a roll below the fingers, and a hollow between them. The thumb comes out of the side near the wrist and is turned towards the palm, not a fifth finger beside the others. Between the fingers the skin dips down to the web.
 - The wrist is slim and runs into the hand without a step. Joints show by where the finger bends, not as lumps.
 - Hands of an adult are about as long as from the chin to the brow. On this style, slightly smaller.
-- Legs are slim but have a knee and a calf. Shoes need their real side view: heel, arch, toe.
+- Every finger has a nail, and every toe. Oval and in a tone of the skin, unless the design shows another shape or colour.
+- Legs are slim but have a knee and a calf.
+- **The bare foot is a real foot:** a round heel, ankle bones, an instep that slopes from the shin, a hollow on the inner side, a broad ball and five toes. When the heel goes up the foot bends at the ball and the toes stay flat on the ground.
+- Shoes need their real side view: heel, arch, toe.
 
 ## Everything comes apart
 
@@ -91,7 +95,7 @@ Body, eyes, mouth, hair, ornaments, outfit and shoes are separate groups, and so
 - It has a shape worth dressing: collar bones, shoulders that round into the arm, a rib cage, a waist, hips that run into the thighs, a knee, a calf, a heel. A tube with a belt is not a body.
 - **Clothes follow that shape.** Bodice, belt, collar and trims are measured from the body, so the curve of the chest, waist and back shows through them.
 - **An outfit fits whoever wears it.** On a fuller chest or wider hips the same dress stands out more, on a slim body less. It is refitted to the skin, not scaled.
-- A shoe with a heel shapes the foot, not the other way round.
+- A shoe is built round the bare foot in the pose it forces on it: a high heel lifts the heel, and the toes stay flat.
 
 ## Movement
 
@@ -111,6 +115,7 @@ Answer each with yes, from a picture you opened, before you call a character don
 3. Does the jaw have its corner? Does the fringe touch the forehead?
 4. Is the hair one tone, in real locks of different sizes that lie over each other, with a band of light and no stripes? Look at the triangles too (`apart.py`): every lock its own piece?
 5. Does every cloth have a soft change of tone and its trims?
-6. Do the hands look like relaxed hands from the front **and** the side, in grey too? Do the fingers close into the palm in the run?
+6. Do the hands look like relaxed hands from the front **and** the side, in grey too? Do the fingers close into the palm in the run? Does the palm have its pads, and every finger its nail?
+   Are the arms as full as the neck, with a shoulder that slopes? Do the bare feet stand flat, with an arch and five toes?
 7. From 35° and from the back: no holes, no floating parts, nothing cutting through? In every action: does `touch.py` say 0?
 8. Would someone who knows the sheet say it is the same person?

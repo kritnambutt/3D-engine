@@ -25,6 +25,7 @@ One object per part that moves by itself: the bare body (one skin from the crown
 
    `heights` go from where it starts to move down to the tips: three points for short hair, five or six for long.
 3. `r.bind({part: rule})` for the rest. A rule is a bone name (`'Head'`, `'Neck'`, `'Spine2'`) for stiff things, or `'skin'` for the body of `wear.figure` (one surface with the head, so the neck, shoulders, hips and knuckles bend softly and the face stays stiff) **and for cloth that lies close to it: bodice, collar, belt, tight sleeves**. Cloth with that rule moves exactly like the skin under it, so neither comes through the other. Or `'body'`, `'torso'`, `'arms'`, `'legs'` for what is worn there. It stops and names the parts you forgot.
+   The feet and the nails need no rule of yours: ankle, ball and toes are read from the sculpted foot, a nail goes with its finger.
    Pen lines (`Ink_<part>`) take the weights of the part they are drawn on. They need no rule.
 4. `r.acts(Idle=r.idle(), Walk=r.walk(), Run=r.run(), Smile=r.smile(), Laugh=r.laugh(), Emotes=r.emotes())` works them all out side by side, then `r.done('Idle')`. In an open Blender call `r.act('Idle', r.idle())` one at a time.
 5. **Check that nothing passes through anything** (next section).
@@ -63,6 +64,8 @@ python touch.py Name-rig.blend Walk Run Idle       # or touch.check('Walk') and 
 ## Walk and run
 
 `Rig.WALK` and `Rig.RUN` are tables: one leg through its step (0 is the heel meeting the ground, 1 the next time), each part as the angle a side view shows, in degrees from straight down, forward is positive. `gait()` turns a table into frames and plants the feet: a foot on the ground moves back evenly and rolls from heel to ball. The legs are solved to that.
+
+**The foot has three joints to get right: ankle, ball and toes.** When the heel goes up, the foot turns on its ball and the toe bone turns back by the same angle, so **the toes lie flat on the ground** from a flat foot to 45° and 60° on tiptoe. Only after about 60° they leave it (`toe=` in the table of the gait). Bending skin alone would fold the ankle and pinch the ball, so `bind()` adds shape keys, `foot 0 ankle_L` and so on. They are the difference between the bent skin and the sculpted foot in that pose (`B.tiptoe`), and the angle of the joint turns them on by itself. To see it on bare feet, take the shoes off and play `r.act('Tiptoe', r.tiptoe())`: flat, 45°, 60° and down again. A foot made for a high heel (`lift`) goes flat the same way.
 
 What makes it look alive, read from anime motion:
 

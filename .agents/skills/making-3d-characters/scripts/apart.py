@@ -3,7 +3,7 @@
   python apart.py Name.blend out              all pictures: clay, wire, locks, hair, eyes, groups
   python apart.py Name.blend out hair eyes    some of them
 
-clay    the bare sculpt in grey, the whole body, the head and a hand close, each with and without its triangles. The step to judge before any skin is painted
+clay    the bare sculpt in grey, the whole body, the head, a hand and a foot close, each with and without its triangles. The step to judge before any skin is painted
 wire    every triangle over grey clay, front, side and back, dressed
 locks   the hair, one colour for each loose piece, triangles drawn
 hair    the locks pulled away from the head, so the layers can be counted
@@ -64,18 +64,36 @@ def only(*names):
     for o in k.SC.objects:
         if o.type == 'MESH': o.hide_render = not any(o.get('part', '').startswith(n) for n in names)
 def bust(*names): wear.uncover(); only(*names, 'Skin', 'Head', 'Ears', 'Eye', 'Brow', 'Mouth')      # with the head and the shoulders in clay
+def piece(name, keep, move, nails):
+    """A part of the bare body on its own with its nails, as a copy: keep(points, sections) says what stays, move(points) where it goes."""
+    import bmesh; first = None
+    for p in ('Skin', nails):
+        o = part(p)
+        if not o: continue
+        v = verts(o); m = keep(v, k.read(o, 'Sec') if p == 'Skin' else None); q = o.copy(); q.data = o.data.copy(); k.SC.collection.objects.link(q); q['part'] = name if p == 'Skin' else name + '_nails'; q.hide_render = False; q.shape_key_clear(); place(q, move(v)); [q.modifiers.remove(x) for x in list(q.modifiers) if x.type == 'MASK']
+        g = bmesh.new(); g.from_mesh(q.data); g.verts.ensure_lookup_table(); bmesh.ops.delete(g, geom=[g.verts[i] for i in np.flatnonzero(~m)], context='VERTS'); g.to_mesh(q.data); g.free()
+        if first: q.parent = first
+        first = first or q
+    return first
 def hand(z=300.):
     """The left hand on its own, as a copy that hangs straight down with its back to the front. Returns the copy and the box of its picture."""
-    o = part('Skin'); J = json.loads(o['joints']); W = np.array(J['wrist'][0]); J = {f: np.array(P) for f, P in J['L'].items()}; v = verts(o); K = np.mean([J[f][0] for f in ('Index', 'Middle', 'Ring', 'Pinky')], 0); p = unit(K - W); f = J['Index'][0] - J['Pinky'][0]; f = unit(f - p * (f @ p)); n = np.cross(p, f); e = np.sign((J['Middle'][3] - K) @ n); h = np.linalg.norm(J['Middle'][3] - W)
-    q = o.copy(); q.data = o.data.copy(); k.SC.collection.objects.link(q); q['part'] = 'Hand_close'; q.shape_key_clear(); d = v - W - p * h / 2; place(q, np.c_[d @ f * -e, d @ n * e, z - d @ p]); sec = np.zeros(len(v), 'i4'); o.data.attributes['Sec'].data.foreach_get('value', sec); a = np.linalg.norm(d, axis=1) > .78 * h
-    import bmesh; b = bmesh.new(); b.from_mesh(q.data); b.verts.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.verts[i] for i in np.flatnonzero(a | ~((sec == 2) | (sec == 3) | (sec > 9)))], context='VERTS'); b.to_mesh(q.data); b.free(); return q, (-.62 * h, z - .62 * h, .62 * h, z + .62 * h)
+    o = part('Skin'); J = json.loads(o['joints']); W = np.array(J['wrist'][0]); J = {f: np.array(P) for f, P in J['L'].items()}; K = np.mean([J[f][0] for f in ('Index', 'Middle', 'Ring', 'Pinky')], 0); p = unit(K - W); f = J['Index'][0] - J['Pinky'][0]; f = unit(f - p * (f @ p)); n = np.cross(p, f); e = np.sign((J['Middle'][3] - K) @ n); h = np.linalg.norm(J['Middle'][3] - W); c = W + p * h / 2
+    return piece('Hand_close', lambda v, sec: (np.linalg.norm(v - c, axis=1) < .78 * h) & ((v[:, 0] > 0) if sec is None else (sec == 2) | (sec == 3) | (sec > 9)), lambda v: np.c_[(v - c) @ f * -e, (v - c) @ n * e, z - (v - c) @ p], 'Nails'), (-.62 * h, z - .62 * h, .62 * h, z + .62 * h)
+def foot(z=300., sole=False):
+    """The same for the left foot, as it stands, or seen from below with the toes up."""
+    v = verts(part('Skin')); s = k.section('Skin/Feet')[1] & (v[:, 0] > 0); lo, hi = v[s].min(0), v[s].max(0); c = (lo + hi) / 2 * (1, 1, 0) + (0, 0, lo[2]); h = hi[1] - lo[1]; to = (lambda v: np.c_[v[:, 0] - c[0], v[:, 2] - c[2], z + c[1] - v[:, 1]]) if sole else (lambda v: v - c + (0, 0, z - .5 * h))
+    return piece('Foot_sole' if sole else 'Foot_close', lambda v, sec: (v[:, 0] > 0) & (v[:, 2] < lo[2] + (.62 if sole else 1.42) * h) & ((v[:, 2] < hi[2]) if sec is None else (sec == 4) | (sec == 5)), to, 'Toenails'), (-.68 * h, z - .62 * h, .68 * h, z + .74 * h)
 def pictures(path, out, do=('clay', 'wire', 'locks', 'hair', 'eyes', 'groups')):
     path, out = os.path.abspath(path), os.path.abspath(out); os.makedirs(out, exist_ok=True); shot = lambda f, az, box, px, **q: k.shoot(os.path.join(out, f + '.png'), az, box, px, 8, **q)
     for d in do:
         k.bpy.ops.wm.open_mainfile(filepath=path); k.use(next(q.name for q in k.bpy.data.scenes if 'unit' in q))
         if d == 'clay':                             # judge the shape here, before the skin is painted
             wear.show(['Body']); k.bake(); views = lambda s: [shot(f'clay_{n}{s}', a, (-150, -8, 150, 612), (900, 1860)) for n, a in (('front', 0), ('q', 35), ('side', 90), ('back', 180))] + [shot(f'face_{n}{s}', a, (-54, 474, 54, 602), (1100, 1304)) for n, a in (('front', 0), ('q', 35), ('side', 90))]
-            H, box = hand(); near = lambda s: [only('Hand_close'), *[(setattr(H, 'rotation_euler', (0, 0, np.radians(a))), shot(f'hand_{n}{s}', 0, box, (1000, 1000))) for n, a in (('back', 0), ('thumb', 90), ('palm', 180), ('palm_q', 145))], only('Skin'), setattr(H, 'hide_render', True)]; H.hide_render = True
+            H, box = hand(); ft, bx = foot(); foot(sole=True)
+            def near(s):
+                only('Hand_close'); [(setattr(H, 'rotation_euler', (0, 0, np.radians(a))), shot(f'hand_{n}{s}', 0, box, (1000, 1000))) for n, a in (('back', 0), ('thumb', 90), ('palm', 180), ('palm_q', 145))]
+                only('Foot_close'); [shot(f'foot_{n}{s}', a, bx, (1000, 1000)) for n, a in (('outside', 90), ('inside', -90), ('front', 20), ('back', 180))]; only('Foot_sole'); shot(f'foot_sole{s}', 0, bx, (1000, 1000)); only('Skin', *wear.NAILS)
+            only('Skin', *wear.NAILS)
             views(''); near(''); wire(size=.7); views('_wire'); near('_wire')
         if d == 'wire': wire(rainbow()); [shot(f'wire_{n}', a, (-150, -8, 150, 612), (1200, 2480)) for n, a in (('front', 0), ('side', 90), ('back', 180))]
         if d == 'locks': wire(rainbow()); bust('Hair'); [shot(f'locks_{n}', a, (-85, 470, 85, 615), (1700, 1450)) for n, a in (('front', 0), ('q', 40), ('side', 90))]
