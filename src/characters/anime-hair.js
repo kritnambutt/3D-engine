@@ -1,6 +1,6 @@
 // ทรงผมแบบอนิเมะ: วางปอยผมทีละปอยด้วย blades.js (หน่วยหัวมาตรฐาน คาง = 0 กระหม่อม = .275)   hair.js รวมเข้ากับทรงอื่น
 //   a มุมรอบหัว (0 หน้า, + ซ้ายของตัวละคร, PI หลัง) · v ความสูง · g ลอยจากกะโหลก
-import { clamp, mix, step, curve, hypot } from './mesh.js'; import { unit } from './skeleton.js';
+import { clamp, mix, step, curve, hypot } from './mesh.js'; import { unit } from './skeleton.js'; import { rnd } from './blades.js';
 const { sin, PI, sqrt, cos, max, min, abs, acos, atan2 } = Math, C1 = .154, SIDES = [1, -1];
 // จุดที่ความสูง v รอบหัว: เหนือกลางกะโหลกโค้งตามหัว ต่ำกว่านั้นทิ้งตัวลงตรงๆ
 const hang = (a, v, g, k = 1) => { const s = clamp((v - C1) / (.121 + g), 0, .9995), c = sqrt(1 - s * s); return [(.121 + g) * c * sin(a) * k, v, -.006 + (.126 + g) * c * cos(a) * k]; };
@@ -81,3 +81,7 @@ export const animeHair = ({ ring }) => ({
         ...[[1.8, .088, .068, .1], [2.18, .072, .072, .12], [2.62, .08, .076, -.1], [3.06, .066, .076, .1], [-2.72, .078, .074, -.12], [-2.3, .07, .072, .1], [-1.88, .09, .068, -.1]].map(([a, e, w, d]) => spike(a, .15, e, w, .022, d, { up: .004 })),
         ...[[1.42, .148, .066, .14], [1.98, .136, .072, -.12], [2.5, .146, .074, .14], [-3.1, .134, .076, .1], [-2.52, .144, .074, -.14], [-1.92, .138, .072, .12], [-1.38, .15, .066, -.14]].map(([a, e, w, d]) => spike(a, .204, e, w, .026, d, { up: .009 })), ...bangs] }; } },
 });
+// ชั้นรอง เส้นปลิว และร่องเข้ม: ใช้เมล็ดคงที่ ทรงเดิมยังอยู่ รายละเอียดเพิ่มตาม detail 0..1
+export function enrichHair(H, h, seed = 1, detail = 1) { if (!h?.blades || detail <= 0) return h; const { strand } = comb(H), extra = [], fly = [], d = clamp(detail, 0, 1); h.blades.forEach((b, i) => { if (b.dusk) b.dusk = min(.72, b.dusk + .12 * d); if (!b.clump || (b.w || 0) < .042 || i % 2) return; const tip = b.pts[b.pts.length - 1], low = tip[1] < .02; if (low) return; const u = rnd(seed + i * 2.7), v = rnd(seed + i * 4.9), pts = b.pts.map((p, n) => { const q = p.slice(); if (n > 1) { q[0] += (u - .5) * .003 * d; q[2] += .0012 * d; } return q; }); extra.push({ ...b, pts, w: b.w * (.34 + .1 * v), t: (b.t || .013) * .58, dusk: min(.5, (b.dusk || 0) + .08 + .1 * u), tip: (b.tip || 1.5) + .12 }); });
+  if (d > .35) for (const [i, a] of [[0, .42], [1, -.52], [2, 2.2], [3, -2.28]].entries()) { const u = rnd(seed + 20 + i); fly.push(strand(a, a + (u - .5) * .16, a + (rnd(seed + 30 + i) - .5) * .12, .04 + .02 * u, .007 + .003 * u, .012 + .006 * u)); }
+  return { ...h, blades: [...h.blades, ...extra, ...fly] }; }

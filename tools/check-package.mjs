@@ -49,10 +49,10 @@ for (const version of process.argv.length > 2 ? process.argv.slice(2) : [oldest,
     if (C.fog_fragment || !C.lights_fragment_begin.includes('vDirectionalShadowCoord[ 1 ]')) throw Error('look/light.js did not change the shaders of this three version');`);
   sh('node light.mjs', app);
   // หน้าที่สว่างเสมอและวงแสงบนผมก็แก้เชเดอร์แบบเดียวกัน: ทุกจุดที่แก้ต้องเจอข้อความที่จะแทน   วัสดุสีแบนไม่มีความหยาบ จึงข้ามจุดนั้นได้
-  fs.writeFileSync(path.join(app, 'anime.mjs'), `import { ShaderLib } from 'three'; import { brightFace, HAIR_RING, HAIR_GLOSS } from '${name}/look/bright.js';
+  fs.writeFileSync(path.join(app, 'anime.mjs'), `import { ShaderLib } from 'three'; import { brightFace, HAIR_RING, HAIR_GLOSS, IRIS_DRAW } from '${name}/look/bright.js';
     const strict = (text, skip) => ({ replace(a, b) { const out = text.replace(a, b); if (out === text && a !== skip) throw Error('the shaders of this three version have no ' + a); return strict(out, skip); } });
     const run = (lib, patch, skip) => patch({ uniforms: {}, vertexShader: strict(lib.vertexShader, skip), fragmentShader: strict(lib.fragmentShader, skip) });
-    run(ShaderLib.physical, brightFace); run(ShaderLib.basic, HAIR_RING.patch); run(ShaderLib.basic, HAIR_GLOSS.patch);`);
+    run(ShaderLib.physical, brightFace); run(ShaderLib.basic, HAIR_RING.patch); run(ShaderLib.basic, HAIR_GLOSS.patch); run(ShaderLib.basic, IRIS_DRAW.patch);`);
   sh('node anime.mjs', app);
 
   assert(fs.existsSync(path.join(app, 'node_modules', name, SKILL)), `the package has no ${SKILL}`);
