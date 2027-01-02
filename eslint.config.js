@@ -37,10 +37,6 @@ export default [
     },
   },
   {
-    files: ['src/characters/studio.js'],
-    rules: { 'no-undef': 'off' }, // thumb() assigns `at` without declaring it
-  },
-  {
     files: ['tools/**/*.js', 'tools/**/*.mjs', '*.js', '*.mjs'],
     languageOptions: {
       ...shared,
