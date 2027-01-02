@@ -107,7 +107,8 @@ void main(){
     if (shades > .5 && abs(g - 2.2) < .08) { a1 = mix(a1, 1., .7); a2 = mix(.45, 1., smoothstep(tones.y - .45, tones.y + .2, il)); }
     o = mix(mix(low, mid, a1), hi, a2);
     // หน้า: ระดับแสงเดียวทั้งแผ่น กลางวันสว่างเต็มเสมอ กลางคืนหรี่ลงพร้อมกันทั้งหน้า และรับสีของแสงแค่ครึ่งเดียว
-    if (on > 0.) { float e = clamp(fwidth(on) * .7, .01, .5); o = mix(o, mix(low, hi, smoothstep(.1, .38, il)), smoothstep(.5 - e, .5 + e, on)); }
+    if (on > 0. && face < 1.5) { float e = clamp(fwidth(on) * .7, .01, .5); o = mix(o, mix(low, hi, smoothstep(.1, .38, il)), smoothstep(.5 - e, .5 + e, on)); }
+    if (on > 0. && face > 1.5) { float e = clamp(fwidth(il) * 1.2, .03, .12); o = mix(mix(f * wash * .86, f * .98, .45), mix(f * 1.03, hi, .2), smoothstep(.1 - e, .4 + e, il)); }
     I = max(E, h * hatch * kd.y); inkM = mix(inkC, f * wash * .25, .35); }
   float gr = noise(vUv / px / scale) * .55 + noise(vUv / px / (3.2 * scale)) * .45; o *= 1. - grain * .12 * (gr - .3); I *= 1. - grain * .22 * smoothstep(.6, .92, gr);
   vec3 res = mix(o, inkM, clamp(I, 0., 1.));
