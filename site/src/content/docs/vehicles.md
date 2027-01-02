@@ -221,7 +221,7 @@ Change a row in `COURSE` and the road, rails, bend signs, trees and small map fo
 
 ### Each car's numbers
 
-Engine, gearbox, tyre and weight figures are in `vehicles/specs.js`. Nineteen models have published figures with their sources: GR Yaris, Hilux, City, Jimny, Mazda2, Alphard, 911, 718 Cayman GT4, C-Class, RS6, G-Class, AMG GT, 917, Model 3, i5, IONIQ 5 N Line, Taycan, Cooper SE and Lumin. The rest are worked out from the car's type and size.
+Engine, gearbox, tyre and weight figures are in `vehicles/specs.js`. Twenty-seven models have published figures with their sources: GR Yaris, Hilux, D-Max, V-Cross, MU-X, Ranger Wildtrak, Ranger Super Duty, Everest, Bronco, City, Step WGN, Jimny, Mazda2, Alphard, 911, 718 Cayman GT4, C-Class, RS6, G-Class, AMG GT, 917, Model 3, i5, IONIQ 5 N Line, Taycan, Cooper SE and Lumin. The rest are worked out from the car's type and size.
 
 `platform(m).from` tells you which is which: `'s'` for published, `'e'` for an estimate. Steering wheel turns are in the `LOCK` table with a source for 77 models. Twenty-one of those come from a close variant, a rounded figure or sources that disagree, so they count as estimates. The other models use a typical value for their type. Springs, dampers and tyre grip are estimates for every car.
 
