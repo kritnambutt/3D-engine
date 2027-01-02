@@ -112,7 +112,7 @@ Answer each with yes, from a picture you opened, before you call a character don
 0. **In grey, without eyes:** is it a face already? Brow, hollows, nose, lips, chin and ears, the jaw that runs into the neck, from the front, 35° and the side? From the side: a low skull, the bridge dipped in, nose and lips in front of the forehead, the lip line in sight?
 1. Eyes next to the sheet: same shape, same colour, pupil visible, no spikes, a tail only outside?
 2. From **both** sides: are the eye and the mouth still there, not sticking out and not behind the hair? Is the iris only a narrow sliver at the front edge of the eye, with white behind it? Look at 35°, 60° and 90°, also while she looks aside and blinks: a clean edge, nothing through the lid?
-3. Does the jaw have its corner? Does the fringe touch the forehead?
+3. Does the jaw have its corner? Does the fringe touch the forehead? From the side: no background between the two?
 4. Is the hair one tone, in real locks of different sizes that lie over each other, with a band of light and no stripes? Look at the triangles too (`apart.py`): every lock its own piece?
 5. Does every cloth have a soft change of tone and its trims?
 6. Do the hands look like relaxed hands from the front **and** the side, in grey too? Do the fingers close into the palm in the run? Does the palm have its pads, and every finger its nail?

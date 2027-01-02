@@ -8,7 +8,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 S = .0027; NAME = 'Toon'; MAT = {}; TAG = 'toon_kit'; SC = None
-HEAD = dict(z=548., y=2., ring=566.)                # middle of the skull, and the height of the highlight on the hair. begin() scales them
+HEAD = dict(z=548., y=2., ring=566.)                # middle of the skull, and the height of the highlight on the hair. begin() scales them. begin(head=) takes two more: tilt, how much higher the band runs at the sides, and fade, how weak it is behind (-.8 nearly gone, 0 as in front)
 
 # ---------- numbers ----------
 def sm(a, b, t): q = np.clip((np.asarray(t, float) - a) / (b - a), 0, 1); return q * q * (3 - 2 * q)
@@ -161,8 +161,10 @@ def paint(name, shade=(.90, .86, .92), deep=(.88, .84, .90), edge=(.97, .92, .93
     if gloss: h = g.V('NORMALIZE', g.V('ADD', geo['Incoming'], tuple(map(float, KEY)))); c = g.mix(g.M('MULTIPLY', g.step(g.V('DOT_PRODUCT', geo['Normal'], h), .93, .95), gloss), c, (1., .95, .85, 1.), 'SCREEN')
     if kind == 'hair':                              # the highlight: a band round the head with a zigzag edge above and below
         an = g.M('ARCTAN2', hx, g.M('MULTIPLY', hy, -1.)); u = g.M('ADD', g.M('MULTIPLY', an, 38.), g.M('MULTIPLY', g.noise(g.comb(g.M('MULTIPLY', an, 5.), 0., 0.)), 7.)); tri = lambda o, q: g.M('DIVIDE', g.M('PINGPONG', g.M('ADD', u, o), q), q); big = g.noise(g.comb(g.M('MULTIPLY', an, 9.), 3., 0.)); k = HEAD['ring'] / 566 * shine_w
-        d = g.M('SUBTRACT', hz, HEAD['ring']); lo = g.M('ADD', -6.4 * k, g.M('MULTIPLY', tri(0., 2.7), g.M('MULTIPLY_ADD', big, 5.6 * k, 1.6 * k))); up = g.M('ADD', 2.2 * k, g.M('MULTIPLY', tri(1.3, 2.1), g.M('MULTIPLY_ADD', big, 3.2 * k, .6 * k)))
-        ring = g.M('MULTIPLY', g.step(g.M('SUBTRACT', d, lo), -.15, .25), g.step(g.M('SUBTRACT', up, d), -.15, .25)); ring = g.M('MULTIPLY', ring, g.step(g.noise(g.comb(g.M('DIVIDE', u, 1.15), 7., g.M('DIVIDE', hz, 34.))), .38, .43)); ring = g.M('MULTIPLY', ring, g.M('MULTIPLY_ADD', g.step(hy, -16., 6.), -.8, 1.)); c = g.mix(g.M('MULTIPLY', ring, shine_k), c, (*[float(v) for v in lin(shine)], 1.))
+        d = g.M('SUBTRACT', hz, HEAD['ring'])
+        if HEAD.get('tilt'): sq = g.M('MULTIPLY', hx, hx); d = g.M('SUBTRACT', d, g.M('MULTIPLY', HEAD['tilt'], g.M('DIVIDE', sq, g.M('MAXIMUM', g.M('ADD', sq, g.M('MULTIPLY', hy, hy)), 1.))))
+        lo = g.M('ADD', -6.4 * k, g.M('MULTIPLY', tri(0., 2.7), g.M('MULTIPLY_ADD', big, 5.6 * k, 1.6 * k))); up = g.M('ADD', 2.2 * k, g.M('MULTIPLY', tri(1.3, 2.1), g.M('MULTIPLY_ADD', big, 3.2 * k, .6 * k)))
+        ring = g.M('MULTIPLY', g.step(g.M('SUBTRACT', d, lo), -.15, .25), g.step(g.M('SUBTRACT', up, d), -.15, .25)); ring = g.M('MULTIPLY', ring, g.step(g.noise(g.comb(g.M('DIVIDE', u, 1.15), 7., g.M('DIVIDE', hz, 34.))), .38, .43)); ring = g.M('MULTIPLY', ring, g.M('MULTIPLY_ADD', g.step(hy, -16., 6.), HEAD.get('fade', -.8), 1.)); c = g.mix(g.M('MULTIPLY', ring, shine_k), c, (*[float(v) for v in lin(shine)], 1.))
     return g.out(c)
 
 # ---------- meshes ----------
@@ -410,9 +412,11 @@ def bake():
         me.attributes['Bk'].data.foreach_set('color', q.astype('f4').ravel())
 def normals(o): n = np.zeros(len(o.data.vertices) * 3); o.data.vertices.foreach_get('normal', n); return n.reshape(-1, 3)
 def share(f, jobs):
-    """[f(j) for j in jobs], on all cores when headless on Mac or Linux. An open Blender must not be forked, so it works alone there."""
+    """[f(j) for j in jobs], on all cores when headless on Mac or Linux. An open Blender must not be forked, so it works alone there. Nor the
+    installed Blender for Mac once it has a file open: every copy dies at once, and the person gets a window about a crash."""
     n = min(8, os.cpu_count() or 1)
-    if not bpy.app.background or not hasattr(os, 'fork') or n < 2 or os.environ.get('TOON_ONE'): return [f(j) for j in jobs]
+    import sys; held = sys.platform == 'darwin' and bpy.app.binary_path and bpy.data.filepath
+    if not bpy.app.background or held or not hasattr(os, 'fork') or n < 2 or os.environ.get('TOON_ONE'): return [f(j) for j in jobs]
     import pickle; kids = []
     for c in range(n):
         r, w = os.pipe(); pid = os.fork()
@@ -439,13 +443,14 @@ def seen(o):
         w = b = np.array([any(q.group == g.index for q in v.groups) for v in o.data.vertices], float); _, e = loose(o); d = np.maximum(np.bincount(e.ravel(), minlength=n), 1)
         for _ in range(8): w = np.maximum(b, (np.bincount(e[:, 0], w[e[:, 1]], n) + np.bincount(e[:, 1], w[e[:, 0]], n)) / d)
     return w
+OWN_COLOUR = ('Eye',)                               # beginnings of the names of parts that wash() leaves alone. Add small things: gold trims, flowers, buttons. The light read off the sheet is too coarse for them and greys them
 def wash(step):
     """One step of `fit.py tint`: a slow change of light over the vertex colours of each part. rewash() repeats all of tint.npz.
     Skin under cloth (wear.cover) keeps its own colour: the sheet says nothing about it. So do the eyes: a side light on the sheet would
     give her one bright and one grey eye."""
     for o in SC.objects:
         g = step.get(o.get('part'))
-        if not g or o['part'].startswith('Eye'): continue
+        if not g or o['part'].startswith(tuple(OWN_COLOUR)): continue
         at = lambda g: blend3(verts(o), np.array(g['lo']), g['h'], np.array(g['n']), np.asarray(g['D'], float)); d = at(g) * seen(o)[:, None]
         if o['part'] == 'Skin' and (on := section('Skin/Head')[1]) is not None:     # the head has a light of its own, and the two meet softly at the neck
             w = on | section('Skin/Ears')[1] if section('Skin/Ears')[0] else on; w = ease(o, w.astype(float), 6)[:, None]; d = d * (1 - w) + (at(step['Head']) * w if step.get('Head') else 0)

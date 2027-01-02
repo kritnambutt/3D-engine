@@ -193,6 +193,11 @@ def every(job, n=2, note=''):
     for i in range(2):                              # the second pass of light sees what the first one left
         shutil.copy(b, 'work/tint.blend'); run(__file__, 'tint', job, 'work/tint.blend', d); run('build.py', 'none'); b, d = name + '.blend', 'renders'; draw(b, d); i or say('light 1', d)
     print(run('sheet.py', 'score', job, 'renders', note))
+def draw_views(frame, out, V):
+    """The sheet may show another face in every view. A pose.py beside build.py with face(view) sets it, with toon_kit.feel or the shape keys."""
+    try: import pose
+    except ImportError: return k.views(frame, out, V)
+    for v in V: pose.face(v); k.views(frame, out, [v])
 if __name__ == '__main__':
     a = sys.argv; G = json.load(open('groups.json')) if os.path.exists('groups.json') else {}
     if len(a) < 5 and a[1:2] != ['all']: sys.exit(__doc__)
@@ -200,5 +205,5 @@ if __name__ == '__main__':
     elif a[1] == 'push': push(a[2], a[3], a[4], G.get('groups'), **G.get('set', {}))
     elif a[1] == 'ink': ink(a[2], a[3], a[4])
     elif a[1] == 'tint': tint(a[2], a[3], a[4], G.get('tint', {}))
-    elif a[1] == 'draw': k.use(sheet.load(a[2])['name'], a[3]); k.views(f"{sheet.load(a[2])['work']}/frame.json", a[4], a[5:])
+    elif a[1] == 'draw': k.use(sheet.load(a[2])['name'], a[3]); draw_views(f"{sheet.load(a[2])['work']}/frame.json", a[4], a[5:])
     else: sys.exit(__doc__)
