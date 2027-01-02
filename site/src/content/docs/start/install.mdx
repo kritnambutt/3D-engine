@@ -30,11 +30,21 @@ If your project already has an older Three.js, npm stops and tells you which ver
 | webpack | Add a rule for the surface pictures: `{ test: /\.webp$/, type: 'asset' }` |
 | No framework | [Your first scene](/start/first-scene/) packs everything into one HTML file |
 
-The library has no TypeScript types yet. In a TypeScript project, save this line as `3d-engine.d.ts` next to your code, so the imports are accepted:
+Grouped entry points carry TypeScript types:
+
+```ts
+import { tree } from '@kritnambutt/3d-engine-kit/assets';
+import { buildRig, MODELS } from '@kritnambutt/3d-engine-kit/vehicles';
+import { createCharacter } from '@kritnambutt/3d-engine-kit/characters';
+```
+
+The older file paths still work. Those paths have no types of their own. If a TypeScript project still imports them, save this line as `3d-engine.d.ts` next to your code:
 
 ```ts
 declare module '@kritnambutt/3d-engine-kit/*';
 ```
+
+Three.js 0.180 does not ship its own types. Add `@types/three` if the compiler cannot find them.
 
 ## Update
 

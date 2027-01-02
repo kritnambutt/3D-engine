@@ -215,8 +215,6 @@ Up to version 0.5 the package was called `3d-engine` and came from GitHub. To mo
 | `pnpm run check:package` | Packs the library the way npm does and installs it in empty projects, with the oldest and the newest supported Three.js. In each one it follows the steps of the first scene page, then the example in the agent skill, and opens both in a browser. Takes about a minute. Needs Playwright |
 | `pnpm run lint` | Runs ESLint on `src/` and `tools/` |
 | `pnpm run format` | Rewrites files with Prettier. Existing sources are not reformatted yet, so a later pass can land on its own |
-| `pnpm run lint` | Runs ESLint on `src/` and `tools/` |
-| `pnpm run format` | Rewrites files with Prettier. Existing sources are not reformatted yet, so a later pass can land on its own |
 | `pnpm run check:types` | Type-checks the new grouped entry points |
 | `python tools/skins.py <folder>` | Turns texture zips from Meshy into `textures/*.webp` |
 

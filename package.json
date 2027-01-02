@@ -42,12 +42,44 @@
     "!src/audio/samples/*.wav",
     "textures",
     "tools/bundle.mjs",
+    "tools/bundle.d.ts",
     ".agents/skills"
   ],
   "exports": {
-    "./bundle": "./tools/bundle.mjs",
+    "./bundle": {
+      "types": "./tools/bundle.d.ts",
+      "default": "./tools/bundle.mjs"
+    },
     "./package.json": "./package.json",
     "./textures/*": "./textures/*",
+    "./core": {
+      "types": "./src/core.d.ts",
+      "default": "./src/core.js"
+    },
+    "./assets": {
+      "types": "./src/assets.d.ts",
+      "default": "./src/assets.js"
+    },
+    "./characters": {
+      "types": "./src/characters.d.ts",
+      "default": "./src/characters.js"
+    },
+    "./vehicles": {
+      "types": "./src/vehicles.d.ts",
+      "default": "./src/vehicles.js"
+    },
+    "./look": {
+      "types": "./src/look.d.ts",
+      "default": "./src/look.js"
+    },
+    "./audio": {
+      "types": "./src/audio.d.ts",
+      "default": "./src/audio.js"
+    },
+    "./track": {
+      "types": "./src/track.d.ts",
+      "default": "./src/track.js"
+    },
     "./*": "./src/*"
   },
   "scripts": {
@@ -78,6 +110,7 @@
     "lint": "eslint src tools eslint.config.js",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "check:types": "tsc -p tsconfig.json",
     "export:bikes": "node tools/export-bikes.mjs",
     "export:cars": "node tools/export-cars.mjs",
     "export:characters": "node tools/export-characters.mjs",
@@ -97,10 +130,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/three": "^0.188.0",
     "esbuild": "^0.25.0",
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "prettier": "^3.10.3",
-    "three": "^0.180.0"
+    "three": "^0.180.0",
+    "typescript": "^7.1.2"
   }
 }

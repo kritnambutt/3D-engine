@@ -30,11 +30,21 @@ export const three = engine.peerDependencies.three.match(/\d+\.\d+/)[0];
 | webpack | เพิ่มกฎสำหรับภาพผิววัสดุ: `{ test: /\.webp$/, type: 'asset' }` |
 | ไม่ได้ใช้เฟรมเวิร์ก | [ฉากแรก](/th/start/first-scene/) รวมทุกอย่างเป็นไฟล์ HTML เดียว |
 
-คลังนี้ยังไม่มีไฟล์ชนิดข้อมูลของ TypeScript ถ้าโปรเจกต์ใช้ TypeScript ให้บันทึกบรรทัดนี้เป็น `3d-engine.d.ts` ไว้ข้างโค้ด แล้วจะ import ได้โดยไม่ขึ้นข้อผิดพลาด:
+จุดเข้าแบบกลุ่มมีชนิดข้อมูลของ TypeScript:
+
+```ts
+import { tree } from '@kritnambutt/3d-engine-kit/assets';
+import { buildRig, MODELS } from '@kritnambutt/3d-engine-kit/vehicles';
+import { createCharacter } from '@kritnambutt/3d-engine-kit/characters';
+```
+
+พาธไฟล์แบบเดิมยังใช้ได้ แต่พาธเหล่านั้นยังไม่มีชนิดข้อมูล ถ้าโปรเจกต์ TypeScript ยังเรียกแบบนั้น ให้บันทึกบรรทัดนี้เป็น `3d-engine.d.ts` ไว้ข้างโค้ด:
 
 ```ts
 declare module '@kritnambutt/3d-engine-kit/*';
 ```
+
+Three.js 0.180 ไม่มีไฟล์ชนิดข้อมูลมาด้วย ถ้าคอมไพเลอร์หาไม่เจอ ให้ติดตั้ง `@types/three`
 
 ## อัปเดต
 
