@@ -75,6 +75,9 @@
     "check:drive-audio": "node tools/check-drive-audio.mjs",
     "check:acting": "node tools/check-acting.mjs",
     "check:people": "node tools/check-characters.mjs",
+    "lint": "eslint src tools eslint.config.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "export:bikes": "node tools/export-bikes.mjs",
     "export:cars": "node tools/export-cars.mjs",
     "export:characters": "node tools/export-characters.mjs",
@@ -93,7 +96,11 @@
     }
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "esbuild": "^0.25.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
     "three": "^0.180.0"
   }
 }
