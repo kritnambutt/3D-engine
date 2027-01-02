@@ -18,7 +18,7 @@ LOOK = dict(
     blush=None, blush_at=None, blush_k=1.,                    # a colour, (x, z, radius), strength
     lids=.35, lid=None,                                       # eye shadow round the opening, its colour
     nose=.5, joints=.5, ears=.6,                              # warmer tips: the nose, elbows, knees, knuckles, heels, the shell of the ear
-    nails=.7, nail=None,                                      # the nails and their colour
+    nails=0, nail=None,                                       # painted nails and their colour, for a body without real ones (nails=False)
     dots=(),                                                  # moles: (x, z, radius, colour) on the face, or (x, y, z, radius, colour) anywhere
     freckles=0, freckle=None,                                 # how many
     marks=())                                                 # pictures on the skin: dict(file, at=(x, z), w=width, back=False), with a see-through background
@@ -30,9 +30,9 @@ def tone(B, look, P, N, sec, what, f):
     L = {**LOOK, **(look or {})}; C = np.tile(np.array(L['base'], float), (len(P), 1)); base = C[0].copy(); x, y, z = P.T; ax = np.abs(x); warm = base * (.985, .90, .875)
     def on(c, a): C[:] = mixc(C, np.asarray(c, float), np.clip(a, 0, 1))
     J = B.J; T = B.T; q = np.array([1, 1, 1.]); at = lambda p, r, yk=1.: bell(np.linalg.norm((np.c_[ax, y, z] - p) * (1, yk, 1), axis=1) / r); body = sec < 6; arm = [np.array(r[0], float) for r in T['arm']]; leg = T['leg']; kn = np.array(min(leg, key=lambda r: abs(r[0][2] - .58 * leg[0][0][2] + .0))[0], float)
-    a = at(arm[len(arm) // 2 + 1] + (2, 6, 0), 7.) * (N[:, 1] > -.2) + at(kn + (0, -14, 0), 11.) + sum(at(np.array(J[n][0]), 4.) + .8 * at(np.array(J[n][1]), 2.6) + .7 * at(np.array(J[n][3]), 3.) for n in J) + at(np.array(T['foot'][1][0], float) + (0, 10, -12), 10.)
+    a = at(arm[len(arm) // 2 + 1] + (2, 6, 0), 7.) * (N[:, 1] > -.2) + at(kn + (0, -14, 0), 11.) + sum(at(np.array(J[n][0]), 4.) + .8 * at(np.array(J[n][1]), 2.6) + .7 * at(np.array(J[n][3]), 3.) for n in J) + at(B.foot.rear(-.14, 0, .12), .11 * B.foot.L) + sum(.8 * at(np.array(t[-1][:3]), .05 * B.foot.L) for t in B.foot.toes)
     on(warm, L['joints'] * .8 * a * body)
-    if L['nails']:                                            # on the back of each finger tip, and of the toes
+    if L['nails']:                                            # on the back of each finger tip
         back = B.pfn[2] * -1; nc = L['nail'] or base * (1.0, .93, .92) + (4, 2, 2)
         for n, p in J.items():
             p = np.array(p, float); d = unit(p[3] - p[2]); up = back - d * (back @ d); up = unit(up if n != 'Thumb' else up + B.pfn[1] * .9); s_ = np.cross(d, up); r = .85 * B.hl * (1.25 if n == 'Thumb' else 1.15 if n != 'Pinky' else .95); v = np.c_[ax, y, z] - (p[3] - d * r * .55); u = np.hypot((v @ d) / (1.75 * r), (v @ s_) / (1.15 * r)); on(nc, L['nails'] * sm(1.06, .92, u) * ((v @ up) > .2 * r) * (np.stack([N[:, 0] * np.sign(x), N[:, 1], N[:, 2]], 1) @ up > .35) * (sec > 2))

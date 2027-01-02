@@ -17,7 +17,7 @@ export type Look = 'skin' | 'clay' | 'wire';
 export type View = { tab: string; how: Look; skin: string; yaw: number; pitch: number; scale: number; x: number; y: number; put: Record<string, number>; on: string; fade: number; worn: number; bare: number };
 
 /** The skin is one mesh from the crown to the toes. Where a tab looks at the face, a ball is cut out of it. */
-const SKIN = 'Skin';
+const SKIN = 'Skin', NAILS = ['Nails', 'Toenails']; // the nails are plates of their own and go with the body
 const hash = (s: string) => [...s].reduce((n, c) => n + c.charCodeAt(0), 0);
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** Right, up and towards the viewer for a camera `yaw` and `pitch` degrees round the character. */
@@ -29,10 +29,10 @@ export const axes = (yaw: number, pitch: number): [Vec, Vec, Vec] => {
 const VERT = `#version 300 es
 layout(location=0) in vec4 aP; layout(location=1) in vec4 aN; layout(location=2) in vec4 aC; layout(location=3) in vec4 aB; layout(location=4) in vec2 aT;
 uniform vec3 uLo, uR, uU, uD, uMid, uAt; uniform float uSize, uWide, uTuck; uniform vec4 uView;
-out vec3 vP, vN, vC; out vec4 vB; out vec2 vT; flat out float vI;
+out vec3 vP, vN, vC; out vec4 vB; out vec2 vT; flat out float vI; out float vUnder;
 void main() {
-  // skin under cloth sinks in a little while the clothes are on
-  vec3 p = uLo + aP.xyz * uSize - aN.xyz * step(.5, aN.w) * uTuck;
+  // skin under cloth isn't drawn while the clothes are on, and sinks in a little as they start to come off
+  vUnder = step(.5, aN.w); vec3 p = uLo + aP.xyz * uSize - aN.xyz * vUnder * uTuck;
   vP = p; vN = aN.xyz; vC = aC.rgb; vB = aB; vT = aT; vI = floor(aC.a * 255. + .5);
   vec3 q = p + normalize(aN.xyz) * uWide - uMid;
   q = vec3(dot(q, uR), dot(q, uU), dot(q, uD)) + uAt;
@@ -40,7 +40,7 @@ void main() {
 }`;
 const FRAG = `#version 300 es
 precision highp float;
-in vec3 vP, vN, vC; in vec4 vB; in vec2 vT; flat in float vI; out vec4 color;
+in vec3 vP, vN, vC; in vec4 vB; in vec2 vT; flat in float vI; in float vUnder; out vec4 color;
 uniform int uMode, uKind; uniform vec3 uShade, uDeep, uEdge, uShine, uFlat, uD, uSun; uniform vec4 uTone, uNear, uHead; uniform float uAlpha, uShineK, uWorn, uHue, uBack, uClay; uniform vec3 uMud;
 uniform float uPaint; uniform sampler2D uPic;
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
@@ -70,6 +70,7 @@ vec3 paint(vec3 base, vec3 n) {
   return c;
 }
 void main() {
+  if (vUnder > .5 && uWorn > .7) discard;
   if (uNear.w > 0. && distance(vP, uNear.xyz) > uNear.w) discard;
   if (uMode == 1) { color = vec4(uFlat * uAlpha, uAlpha); return; }
   vec3 n = normalize(vN) * (gl_FrontFacing ? 1. : -1.), c;
@@ -181,7 +182,8 @@ export class Stage {
     for (const key of keys) {
       const l = t.layers[key], at = this.place(v.tab, key, v.put[key], ax); gl.uniform3fv(u.uAt, at); gl.uniform3fv(u.uMid, l.mid);
       for (const p of this.of(l)) {
-        const ink = p.part.startsWith('Ink_'), skin = p.part === SKIN, m = model.mats[p.mat], clay = v.how === 'clay' ? 1 : skin ? v.bare : 0, cut = t.near && skin; if (ink && v.how !== 'skin') continue;
+        const ink = p.part.startsWith('Ink_'), skin = p.part === SKIN, m = model.mats[p.mat], body = skin || NAILS.includes(p.part), clay = v.how === 'clay' ? 1 : body ? v.bare : 0, cut = t.near && body; if (ink && v.how !== 'skin') continue;
+        if (p.part === 'Toenails' && v.worn > 0) continue; // in the boots: a thin closed plate can't sink in along its normals, its underside would come out on top
         const set = () => { gl.uniform3fv(u.uAt, at); gl.uniform3fv(u.uMid, l.mid); gl.uniform3fv(u.uLo, p.lo); gl.uniform1f(u.uSize, p.size); gl.uniform1f(u.uTuck, 4 * v.worn); gl.uniform4f(u.uNear, ...(cut ? t.near! : [0, 0, 0, 0]) as [number, number, number, number]); gl.uniform1f(u.uWide, 0); };
         const go = (mode: number, vao = p.fill, type: number = gl.TRIANGLES, n = p.count) => { gl.uniform1i(u.uMode, mode); gl.bindVertexArray(vao); gl.drawElements(type, n, gl.UNSIGNED_INT, 0); };
         const lines = () => {
