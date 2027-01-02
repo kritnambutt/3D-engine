@@ -23,19 +23,20 @@ Shapes are modelled by hand to resemble each car. They are not the makers' CAD d
 - **Lamps, creases and small parts** are simplified.
 - **Four Ford models** (Ranger Wildtrak, Ranger Super Duty, Everest Platinum and Bronco Basecamp): the Ranger and Everest follow points measured from eight angles of the maker's studio pictures. Their outlines are about 6 mm and 5 mm off those pictures on average, 6 cm and 3 cm at the worst point. The Bronco, the Chinese electric one, follows seven photos of a real car: 4–8 mm off on average, 5 cm at worst. The real car, sold in China, has left-hand drive; the model has right-hand drive. The Super Duty uses the Ranger's body with its own flares, steel bumpers, grille, stance and wheels. It was checked at 17 points only, about 1 cm off on average and 3 cm at worst.
 - **Five Mitsubishi models** (Triton Athlete, Pajero Sport, Xforce, Xpander Cross and the new Pajero) follow points measured from three of the maker's studio pictures of each car. Their outlines are about 1–7 mm off those pictures on average, and 4 cm at the worst point. The pictures show only the side, the front corner and the rear corner, so curves of the nose and tail that don't show well from there are less exact. The cars have not been checked against photos of a car on the road.
-- **Cabins** are generic, except the 718 Cayman GT4's, which is measured from one image, the 911, Taycan, Macan, Cayenne Electric, 917 KH, Alphard, Honda, Isuzu, Ford and Mitsubishi cabins, which are matched by eye to pictures and videos, and the Tesla-specific seat layout, central display and Cybercab controls.
+- **Five GWM models** (Haval H6, ORA Good Cat, ORA 5 Plus, Tank 300 and Tank 500) follow points measured from five to eight photos of a real car each. Their outlines are about 5–11 mm off those photos on average, and 3–7 cm at the worst points, mostly the windscreen pillars and the corners of the bumpers. Most of the photos show cars sold in China, so trims and left-hand-drive cabins were changed to the Thai cars with pictures of those.
+- **Cabins** are generic, except the 718 Cayman GT4's, which is measured from one image, the 911, Taycan, Macan, Cayenne Electric, 917 KH, Alphard, Honda, Isuzu, Ford, Mitsubishi and GWM cabins, which are matched by eye to pictures and videos, and the Tesla-specific seat layout, central display and Cybercab controls.
 - **Motorcycles** use published wheelbase, tyre and seat dimensions for 15 models. Hardware and bodywork are approximations based on photographs.
 - **Cars from the 1920s to 1940s** are generic shapes of the period, not real models. Their sizes are estimates.
 
 ## Physics
 
-Thirty-two models use published engine, gearbox, tyre and weight figures, with their sources in `vehicles/specs.js`. The other models are estimates based on type and size. Steering wheel turns are published for 56 models. Springs, dampers and tyre grip are estimates for every car.
+Thirty-seven models use published engine, gearbox, tyre and weight figures, with their sources in `vehicles/specs.js`. The other models are estimates based on type and size. Steering wheel turns are published for 56 models. Springs, dampers and tyre grip are estimates for every car.
 
 How the simulated cars compare with published results:
 
 | Test | Models | Average difference | Largest |
 |---|---|---|---|
-| 0–100 km/h | 16 | 5% | Hilux, 17% too quick |
+| 0–100 km/h | 18 | 5% | Hilux, 17% too quick |
 | 100–0 km/h braking | 9 | 3% | AMG GT, 11% too long |
 
 - **Braking is a fit, not a prediction.** Tyre grip was adjusted to match those 9 braking tests.
