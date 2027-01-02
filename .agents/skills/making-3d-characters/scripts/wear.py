@@ -119,8 +119,8 @@ class Fit:
         q, nn, _, d = T.find_nearest(Vector(p), most)
         if q is None: return most, None
         e = np.array(p) - np.array(q); return float(np.copysign(d, e @ np.array(nn))), np.array(nn)
-    def cloth(s, o, least=.7, near=12., hug=True):
-        """Fits one finished part: follows the field, then stands as far from the new skin as it stood from the old."""
+    def cloth(s, o, least=.7, near=12., hug=True, deep=4.):
+        """Fits one finished part: follows the field, then stands as far from the new skin as it stood from the old. Points that lie deeper in the body than `deep` are left: they belong inside."""
         v = verts(o); w = s(v); need = np.zeros(len(v)); dr = np.zeros_like(v); held = 0
         L, e = loose(o); cnt = np.bincount(e.ravel(), minlength=len(v)) + 1.; ease = lambda A: np.stack([(A[:, j] + np.bincount(e[:, 0], A[e[:, 1], j], len(A)) + np.bincount(e[:, 1], A[e[:, 0], j], len(A))) / cnt for j in range(3)], 1)
         for _ in range(3 * hug):                    # cloth that lay close lies close again: an edge must not gape on a narrower shoulder
@@ -134,7 +134,7 @@ class Fit:
             need[:] = 0
             for i in range(len(v)):
                 c0, _ = s.off(s.TA, v[i], near)
-                if c0 >= near or c0 < -4: continue
+                if c0 >= near or c0 < -deep: continue
                 c1, nn = s.off(s.TB, w[i], near)
                 if nn is not None and c1 < (g := max(least, min(c0, 3.) if hug else 0)): need[i] = g - c1; dr[i] = nn
             if need.max() < .05: break
@@ -145,10 +145,11 @@ class Fit:
         place(o, w)
         return held
 
-def lift(names, least=.7):
-    """Lets finished cloth out where the body stands through it, as a tailor does, after the push towards the sheet for example. Returns the largest move of each part."""
+def lift(names, least=.7, deep=4.):
+    """Lets finished cloth out where the body stands through it, as a tailor does, after the push towards the sheet for example. Returns the largest move of each part.
+    deep: cloth further inside the body than this stays there, such as a sleeve in the armpit. A boot has nothing inside the leg, so give it 10."""
     f = Fit(skin(), skin(), faces()); out = {}
-    for n in names: o = part(n); v = verts(o); f.cloth(o, least, hug=False); out[n] = round(float(np.linalg.norm(verts(o) - v, axis=1).max()), 1)
+    for n in names: o = part(n); v = verts(o); f.cloth(o, least, hug=False, deep=deep); out[n] = round(float(np.linalg.norm(verts(o) - v, axis=1).max()), 1)
     return out
 
 # ---------- a wardrobe ----------

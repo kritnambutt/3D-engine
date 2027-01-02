@@ -152,26 +152,28 @@ A nail starts in the skin at the cuticle, is arched across like the finger, and 
 
 **Make the bare foot first, flat on the ground, and the shoe after it** (`foot.py`), also for a character who never takes her boots off: the shoe gets its shape, and the ankle its joints, from the foot in it. The way a sculptor does it:
 
-1. **One even tube** from the shin over the instep into the ball of the foot, about as thick as the ankle all the way (.24 of the length of the foot from front to back). It starts in the middle of the shin, not behind it.
-2. The heel: a ball of its own behind that tube. The cord above it runs up into the calf, with a hollow on both sides.
-3. The ankle bones: the inner one higher and further forward than the outer one, both soft.
-4. The arch: hollow on the inner side only. The outer edge stands on the ground all along.
-5. The ball, broad and slanted: it lies further back at the little toe. In front of it five pads.
-6. The toes like the fingers of a hand: the big one thicker, on its own, with a wide flat end, the others shorter one by one, bent down at their tips.
+1. **The side view is one drawn line,** not a sum of balls and tubes: shin, crease of the ankle, instep, toes, under the ball, the arch, the heel, and up the heel cord into the calf.
+2. **Standing, the foot is a wedge.** From the crease of the ankle the top falls in one hollow sweep to the toes: steep at first, then flatter and flatter. No hump after the crease, and nothing that is flat first and then drops. The same line runs on over the big toe: look from the inner side, where a step at the root of the toe shows first.
+3. **The heel grows out of the calf.** The cord comes down narrow, slants back and widens into the heel, in one line. The heel is furthest back low down, a third of its height over the sole. It is not a ball stuck on under a notch. Seen from behind the cord is a ridge with a soft hollow on both sides, and the heel hangs under it like a drop.
+4. The ankle bones: the inner one higher and further forward than the outer one, both soft.
+5. The arch: hollow on the inner side only. The outer edge stands on the ground all along.
+6. The ball, broad and slanted: it lies further back at the little toe, and the top of the foot falls off to that side.
+7. **Toes are short and full, not fingers.** They come out of the foot late (the big one shows .14 of the length of the foot, the others .11), lie close together, are as high as they are wide, and end round. Their tips stand in a slanted row. Long thin toes with deep gaps make a hand out of the foot.
+8. The shin comes straight down into the ankle, and the calf swells behind it, not in front.
 
-Heel, outer edge, ball and toe tips stand on **one** level, and the sole is cut flat there, so nothing bulges under the line of the ground. Look at `clay/foot_*.png`: outside, inside, front, back and the sole.
+Heel, outer edge, ball and toe tips stand on one level. Look at `clay/foot_*.png`: outside, inside, front, back and the sole.
 
-**On tiptoe it must not look swollen.** That happens when the flat foot is only turned: the ankle folds, the instep bulges in front of the shin and the heel melts into the arch. Look at the bare foot from the side at 45° and 60° and check:
+**On tiptoe it must not look swollen or splayed.** That happens when the flat foot is only turned: the ankle folds, the instep bulges in front of the shin, the heel sticks out like a ball and the ball of the foot is squashed flat. Look at the bare foot from the side at 45° and 60° and check:
 
 - The shin and the instep come closer to **one line**, at 60° they are one. Nothing stands out in front of it.
 - The ankle is as thick as in the flat foot.
-- The heel is still a ball, up under the calf, with a clear notch above it and below it.
-- The **middle of the foot turns further than the heel**: 55° against 40° at 45°, 70° against 53° at 60°. That is what makes the arch deep.
-- The toes and the ball lie flat, and the back of the ball is round, not a corner.
+- The cord still runs into the heel in one line. Under the heel the sole curves into the arch.
+- The **middle of the foot turns further than the heel**: 56° against 40° at 45°, 72° against 53° at 60°. That is what makes the arch deep.
+- The toes lie flat, but **the ball does not**. Only its front touches the ground. Behind that the sole rises in a round curve, because the skin is stretched over the bones, and the foot is no wider there than when it stands flat.
 
 Draw every pose in **one scale** (`apart.foot(h=...)`). A picture fitted to the foot makes a raised foot look thicker than it is, because it is shorter.
 
-`foot.py` holds this as a skeleton in three poses, `STEM` and `HEEL`, and everything in between swings round the ball. If a picture of a foot is given, lay its outline over yours in the same pose and change those rows.
+`foot.py` holds the line in three poses, `FRONT` and `SOLE`, and everything in between swings round the ball. `STEM` and `HEEL` say how wide the foot is at each place. If a picture of a foot is given, lay its outline over yours in the same poses and change those rows, **the standing foot too**, and then look at it from behind, from above and at the toes. A good outline alone doesn't show toes like fingers.
 
 ```python
 FIGURE['foot'] = dict(ankle=(17.3, 2, 19), size=76)                            # flat, with room for the sole of a shoe
@@ -186,8 +188,8 @@ FIGURE['foot'] = dict(ankle=(14.6, -3.8, 43), size=73, lift=46, slim=.95)     # 
 | `arch`, `toes`, `spread` | Height of the hollow, length of the toes, room between them |
 
 - `B.tiptoe(60)` returns the points of the same body in another pose of the foot. `swing.py` uses it to make the joints bend like the sculpt ([rigging.md](rigging.md)).
-- The last row of `leg` lies above the foot, half a foot length over the ankle joint at most, in the same line as `ankle` and about .11 of the length wide and .12 deep to each side. Lower rows are left out, because the foot brings its own ankle.
-- Don't thicken the ankle with `add`, and melt the parts of a foot over short distances. Two volumes of the same size that lie in each other swell by a quarter of the melting distance.
+- The last row of `leg` lies above the foot, half a foot length over the ankle joint at most, and about .10 of the length wide and .12 deep to each side. Lower rows are left out, because the foot brings its own ankle. The shin is led into that ankle by itself: its lowest rows move to the ankle's place and thickness, up to the middle of the calf, so there is no step.
+- Don't thicken the ankle with `add`. Two volumes of the same size that lie in each other swell by a quarter of the melting distance, which is how a foot made of tubes gets its humps. The leg passes into the foot by a slow change from one to the other instead.
 - Then the shoe: rings round the foot with 1 to 2 units of room, a sole of its own, and `wear.lift(['Shoes'])` where the foot still stands through it. Put the foot in the middle of the shoe: cut both through from the side and look, before you push the shoe out. Give `wear.cover` **every** part that closes the shoe, the sole too, or the toes stay visible from below.
 
 ### The eyes, the brows and the mouth
@@ -294,7 +296,7 @@ m.make()
 
 - **Clothes take their shape from the body.** `d = wear.Drape()` is the finished body as cloth sees it, stretched over the hollows (`taut`). Build everything close to the body on `d(angle, z, lift)` with a lift of 1 to 3 units, trims and buttons too. Then a change in FIGURE or a slider changes the bodice with it. If the sheet wants a wider bodice, the body is too slim: change FIGURE, not the lift.
 - Every body made with `figure` has the same points, and that is what lets clothes move from one to another. Sections of it have names, `Torso Neck Arms Hands Legs Feet Head Ears`: `wear.cover(clothes, ['Arms'])`, `k.section('Skin/Arms')`.
-- After a push towards the sheet the skin may stand through a sleeve or a boot: `wear.lift(['Sleeves', 'Boots'])` in `after()` lets the cloth out there.
+- After a push towards the sheet the skin may stand through a sleeve or a boot: `wear.lift(['Sleeves'])` and `wear.lift(['Boots'], deep=10)` in `after()` let the cloth out there. It leaves cloth that lies more than `deep` units inside the body, 4 unless you say so, because a sleeve has such places in the armpit. A boot has none, and a shin that stood 5 units through one showed as a pink spot. So look at the shoes from the front and the back after every change of a foot.
 - In `after()`: `wear.note()` writes down on which body the clothes were made, `wear.cover([parts])` hides the skin that lies under cloth so that it can't come through. Call it before `k.rewash`, so the light of the sheet doesn't stain hidden skin. The skin is still there: `wear.uncover()`, or `wear.show([...])` without `Outfit`. Name for a limb only what is worn on it: `wear.cover(['Sleeves', 'Cuffs'], ['Arms'])` after the call for the rest. An arm that is also hidden under the chest of a dress shows a cut edge at the shoulder as soon as it lifts. `rows` is how far the skin goes on under the hem, 2 if you say nothing: less and the hem looks jagged when it slips, more and skin comes through. More only where you can look into an opening (the leg in a wide boot: 5), 0 for a foot in a shoe.
 - `wear.save(folder, ['Outfit', 'Shoes', 'Hair'])` writes each group to a file. In the scene of another character `wear.take('Name-Outfit.blend')` puts it on: every point keeps its distance to the skin, so the dress stands out over a fuller chest and lies closer on a slim waist, trims stay on their cloth, and high heels put the feet on their toes. The two characters may differ in height. The skin under the new clothes is hidden again by itself (`wear.recover()`), and what the old ones covered comes back. Hair and ornaments are fitted to the skull in the same way, eyes and mouth to the rim of their openings, as deep behind the new face as they lay behind their own. Skins move too: `skin.put` or `skin.load`.
 - `wear.become(FIGURE, bust=1.6, hips=1.1)` changes the body in the scene and refits all it wears. Sliders: `bust waist hips shoulders arms legs tall`.
@@ -408,7 +410,9 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | The palm is flat | `pads` up to 1.3, and look from the thumb side |
 | Nails are buried, or stand off | The tip of that finger is narrower than its joint before: `slim` up. For one nail `long` and `wide` of `nails` |
 | The toes stand higher than the ball of the foot, or sink in | `ankle` is too high or too low for `size` and `lift`: the sole belongs at 0, or at the top of the shoe's sole |
-| The foot on tiptoe looks swollen, or folds at the ankle | The ankle joint lies behind the shin, or the heel is not a ball of its own. Lay its outline over a picture of a foot in the same pose, see [The feet](#the-feet) |
+| The foot on tiptoe looks swollen, or folds at the ankle | Shin and instep are not one line, or the ankle joint lies behind the shin. Lay its outline over a picture of a foot in the same pose, see [The feet](#the-feet) |
+| The standing foot looks like a hand | Toes too long and thin, gaps too deep, or a hump on the instep. A wedge with short, full toes, see [The feet](#the-feet) |
+| The heel bulges, or the ball of the foot spreads flat on tiptoe | No heel cord: the back line has to run from the calf into the heel without a notch. And the sole leaves the ground right behind the toes, in a curve |
 | The toes tear or fold where they leave the foot | The instep or a pad reaches past the webs. Its last row ends before the toes do |
 | Skin comes through the toe of a shoe | The shoe is shorter or narrower than the foot in it: a wider ring there, not a smaller foot |
 | Fingers like a fork | `curl` and `bend` larger, `fan` lower, check `front` |
