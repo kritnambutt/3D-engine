@@ -33,11 +33,23 @@ void hairGloss( inout vec3 c ){ float l = length( vRingN ), x = vStrand.x, s = v
   float e = asin( clamp( n.y, -1., 1. ) ), near = dot( normalize( n.xz + 1e-5 ), normalize( v.xz + 1e-5 ) ), at = .44 + .3 * asin( clamp( v.y, -1., 1. ) ) + .05 * sin( id * 5. ), side = ( 1. - smoothstep( .55, .9, abs( x ) ) ) * smoothstep( .15, .75, near ), q = fwidth( e ) + 1e-4;
   float up = at + side * ( .07 + .07 * saw( x * 1.7 + id ) + .04 * saw( x * 4.3 + id * 2. ) ), low = at - side * ( .05 + .13 * saw( x * 2.3 + id * 2. ) + .08 * saw( x * 5.1 + id * 3. ) );
   c = mix( c, 1. - exp( - c * 3.4 - .04 ), .86 * smoothstep( low - q, low + q, e ) * ( 1. - smoothstep( up - q, up + q, e ) ) * step( .02, side ) ); }`).replace('#include <color_fragment>', '#include <color_fragment>\nhairGloss( diffuseColor.rgb );'); } };
+// ตาดำวาดในเชเดอร์สำหรับภาพใกล้: ไล่สีบนเข้มล่างสว่าง ขอบนอกเข้ม เส้นรัศมี รูม่านตา เงาเปลือกตาบน และแสงสะท้อน   attribute iris = พิกัดบนแผ่นตาดำ −1..1
+export const IRIS_DRAW = { key: 'iris', patch: s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 iris; varying vec2 vIris;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvIris = iris;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vIris;
+void irisDraw( inout vec3 c ){ float r = length( vIris ); if ( r > 1.08 ) return; float y = vIris.y, a = atan( vIris.y, vIris.x ), q = fwidth( r ) + 1e-4;
+  vec3 top = c * .42, bot = mix( c, vec3( 1. ), .38 ), mid = mix( bot, top, smoothstep( -.72, .78, y ) );
+  float streak = .5 + .5 * sin( a * 22. + r * 5. ) * sin( a * 9. - 1.3 ), band = smoothstep( .22, .55, r ) * ( 1. - smoothstep( .78, .96, r ) );
+  mid *= mix( .86, 1.12, streak * band ); mid *= mix( 1., .22, smoothstep( .78 - q, .98 + q, r ) );
+  float pupil = 1. - smoothstep( .26 - q, .4 + q, length( vIris * vec2( 1., .78 ) ) ); mid = mix( mid, mid * .12, pupil );
+  mid *= mix( .52, 1., smoothstep( .08, .62, y + .12 ) );
+  float h1 = 1. - smoothstep( .07, .15, length( vIris - vec2( -.3, .34 ) ) ), h2 = 1. - smoothstep( .035, .08, length( vIris - vec2( .34, -.3 ) ) );
+  mid = mix( mid, vec3( 1. ), max( h1, h2 * .88 ) ); c = mid; }`).replace('#include <color_fragment>', '#include <color_fragment>\nirisDraw( diffuseColor.rgb );'); } };
 // ทิศที่หน้าหันรับแสง: ไปข้างหน้าและเงยขึ้นนิดหนึ่ง แดดสูงแค่ไหนหน้าจึงยังได้แสง
 export const FRONT = [0, .33, .944], BRIGHT = { value: 0 };
 // ส่วนที่เป็นหน้า: ทิศผิวเป็นทิศเดียว และย้ายจุดที่ใช้หาเงาออกไปนอกแผนที่เงา จึงไม่มีเงาใครตกใส่
-export const brightFace = s => { s.uniforms.uBright = BRIGHT; const at = (chunk, code) => { s.vertexShader = s.vertexShader.replace(`#include <${chunk}>`, `#include <${chunk}>\n${code}`); };
-  at('common', 'attribute float face; uniform float uBright;'); at('morphnormal_vertex', `objectNormal = mix( objectNormal, vec3( ${FRONT.map(v => v.toFixed(3))} ), face * uBright );`); at('worldpos_vertex', '#ifdef USE_SHADOWMAP\nif ( face * uBright > .5 ) worldPosition.y += 1e4;\n#endif'); };
+export const brightFace = s => { s.uniforms.uBright = BRIGHT; s.uniforms.uFaceEllipsoid ||= { value: 0 }; const at = (chunk, code) => { s.vertexShader = s.vertexShader.replace(`#include <${chunk}>`, `#include <${chunk}>\n${code}`); };
+  at('common', 'attribute float face; attribute vec3 litNormal; uniform float uBright; uniform float uFaceEllipsoid;'); at('morphnormal_vertex', `float faceOn = max( uBright, uFaceEllipsoid ); vec3 faceN = ( uFaceEllipsoid > .5 && length( litNormal ) > .5 ) ? litNormal : vec3( ${FRONT.map(v => v.toFixed(3))} ); objectNormal = mix( objectNormal, faceN, face * faceOn );`); at('worldpos_vertex', '#ifdef USE_SHADOWMAP\nif ( face * uBright > .5 && uFaceEllipsoid < .5 ) worldPosition.y += 1e4;\n#endif'); };
 const even = g => { const n = g.attributes.position.count, a = g.attributes.litNormal; if (a?.count === n) return a; const L = new Float32Array(n * 3); for (let i = 0; i < n; i++) L.set(FRONT, i * 3); g.setAttribute('litNormal', new THREE.BufferAttribute(L, 3)); return g.attributes.litNormal; };
 // เปิดก่อนวาดสี แล้วเรียกฟังก์ชันที่คืนมาเพื่อกลับเป็นเหมือนเดิม   faces = ก้อนที่ติดป้าย userData.face
 export function brighten(faces) { const was = []; BRIGHT.value = 1; for (const m of faces) { const a = m.geometry.attributes; if (a.face || !a.normal) continue; was.push([m, m.receiveShadow, a, a.normal]); if (m.userData.face) { m.receiveShadow = false; a.normal = even(m.geometry); } else a.normal = a.litNormal; }
