@@ -24,7 +24,7 @@ A pull request from a stranger must never run on the Pi.
 
 - GitHub is set to require approval for workflow runs from all external contributors (Settings > Actions > General). Keep it that way.
 - Do not approve a run from a fork before reading its changes, including those under `.github/`.
-- Pull requests are checked by `site-check.yml` on GitHub's own machines. Do not add a `pull_request` trigger to a workflow that uses the self-hosted runner.
+- Pull requests are checked by `check.yml`, `package-check.yml` and `site-check.yml` on GitHub's own machines. Do not add a `pull_request` trigger to a workflow that uses the self-hosted runner.
 
 ## Day to day
 
