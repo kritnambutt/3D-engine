@@ -27,8 +27,8 @@ SKIRT = [(196, 104, -96, 88), (240, 92, -88, 80), (290, 72, -70, 60), (340, 47, 
 SHOULDER, ELBOW, WRIST, KNUCKLE = (34, -5.6, 460), (61, -8, 401), (104, -7, 342), (121, -8, 311)
 # the bare body, one mesh. Measure it a little inside the clothes: its curves are what the clothes take their shape from. No chest in `torso`:
 # `bust` (x, z, half width, half height, depth) puts it on, so that a slider can change it
-LEG = [((16, -8, 344), 15.5, 17), ((17.6, -7.6, 322), 17.6, 18.8), ((18.6, -7.4, 302), 17.6, 18.8), ((19.4, -7.6, 268), 16.6, 18), ((20, -7.4, 236), 15, 16.4), ((20.6, -6.8, 206), 13.2, 14.4), ((21, -6, 186), 12.6, 13.6), ((21.6, -3.6, 168), 13, 13.4), ((22, -1, 150), 13.6, 13.6), ((21.4, .6, 128), 12.2, 12.4), ((20, 1.8, 102), 9.4, 9.8), ((18.6, 2, 78), 7.8, 8), ((17.8, 2, 60), 7, 7.4)]
-FOOT = dict(ankle=(17.3, .4, 24.6), size=76)      # the bare foot, flat on the ground with room for a sole under it. lift=37 stands it in a high heel. Its shoe is built round it
+LEG = [((16, -8, 344), 15.5, 17), ((17.6, -7.6, 322), 17.6, 18.8), ((18.6, -7.4, 302), 17.6, 18.8), ((19.4, -7.6, 268), 16.6, 18), ((20, -7.4, 236), 15, 16.4), ((20.6, -6.8, 206), 13.2, 14.4), ((21, -6, 186), 12.6, 13.6), ((21.6, -3.6, 168), 13, 13.4), ((22, -1, 150), 13.6, 13.6), ((21.4, .6, 128), 12.2, 12.4), ((20, 1.8, 102), 9.6, 10), ((18.6, 2, 78), 8.2, 9), ((17.8, 2, 58), 7.9, 9.1)]
+FOOT = dict(ankle=(17.3, 2, 19), size=76)      # the bare foot, flat on the ground with room for a sole under it. lift=37 stands it in a high heel. Its shoe is built round it
 FIGURE = dict(head=HEAD, torso=[(312, 15, -23, 9), (318, 24, -29, 13.5), (328, 31, -35, 17.5), (340, 34, -40, 18), (352, 33.4, -42.4, 14), (364, 30, -43, 7.5), (376, 26.2, -42.4, 2.6), (388, 24, -42, .6), (400, 24.4, -42, 1.4), (412, 27.4, -42, 4.6), (424, 30.6, -42, 8.4), (436, 32.6, -41.6, 11.4), (446, 33, -39.4, 13.2), (456, 32, -34, 13.4), (465, 29.4, -27.6, 11.8), (472, 23, -22.4, 9.4), (478, 15.4, -19, 7.4), (484, 11.6, -16, 6)], bust=(14.5, 432, 12.5, 13.5, 9.),
               neck=[((0, -6.4, 466), 11.8), ((0, -5.8, 480), 11), ((0, -4.6, 494), 10.6), ((0, -2.6, 506), 11), ((0, -.6, 518), 11.8), ((0, .4, 530), 11.8)], arm=[((23, -4.6, 461.5), 9), (SHOULDER, 11), ((41, -6.4, 453), 11.8), ((44.6, -6.9, 443), 11.8), ((47, -7.2, 432), 11.3), ((51, -7.6, 419), 10.8), ((57, -8, 406.5), 10.3), ((65, -8, 395), 9.7), ((73.6, -8, 383.5), 9.3), ((83, -7.9, 371), 8.6), ((92.5, -7.6, 358), 7.4)],
               leg=LEG, foot=FOOT, wrist=WRIST, knuckle=KNUCKLE, hand=dict(size=.95),
@@ -95,7 +95,7 @@ def rig():
     """Only after the shape is approved by the score and by eye. See references/rigging.md."""
     [sys.modules.pop(m, None) for m in ('swing', 'touch')]; import swing; at = lambda p, part: tuple(k.moved(p, part, os.path.join(HERE, 'push.npz'))); r = swing.Rig(dict(shoulder=at(SHOULDER, 'Sleeves'), elbow=at(ELBOW, 'Sleeves'), wrist=at(WRIST, 'Skin'), knuckle=at(KNUCKLE, 'Skin'), knee=at((21, -6, 184), 'Skin')))
     r.fall('HairBack', 'Head', ['Hair_Back'], [545, 522, 497], range(108, 253, 24)); r.fall('Fringe', 'Head', ['Hair_Fringe'], [556, 540, 526], range(-60, 61, 30), 'fringe'); r.fall('Skirt', 'Hips', ['Skirt'], [366, 325, 285, 240, 198], kind='skirt', base='torso')
-    r.bind(dict(Hair_Cap='Head', Skin='skin', Top='skin', Sleeves='skin', Shoes='legs', Waist='torso'))
+    r.bind(dict(Hair_Cap='Head', Skin='skin', Top='skin', Sleeves='skin', Shoes='shoe', Waist='torso'))
     r.acts(**{n: getattr(r, n.lower())() for n in ('Idle', 'Walk', 'Run', 'Smile', 'Laugh', 'Emotes')}); r.done('Idle')      # in an open Blender: one r.act(name, frames) a call
 if __name__ == '__main__':
     A = sys.argv[1:] if k.bpy.app.background else []; build(); k.finish(os.path.join(HERE, JOB['name'] + '.blend'))

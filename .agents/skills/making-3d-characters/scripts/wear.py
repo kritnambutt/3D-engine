@@ -27,7 +27,7 @@ def grow(P, shape):
     for q, c, d in ((s['waist'], 396, 22), (s['hips'], 338, 30)): w += (q - 1) * np.exp(-((z - c) / d) ** 2) * (np.abs(x) < 60) * (1 - sm(40, 60, np.abs(x)))
     P[..., 0] *= w; P[..., 1] = -14 + (P[..., 1] + 14) * w; P[..., 0] += np.sign(x) * 38 * (s['shoulders'] - 1) * sm(24, 42, np.abs(x)) * sm(404, 440, z)
     leg = s['tall'] - 1; P[..., 2] = z + leg * (np.clip(z, 60, 330) - 60); return P
-LAST = {}; TREAD = (0, 30, 60)               # the heel so many degrees up: the poses of the foot that are sculpted, not only bent
+LAST = {}; TREAD = (0, 30, 45, 60)               # the heel so many degrees up: the poses of the foot that are sculpted, not only bent
 def bare(T):
     """The body.Body of the tables T. It takes some seconds, so the last one is kept."""
     q = repr(T)

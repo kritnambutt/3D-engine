@@ -5,7 +5,7 @@
   r.fall('Skirt', 'Hips', ['Skirt'], heights=[372, 320, 260, 196], kind='skirt')                                  all round: no angles
   r.tail('TwinL', 'Head', path, ['Twin_L'], kind='hair')                                                          one chain along a path
   r.sleeve('Sleeve', ['Sleeves'], lengths=[40, 70, 100])                                                          wide sleeves only
-  r.bind({'Skin': 'skin', 'Top': 'skin', 'Sleeves': 'arms', 'Shoes': 'legs', 'Waist': 'torso'})
+  r.bind({'Skin': 'skin', 'Top': 'skin', 'Sleeves': 'arms', 'Shoes': 'shoe', 'Waist': 'torso'})
   r.act('Idle', r.idle()); r.act('Walk', r.walk()); r.act('Run', r.run()); r.act('Smile', r.smile()); r.act('Laugh', r.laugh()); r.act('Emotes', r.emotes()); r.done('Idle')
 
 The movement of hair and cloth is worked out here and written as keys, so it plays anywhere. Change a number, run it again."""
@@ -185,9 +185,10 @@ class Rig:
         C = pieces(o); W = {}; last = {f'{sd}Hand{f}3': P[2:] for (sd, f), P in s.F.items()}
         for c in np.unique(C): m = C == c; x = v[m].mean(0); n = ('Left' if x[0] > 0 else 'Right') + 'ToeBase' if x[2] < s.J['knee'][2] else min(last, key=lambda b: along(last[b], x[None])[0][0]); add(W, n, m * 1.)
         return W
-    def feet(s, o):
+    def feet(s, o, shoes=()):
         """A foot that is only bent at its two joints folds at the ankle and loses its heel. The sculpted foot was also made flat and on tiptoe (wear.TREAD): what
-        bending alone gets wrong there becomes shape keys, one for the ankle and one for the ball of each foot, and the joints themselves drive them."""
+        bending alone gets wrong there becomes shape keys, one for the ankle and one for the ball of each foot, and the joints themselves drive them.
+        Soft shoes get the same corrections as the skin in them."""
         if not s.feet_ or 'Tread 0' not in o.data.attributes: return
         from mathutils import Euler
         v, j = verts(o), s.J; K, Q = s.skins['Skin']; side = (('Left', 'L', 1), ('Right', 'R', -1)); low = v[:, 2] < j['knee'][2] - 20; G = {}; l2 = (j['ball'] - j['ankle']) @ (j['ball'] - j['ankle'])
@@ -200,12 +201,20 @@ class Rig:
                 bent = wl[:, None] * x + wf[:, None] * ((x - A) @ R.T + A) + wt[:, None] * (x + B1 - B); M = (wl + wt)[:, None, None] * I3 + wf[:, None, None] * R; d = np.linalg.solve(M, (goal[m] + (B1 - np.array(ba) * [q, 1, 1]) * (wt + .5 * wf)[:, None] - bent)[:, :, None])[:, :, 0]; f = sm(.35, .85, ((x - A) @ (B - A)) / l2)
                 for n, u in (('ankle', 1 - f), ('ball', f)): G.setdefault((n, sd, c), []).append((th, a, m, d * u[:, None]))
         if not G: return
-        if not o.data.shape_keys: o.shape_key_add(name='Basis', from_mix=False)
+        from scipy.spatial import cKDTree
+        near = np.flatnonzero(low); tree = cKDTree(v[near])
+        def moved(x, m, d):                          # what the skin next to these points does
+            if x is o: y = v.copy(); y[m] += d; return y
+            y = verts(x); D = np.zeros_like(v); D[m] = d; e, i = tree.query(y, 10); w = np.exp(-(e ** 2 - e[:, :1] ** 2) / 18)[:, :, None]; return y + (w * D[near][i]).sum(1) / w.sum(1)
+        for x in (o, *shoes):
+            if not x.data.shape_keys: x.shape_key_add(name='Basis', from_mix=False)
         for (n, sd, c), L in G.items():
             b = s.rig.data.bones[sd + ('Foot' if n == 'ankle' else 'ToeBase')]; ax = np.array(b.matrix_local.to_3x3())[0]; i = int(np.abs(ax[[0, 2]]).argmax()) * 2; sg = float(np.sign(ax[i])) * (1 if n == 'ankle' else -1); at = sorted([th for th, *_ in L] + [0.])
             for th, a, m, d in L:
-                y = verts(o); y[m] += d; key = o.shape_key_add(name=f'foot {a} {n}_{c}', from_mix=False); key.data.foreach_set('co', (y * k.S).ravel()); key.value = 0.; e = at.index(th); up = f'(v-({at[e - 1]:.2f}))/{th - at[e - 1]:.2f}' if e else '1'; dn = f'(({at[e + 1]:.2f})-v)/{at[e + 1] - th:.2f}' if e + 1 < len(at) else '1'
-                D = key.driver_add('value').driver; D.type = 'SCRIPTED'; u = D.variables.new(); u.name = 'r'; u.type = 'TRANSFORMS'; t = u.targets[0]; t.id = s.rig; t.bone_target = b.name; t.transform_type = 'ROT_' + 'XYZ'[i]; t.transform_space = 'LOCAL_SPACE'; t.rotation_mode = 'XYZ' if i == 0 else 'ZYX'; D.expression = 'max(0,min(1,' + up.replace('v', f'({sg * 57.29578:.5f}*r)') + ',' + dn.replace('v', f'({sg * 57.29578:.5f}*r)') + '))'
+                e = at.index(th); up = f'(v-({at[e - 1]:.2f}))/{th - at[e - 1]:.2f}' if e else '1'; dn = f'(({at[e + 1]:.2f})-v)/{at[e + 1] - th:.2f}' if e + 1 < len(at) else '1'
+                for x in (o, *shoes):
+                    key = x.shape_key_add(name=f'foot {a} {n}_{c}', from_mix=False); key.data.foreach_set('co', (moved(x, m, d) * k.S).ravel()); key.value = 0.
+                    D = key.driver_add('value').driver; D.type = 'SCRIPTED'; u = D.variables.new(); u.name = 'r'; u.type = 'TRANSFORMS'; t = u.targets[0]; t.id = s.rig; t.bone_target = b.name; t.transform_type = 'ROT_' + 'XYZ'[i]; t.transform_space = 'LOCAL_SPACE'; t.rotation_mode = 'XYZ' if i == 0 else 'ZYX'; D.expression = 'max(0,min(1,' + up.replace('v', f'({sg * 57.29578:.5f}*r)') + ',' + dn.replace('v', f'({sg * 57.29578:.5f}*r)') + '))'
     def like(s, v, names=('Torso', 'Neck', 'Arms')):
         """What lies close to the skin moves like the skin under it: the mean weight of the nearest points of these sections."""
         from scipy.spatial import cKDTree
@@ -216,9 +225,10 @@ class Rig:
             m = C == u; n = min(F, key=lambda a: along(F[a], v[m])[0].mean()); P = F[n]; t = along(P, v)[1]; back = (v - P[0]) @ unit(P[1] - P[0]); e = [sm(-1.8, 1.8, back), sm(.88, 1.12, t), sm(1.88, 2.12, t)]; add(W, sd + 'Hand', m * (1 - e[0])); add(W, f'{sd}Hand{n}1', m * e[0] * (1 - e[1])); add(W, f'{sd}Hand{n}2', m * e[1] * (1 - e[2])); add(W, f'{sd}Hand{n}3', m * e[2])
         return W
     def bind(s, how):
-        """how: part -> the name of a bone it follows stiffly, or 'skin' (the body of wear.figure, and what lies close on it: a bodice, a collar, a tight sleeve) 'body' 'torso' 'arms' 'legs' 'hand', or a function (points) -> weights.
+        """how: part -> the name of a bone it follows stiffly, or 'skin' (the body of wear.figure, and what lies close on it: a bodice, a collar, a tight sleeve) 'body' 'torso' 'arms' 'legs' 'hand',
+        'shoe' (a flat or soft shoe: it bends at the ankle and the ball like the foot in it. 'legs' is for a stiff boot), or a function (points) -> weights.
         Parts of the chains are bound already. Stops when a part was forgotten."""
-        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand, nails=s.nails, skin=lambda v, o: s.skin(v, o) if o['part'] == 'Skin' else s.like(v)); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Brow_L', 'Brow_R', 'Mouth')}, 'Nails': 'nails', 'Toenails': 'nails', **how}; ink = lambda p: p.startswith('Ink_') and p not in how; O.sort(key=lambda o: (ink(o['part']), o['part'] != 'Skin')); done = {}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how and not ink(o['part'])]
+        T = dict(body=lambda v, o: s.body(v), torso=lambda v, o: s.torso(v), arms=lambda v, o: s.arms(v), legs=lambda v, o: s.legs(v, o), hand=s.hand, nails=s.nails, shoe=lambda v, o: s.like(v, ('Legs', 'Feet')), skin=lambda v, o: s.skin(v, o) if o['part'] == 'Skin' else s.like(v)); O = [o for o in k.SC.objects if o.type == 'MESH']; B = {b[0] for b in s.B}; how = {**{n: 'Head' for n in ('Head', 'Eye_L', 'Eye_R', 'Brow_L', 'Brow_R', 'Mouth')}, 'Nails': 'nails', 'Toenails': 'nails', **how}; ink = lambda p: p.startswith('Ink_') and p not in how; O.sort(key=lambda o: (ink(o['part']), o['part'] != 'Skin')); done = {}; miss = [o['part'] for o in O if o.get('part') not in s.W and o.get('part') not in how and not ink(o['part'])]
         if miss: raise SystemExit('bind() needs a rule for: ' + ', '.join(miss))
         chains = {n: c['grp'] for c in s.C for n in s.names(c)}; hang = lambda p: p in s.W; s.skins = {}; own = lambda *q: [o['part'] for o in O if not ink(o['part']) and not hang(o['part']) and how.get(o['part']) in q]
         s.armature()
@@ -236,9 +246,9 @@ class Rig:
             for i, n in enumerate(K):
                 if Q[:, i].any(): g = o.vertex_groups.new(name=n); ix = np.flatnonzero(Q[:, i]); w = Q[ix, i]; [g.add(ix[w == u].tolist(), float(u) / 100, 'REPLACE') for u in np.unique(w)]
             o.parent = s.rig; m = o.modifiers.new('Rig', 'ARMATURE'); m.object = s.rig; o.modifiers.move(len(o.modifiers) - 1, 0)
-        if k.part('Skin'): s.feet(k.part('Skin'))
+        if k.part('Skin'): s.feet(k.part('Skin'), [o for o in O if how.get(o['part'].replace('Ink_', '')) == 'shoe'])
         cloth = lambda g: [p for p in s.skins if hang(p) and any(chains.get(n) == g for n in s.skins[p][0])]
-        s.hard = dict(head=(['Skin/Head'] if k.section('Skin/Head')[0] else []) + [p for p in own('Head') if p == 'Head' or p.startswith('Hair')], body=own('skin', 'body', 'torso', 'arms', 'hand'), sleeve=cloth('sleeve'), legs=[p for p in own('skin', 'legs') if p == 'Skin' or how.get(p) == 'legs']); s.solid = None; s.face(); k.SC['touch'] = json.dumps(s.meets(chains, cloth)); return s.rig
+        s.hard = dict(head=(['Skin/Head'] if k.section('Skin/Head')[0] else []) + [p for p in own('Head') if p == 'Head' or p.startswith('Hair')], body=own('skin', 'body', 'torso', 'arms', 'hand'), sleeve=cloth('sleeve'), legs=[p for p in own('skin', 'legs', 'shoe') if p == 'Skin' or how.get(p) != 'skin']); s.solid = None; s.face(); k.SC['touch'] = json.dumps(s.meets(chains, cloth)); return s.rig
     def meets(s, chains, cloth):
         """What must not pass through what, for touch.check(), from the roles that the parts have."""
         at = lambda p: s.skins[p.split('/')[0]]; cut = s.cut
@@ -389,9 +399,9 @@ class Rig:
     def run(s, **change): return s.gait(s.RUN, **{'mouth': 'i', **change})
     def tiptoe(s, N=120, top=60.):
         """Stands flat on bare feet, goes up on the toes to 45 degrees, then to `top`, and comes down again. The toes stay flat on the ground all the time."""
-        j, E, F = s.J, look(N), []; blink(E, 12); blink(E, N - 16); rest = s.tilt or 0.
+        j, E, F = s.J, look(N), []; blink(E, 12); blink(E, N - 16); rest = s.tilt or 0.; at = sorted((float(a), s.heel(*P[:2])) for a, P in (s.feet_ or {'0': (j['ankle'], j['ball'])}).items()); turn = lambda up: float(np.interp(up, [a for a, _ in at], [h - at[0][1] for _, h in at])) if len(at) > 1 else up      # the middle of the foot turns further than the heel
         for f in range(N):
-            up = np.interp(f / N, [0, .10, .30, .42, .58, .72, .92, 1], [0, 0, 45, 45, top, top, 0, 0]); u = .5 - .5 * np.cos(np.pi * up / max(top, 1)); th = up - rest; Q, r = s.breathe(f / FPS, N / FPS, .5); Q = s.natural(Q); R = rx(th)
+            up = np.interp(f / N, [0, .10, .30, .42, .58, .72, .92, 1], [0, 0, 45, 45, top, top, 0, 0]); u = .5 - .5 * np.cos(np.pi * up / max(top, 1)); th = turn(up) - rest; Q, r = s.breathe(f / FPS, N / FPS, .5); Q = s.natural(Q); R = rx(th)
             for sd, q in (('Left', 1), ('Right', -1)): Q[sd + 'Arm'] = ry(-q * 12 * u) @ Q.get(sd + 'Arm', I3); Q[sd + 'Foot'] = R; Q[sd + 'ToeBase'] = R.T
             d = R @ (j['ankle'] - j['ball']) + j['ball'] - j['ankle']; r = np.array([0, d[1], d[2]]); Q['Hips'] = I3; F.append((Q, r, E[f]))
         return F

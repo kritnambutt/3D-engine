@@ -84,7 +84,7 @@ Two small lips, sculpted, with a real cut between them. In colour they are hardl
 - Hands of an adult are about as long as from the chin to the brow. On this style, slightly smaller.
 - Every finger has a nail, and every toe. Oval and in a tone of the skin, unless the design shows another shape or colour.
 - Legs are slim but have a knee and a calf.
-- **The bare foot is a real foot:** a round heel, ankle bones, an instep that slopes from the shin, a hollow on the inner side, a broad ball and five toes. When the heel goes up the foot bends at the ball and the toes stay flat on the ground.
+- **The bare foot is a real foot:** a round heel, ankle bones, an instep that slopes from the shin, a hollow on the inner side, a broad ball and five toes. When the heel goes up the foot bends at the ball and the toes stay flat on the ground. **On tiptoe it stays slender:** shin and instep run into one line, the ankle keeps its thickness, the heel is a ball under the calf and the arch gets deeper. A thick ankle with a bulge in front of it looks like a swollen foot.
 - Shoes need their real side view: heel, arch, toe.
 
 ## Everything comes apart
@@ -116,6 +116,6 @@ Answer each with yes, from a picture you opened, before you call a character don
 4. Is the hair one tone, in real locks of different sizes that lie over each other, with a band of light and no stripes? Look at the triangles too (`apart.py`): every lock its own piece?
 5. Does every cloth have a soft change of tone and its trims?
 6. Do the hands look like relaxed hands from the front **and** the side, in grey too? Do the fingers close into the palm in the run? Does the palm have its pads, and every finger its nail?
-   Are the arms as full as the neck, with a shoulder that slopes? Do the bare feet stand flat, with an arch and five toes?
+   Are the arms as full as the neck, with a shoulder that slopes? Do the bare feet stand flat, with an arch and five toes, and are they slender on tiptoe, seen from the side?
 7. From 35° and from the back: no holes, no floating parts, nothing cutting through? In every action: does `touch.py` say 0?
 8. Would someone who knows the sheet say it is the same person?

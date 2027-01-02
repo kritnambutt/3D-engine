@@ -79,9 +79,9 @@ def hand(z=300.):
     """The left hand on its own, as a copy that hangs straight down with its back to the front. Returns the copy and the box of its picture."""
     o = part('Skin'); J = json.loads(o['joints']); W = np.array(J['wrist'][0]); J = {f: np.array(P) for f, P in J['L'].items()}; K = np.mean([J[f][0] for f in ('Index', 'Middle', 'Ring', 'Pinky')], 0); p = unit(K - W); f = J['Index'][0] - J['Pinky'][0]; f = unit(f - p * (f @ p)); n = np.cross(p, f); e = np.sign((J['Middle'][3] - K) @ n); h = np.linalg.norm(J['Middle'][3] - W); c = W + p * h / 2
     return piece('Hand_close', lambda v, sec: (np.linalg.norm(v - c, axis=1) < .78 * h) & ((v[:, 0] > 0) if sec is None else (sec == 2) | (sec == 3) | (sec > 9)), lambda v: np.c_[(v - c) @ f * -e, (v - c) @ n * e, z - (v - c) @ p], 'Nails'), (-.62 * h, z - .62 * h, .62 * h, z + .62 * h)
-def foot(z=300., sole=False):
-    """The same for the left foot, as it stands, or seen from below with the toes up."""
-    v = verts(part('Skin')); s = k.section('Skin/Feet')[1] & (v[:, 0] > 0); lo, hi = v[s].min(0), v[s].max(0); c = (lo + hi) / 2 * (1, 1, 0) + (0, 0, lo[2]); h = hi[1] - lo[1]; to = (lambda v: np.c_[v[:, 0] - c[0], v[:, 2] - c[2], z + c[1] - v[:, 1]]) if sole else (lambda v: v - c + (0, 0, z - .5 * h))
+def foot(z=300., sole=False, h=None):
+    """The same for the left foot, as it stands, or seen from below with the toes up. h: how long the foot is when flat, to see every pose in one size."""
+    v = verts(part('Skin')); s = k.section('Skin/Feet')[1] & (v[:, 0] > 0); lo, hi = v[s].min(0), v[s].max(0); c = (lo + hi) / 2 * (1, 1, 0) + (0, 0, lo[2]); h = h or hi[1] - lo[1]; to = (lambda v: np.c_[v[:, 0] - c[0], v[:, 2] - c[2], z + c[1] - v[:, 1]]) if sole else (lambda v: v - c + (0, 0, z - .5 * h))
     return piece('Foot_sole' if sole else 'Foot_close', lambda v, sec: (v[:, 0] > 0) & (v[:, 2] < lo[2] + (.62 if sole else 1.42) * h) & ((v[:, 2] < hi[2]) if sec is None else (sec == 4) | (sec == 5)), to, 'Toenails'), (-.68 * h, z - .62 * h, .68 * h, z + .74 * h)
 def pictures(path, out, do=('clay', 'wire', 'locks', 'hair', 'eyes', 'groups')):
     path, out = os.path.abspath(path), os.path.abspath(out); os.makedirs(out, exist_ok=True); shot = lambda f, az, box, px, **q: k.shoot(os.path.join(out, f + '.png'), az, box, px, 8, **q)
