@@ -12,7 +12,8 @@
   python sheet.py limit job.json              about how far one solid body can follow the outlines of all views at once
 
 Units: 0 is the ground, `top` (600) is the top of the head. x is right in the picture, from the middle line of the body.
-"low": 494 in a job: nothing below that height is cut, drawn or scored. For a second job that holds only the head, from the largest picture of it: see blender.md, The face from its largest picture."""
+"low": 494 in a job: nothing below that height is cut, drawn or scored. For a second job that holds only the head, from the largest picture of it: see blender.md, The face from its largest picture.
+"renders": the folder that grid and pick take the last render from, if it isn't renders/."""
 import cv2, sys, os, json, hashlib, numpy as np
 BG = (70, 52, 40)                                   # BGR behind every picture. toon_kit.views draws the same colour
 lab = lambda a: cv2.cvtColor(a.astype('f4') / 255, cv2.COLOR_BGR2LAB)
@@ -114,12 +115,12 @@ def sizes(J):
     S = [spans(m, F, u) for _, m in A]; print('\nOutline, left and right edge by height:\n   z ' + ''.join(f'{v:>16s}' for v in V))
     for r in zip(*S): print(f'{r[0][0]:4.0f} ' + ''.join('               -' if np.isnan(q[1]) else f'{q[1]:9.1f}{q[2]:7.1f}' for q in r))
 def pick(J, v, q):
-    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); a = cv2.imread(f"{J['work']}/ref_{v}.png"); b = os.path.join(J['dir'], 'renders', f'{v}.png'); b = read(b) if os.path.exists(b) else None
+    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); a = cv2.imread(f"{J['work']}/ref_{v}.png"); b = os.path.join(J['dir'], J.get('renders', 'renders'), f'{v}.png'); b = read(b) if os.path.exists(b) else None
     for x, z in zip(q[::2], q[1::2]):
         X, Y = int((x + F['W'] / 2) * u), int((F['z1'] - z) * u); c, d = [np.median(i[max(0, Y - 2):Y + 3, max(0, X - 2):X + 3].reshape(-1, 3), 0)[::-1].astype(int) if i is not None else None for i in (a, b)]; print((x, z), 'sheet', c.tolist(), '' if d is None else f'model {d.tolist()}' + ('   <<<' if np.abs(c - d).max() > 22 else ''))
 def grid(J, v, box, out=None):
     """The sheet and, beside it, the last render, enlarged with a grid in units. Read tables and paths off this picture."""
-    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); x0, z0, x1, z1 = box; s = min(900 / (x1 - x0), 1000 / (z1 - z0)); st = next(q for q in (1, 2, 5, 10, 20, 50) if q * s >= 34); T = []; b = os.path.join(J['dir'], 'renders', f'{v}.png')
+    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); x0, z0, x1, z1 = box; s = min(900 / (x1 - x0), 1000 / (z1 - z0)); st = next(q for q in (1, 2, 5, 10, 20, 50) if q * s >= 34); T = []; b = os.path.join(J['dir'], J.get('renders', 'renders'), f'{v}.png')
     for a in [cv2.imread(f"{J['work']}/ref_{v}.png")] + ([read(b)] if os.path.exists(b) else []):
         o = cv2.warpAffine(a, np.float32([[s / u, 0, -(x0 + F['W'] / 2) * s], [0, s / u, -(F['z1'] - z1) * s]]), (int((x1 - x0) * s), int((z1 - z0) * s)), flags=cv2.INTER_CUBIC, borderValue=BG); g = o.copy()
         for x in range(int(np.ceil(x0 / st) * st), int(x1) + 1, st): X = int((x - x0) * s); cv2.line(g, (X, 0), (X, o.shape[0]), (255, 200, 0) if x else (0, 0, 255), 1)

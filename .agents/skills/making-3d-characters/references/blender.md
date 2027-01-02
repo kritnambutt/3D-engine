@@ -81,7 +81,7 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 On a full-body sheet a head is about 100 pixels high. `face` in `score` enlarges that, and a blurred face is easy to match: one character scored 90 there and 78 against a large picture of the same head, with a nose like a beak, lash lines twice as heavy as drawn and an open gap behind the fringe. So when the design has a separate picture of the face or the hair, give it a second job and **judge the head by that one**:
 
 ```json
-{ "name": "MinaHead", "work": "workh", "px": 6, "low": 494, "width": 170, "sheet": "/abs/path/head-sheet.png", "palette": {"...": "..."},
+{ "name": "MinaHead", "work": "workh", "renders": "rendersh", "px": 6, "low": 494, "width": 170, "sheet": "/abs/path/head-sheet.png", "palette": {"...": "..."},
   "views": { "front": {"box": [33, 47, 479, 466], "az": 0, "mid": 264, "head": 54, "ground": 2179} } }
 ```
 
