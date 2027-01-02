@@ -21,7 +21,7 @@ export function wheel(b, T, big = 1) { b.at([0, 0, 0], b => { const O = [0, 0, 0
 
 // ---------- แผงประตู: โครงจากชุดกลาง แล้วทับด้วยคิ้วยาวลาดจากกรอบมือเปิดไปท้ายบาน p ----------
 export function panel(t, S, z0, z1, T) { door(t, S, z0, z1, T); const za = z0 + .05, zb = min(z1 - .06, .68), B = z => S.belt(z) - .03, x = (z, y, k) => { const a = B(z), c = a - .32, f = h => S.side(z, min(h, a)); return [(y < c ? f(y) : mix(f(c), f(a), min(1, (y - c) / (a - c)))) - .092 - k, y, z]; }, c = [1.4, S.d.bf - .3, (za + zb) / 2], at = (q, v, k) => { const z = mix(za, zb, q); return x(z, B(z) - v, k); };
-  const Y = q => .124 - .05 * ease(q / .8), strip = (k, a, e, w, h) => loft(t, k, line(16, u => { const q = mix(a, e, u), y = Y(q); return [[0, .004], [.002, h], [w - .002, h], [w, .004]].map(([v, n]) => at(q, y + v, n)); }), { c, cut: [1, 2] }); if (T.deco !== 0) { strip('gloss', .02, .98, .024, .0125); strip(T.trim, .02, .985, .009, .0155); }
+  const Y = q => .124 - .05 * ease(q / .8), strip = (k, a, e, w, h, o = 0) => loft(t, k, line(16, u => { const q = mix(a, e, u), y = Y(q) + o; return [[0, .004], [.002, h], [w - .002, h], [w, .004]].map(([v, n]) => at(q, y + v, n)); }), { c, cut: [1, 2] }); if (T.deco !== 0) { strip('gloss', .02, .98, .024, .0125); strip(T.trim, .02, .985, .009, .0155); } if (T.wood) { strip(T.wood, .02, .98, .048, .0125, -.026); strip('silver', .02, .985, .009, .0155, .022); } // wood = แผ่นไม้กว้าง มีเส้นเงินรองใต้
   if (T.line) t.pipe(T.line, line(12, u => at(mix(.06, .62, u), Y(mix(.06, .62, u)) + .029, .0095)), .0026, 5);
   t.pipe(T.stitch, line(16, u => at(mix(.06, .96, u), .242 + .012 * sin(u * PI), .05)), .0011, 3); }
 
