@@ -1,6 +1,6 @@
 // ห้องโดยสารของ Mitsubishi ทั้งห้ารุ่น: โครงแผง พวงมาลัย คอนโซล และช่องลมใช้ชุดเดียวกัน ต่างที่รูปหน้าแผง ชุดกลาง สีหนัง และจอ (KIND กับ MID)
 // รูปทรงดูจากภาพห้องโดยสารบนเว็บผู้ผลิต p   ตำแหน่งเทียบจากฐานกระจกหน้า (yC) กับขอบแผงหน้าปัด (zD) ของแต่ละรุ่น e   ไม่ใส่ตรา
-//   cockpit({ kind: 'triton' | 'psport' | 'xforce' | 'xpander', yC, zD, up = ยกเบาะหลัง }) ใส่ lay ให้ตรงกันในไฟล์ของรุ่น
+//   cockpit({ kind: 'triton' | 'psport' | 'xforce' | 'xpander' | 'pajero', yC, zD, up = ยกเบาะหลัง }) ใส่ lay ให้ตรงกันในไฟล์ของรุ่น
 import { loft } from '../detail.js';
 import { pillow, tilted, ring } from './honda-cabin.js';
 import { panel, aft } from './isuzu-cabin.js';
@@ -50,6 +50,10 @@ const MID = {
     for (const s of S2) { vent(q, [s * .073, -.039, -.006], .1, .038, { n: 4, rim: .003, k: 'trim' }); loft(q, 'silver', [[.126, .002], [.136, -.012], [.147, -.008], [.149, .004]].map(([x, z]) => [[s * x, -.014, z], [s * (x + .003), -.039, z - .002], [s * x, -.064, z]]), { c: [s * .13, -.039, .1], cut: [1, 2] }); q.pipe('silver', [[s * .119, -.08, -.004], [s * .115, -.18, -.008], [s * .109, -.285, -.012]], .0045, 6, false, .003); } for (const v of [-.0125, -.0655]) q.box('silver', [0, v, -.006], [.254, .003, .012], .001); q.box('gloss', [0, -.039, -.008], [.032, .042, .012], .002); q.box('caliper', [0, -.039, -.0146], [.011, .01, .001], 0);
     screen(b, q, [0, .066, -.014], .27, .15, [.2, .118], [0, .006]); for (let i = 0; i < 4; i++) for (const s of S2) if (s > 0 || i < 3) q.box('icon', [s * .118, .104 - i * .028, -.0226], [.007, .005, .0006], 0); for (const x of [-.066, 0, .066]) q.box('amb', [x, .118, -.0232], [.058, .002, .0004], 0);
     climate(q, -.106, .2, -.004, 0); q.box('gloss', [0, -.15, -.003], [.2, .032, .012], .003); for (let i = 0; i < 7; i++) q.box('icon', [(i - 3) * .025, -.146, -.0094], [.01, .005, .0006], 0); q.box('trim', [0, -.161, -.0094], [.17, .005, .002], .0008); q.box('gap', [0, -.225, .006], [.19, .09, .014], .002); for (const x of [.02, -.02]) q.box(x > 0 ? 'gloss' : 'plastic', [x, -.21, -.002], [.022, .03, .006], .002); },
+  // จอแผ่นเดียวยาวจากกลางรถถึงหน้าคนขับ ชั้นปุ่มแอร์ยื่นใต้จอ มือจับหนังข้างแผงฝั่งผู้โดยสาร p
+  pajero(b, q) { b.mark('screen'); const P = (x, y, z) => [x, y, z], O = [[.215, .146], [.22, .14], [.214, -.002], [-.53, -.002], [-.538, .14], [-.533, .146]]; q.face('gloss', O.map(([x, y]) => P(x, y, -.03)), [0, 0, -1]); loft(q, 'plastic', [...O, O[0]].map(([x, y]) => [[x, y, -.03], [x, y, -.022], [x + (x > 0 ? -.02 : .02), y + (y > .05 ? -.012 : .006), .03]]), { c: [-.16, .07, 0], cut: [1] });
+    q.box('screen', [.03, .078, -.0304], [.31, .118, .001], 0); for (const [x, r] of [[-.06, .036], [.03, .033], [.11, .028]]) { ring(q, 'icon', [x, .084, -.0312], r, .0008, 30); ring(q, 'amb', [x, .084, -.0312], r * .72, .0005, 24); } for (let i = 0; i < 7; i++) q.box('icon', [.03 + (i - 3) * .034, .028, -.0311], [.007, .006, .0004], 0); b.mark('dash');
+    loft(q, 'plastic', [[.214, 0], [.19, -.066], [-.19, -.066], [-.214, 0]].map(([x, y]) => [[x, y, .05], [x, y, -.034], [x * .97, y * .97, -.04]]), { c: [0, -.03, .1], cut: [1] }); q.face('piano', [[.208, 0, -.04], [.184, -.064, -.04], [-.184, -.064, -.04], [-.208, 0, -.04]], [0, 0, -1]); for (const s of S2) q.box('silver', [s * .11, -.014, -.042], [.15, .003, .004], .001); knob(q, 0, -.014, -.04, .015, .018); for (let i = 0; i < 9; i++) q.box('icon', [(i - 4) * .036, -.037, -.0408], [.011, .005, .0006], 0); for (const s of S2) q.box(s > 0 ? 'caliper' : 'amb', [s * .168, -.037, -.0408], [.008, .003, .0008], 0); for (let i = 0; i < 4; i++) q.box('gloss', [(i - 1.5) * .088, -.057, -.042], [.078, .009, .006], .002); },
 };
 
 const KIND = {
@@ -75,22 +79,29 @@ const KIND = {
     side: { w: .105, h: .038, y: -.105, k: 'trim', n: 4 },
     con: { yB: .35, zR: .2, w: [.112, .124], rail: 'silver', lid: 'tan', items: [['stub', .0, .17], ['btn', -.072, .15, 3], ['btn', .07, .15, 2], ['cup', -.045, .38], ['cup', .045, .38]] },
     seat: { mat: 'tan', mid: 'trim', midTo: .8, stitch: 'tan', pipe: 'tan', long: 0, grooves: [7.2, 11.55] } },
+  // แถบช่องลมดำยาว เหนือหมอนหนังน้ำตาลอูฐ คอนโซลหนังกว้าง เบาะน้ำตาลปีกดำสามแถว p
+  pajero: { trim: 'silver', skin: 'camel', stitch: 'camel', rim: 'trim', hump: [.2, .012], gauge: [.25, .0833], three: 1, mono: 1, grip: 'camel', yS: -.4, door: { arm: 'camel' },
+    L: [['plastic', [[.076, -.022], [.07, -.034], [.072, -.076], [.058, -.086]]], ['camel', [[.058, -.086], [.044, -.092], [.03, -.12], [.026, -.17], [.042, -.212], [.07, -.228]]], ['plastic', [[.07, -.228], [.08, -.234], [.07, -.26], [.074, -.3], [.1, -.37], [9, -.45]]]], seam: -.155, strip: [-.055, 'silver'],
+    side: { w: .11, h: .03, y: -.056, k: 'silver', n: 3 },
+    con: { yB: .4, zR: .18, w: [.124, .138], rail: 'silver', pad: 'camel', lid: 'camel', items: [['lever', -.045, .12], ['cup', .052, .11], ['cup', .052, .2], ['dial', -.03, .285], ['btn', .06, .29, 2]], face: 'sockets' },
+    seat: { mat: 'camel', pale: 2, tone: 'leather', head: 'camel', cap: 0, quilt: 'gap', stitch: 'camel', long: 0, wave: 6, grooves: [7.2, 11.55] } },
 };
 
-export const cockpit = ({ kind, yC, zD, up = 0 }) => { const T = KIND[kind], gp = [DX, yC - .035, zD + .075], gt = .2, [CW, CH] = T.gauge;
+export const cockpit = ({ kind, yC, zD, up = 0 }) => { const T = KIND[kind], gp = T.mono ? [DX, yC - .027, zD + .0005] : [DX, yC - .035, zD + .075], gt = T.mono ? .13 : .2, [CW, CH] = T.gauge;
   return { dash: { kind: 'twin', p: gp, w: CW, h: CH, tilt: gt }, wheel: wheel(T.rim), door: (t, S, z0, z1) => panel(t, S, z0, z1, { ...T, ...T.door }),
     cabin(b, S, A) { const { d } = S, { fc, fy, zs, zW, y } = A, zC = S.zC, w = S.glassW(zC - .3, yC) - .05, D = zC - zD, off = x => .035 * (abs(x) / w) ** 2.4, drop = x => .011 * (abs(x) / w) ** 3, [hw, hh] = T.hump, hump = x => exp(-(((x - DX) / hw) ** 8)), X = line(56, t => mix(-w, w, t)), at = (x, [z, h]) => [x, yC + h - drop(x), z + off(x)], C = [0, yC - .15, zC + .3];
       // แผงบนกับซุ้มมาตรวัด แล้วหน้าแผงเป็นชั้นตามรุ่น p
       b.mark('dash'); const pad = x => { const h = hump(x); return [[zC - .005 - off(x), -.045], [zD + D * .62, -.014 + .01 * h], [zD + D * .36, .002 + .03 * h], [zD + .13, .006 + (hh - .01) * h], [zD + .1, .003 + (hh - .007) * h], [zD + .078 - .004 * h, -.01 + (hh - .005) * h], [zD + .076 + .012 * h, -.022 + (hh - .007) * h]].map(p => at(x, p)); }; loft(b, 'plastic', X.map(pad), { c: C });
-      const rec = x => .045 * hump(x), zk = z => z > 5 ? zW - zD - .06 : z, sheet = (k, L, Q = X) => loft(b, k, Q.map(x => L.map(([z, h]) => at(x, [zD + zk(z) + rec(x) * (h > -.15 ? 1 : .3), h]))), { c: C }); for (const [k, L] of T.L) sheet(k, L);
+      const rec = x => T.mono ? 0 : .045 * hump(x), zk = z => z > 5 ? zW - zD - .06 : z, sheet = (k, L, Q = X) => loft(b, k, Q.map(x => L.map(([z, h]) => at(x, [zD + zk(z) + rec(x) * (h > -.15 ? 1 : .3), h]))), { c: C }); for (const [k, L] of T.L) sheet(k, L);
       if (T.seam) b.pipe(T.stitch, line(20, t => at(mix(w - .1, .18, t), [zD + .0545, T.seam])), .0011, 3); if (T.strip) b.pipe(T.strip[1], line(26, t => at(mix(w - .12, .15, t), [zD + .056, T.strip[0]])), .004, 6);
       const all = T.L.flatMap(l => l[1]); for (const s of S2) { const x = s * w, P = [...pad(x), ...all.slice(1).map(([z, h]) => at(x, [zD + zk(z) + rec(x), h])), at(x, [zC - .05, -.2])]; b.face('plastic', s > 0 ? [...P].reverse() : P, [s, 0, 0]); }
       b.pipe('gap', [[.2, -.275], [.21, -.35], [.62, -.35], [.63, -.275]].map(([x, h]) => at(x, [zD + (h < -.3 ? .088 : .063), h])), .0013, 4); { const p = at(-w + .13, [zD + .066, -.29]); b.box('gloss', p, [.1, .034, .012], .004); for (let i = 0; i < 4; i++) b.box('icon', [p[0] - .034 + i * .023, p[1], p[2] - .0065], [.007, .007, .0008], 0); } // กล่องเก็บของ สวิตช์ข้างเข่า
       { const V = T.side; for (const s of S2) b.at(at(s * (w - .012 - V.w / 2), [zD + .05 + (s < 0 ? .0 : 0), V.y]), q => vent(q, [0, 0, -.008], V.w, V.h, V), [cos(.12 * s), 0, sin(.12 * s)], [0, 1, 0], [-sin(.12 * s), 0, cos(.12 * s)]); }
+      if (T.grip) { const G = line(8, t => at(w - .036 - .012 * t, [zD + .034 - .03 * sin(PI * t) - .01 * t, mix(-.075, -.25, t)])); b.pipe(T.grip, G, .019, 10, false, .014); for (const [i, j] of [[0, 1], [8, 7]]) b.tube('silver', G[i], G[i].map((v, k) => v + (G[j][k] - v) * 1.1), .0165, .0205, 12); b.pipe('silver', [G[8], at(w - .06, [zD + .04, -.27]), at(w - .1, [zD + .075, -.275])], .014, 8); } // มือจับข้างแผง p
       tilted(b, [0, yC - .1, zD + .022], .13, q => MID[kind](b, q, T));
 
       // ---------- มาตรวัดในซุ้ม p ----------
-      b.mark('cluster'); { const [gx, gy, gz] = gp, f = (a, t, o = 0) => [gx + a, gy + t, gz + t * Math.tan(gt) + o], W = .158, H = CH / 2 + .004; b.face('gloss', [f(-W, -H, .0012), f(W, -H, .0012), f(W, H, .0012), f(-W, H, .0012)].reverse(), [0, sin(gt), -cos(gt)]);
+      b.mark('cluster'); if (!T.mono) { const [gx, gy, gz] = gp, f = (a, t, o = 0) => [gx + a, gy + t, gz + t * Math.tan(gt) + o], W = .158, H = CH / 2 + .004; b.face('gloss', [f(-W, -H, .0012), f(W, -H, .0012), f(W, H, .0012), f(-W, H, .0012)].reverse(), [0, sin(gt), -cos(gt)]);
         const arch = (r, o) => line(30, t => { const [c, s] = sup(mix(PI * 1.06, -PI * .06, t), 4.2); return f(c * (W + .008 + r), s * (H + .008 + r), o); }); loft(b, 'plastic', [arch(-.004, .002), arch(0, -.014), arch(.004, -.044), arch(.01, -.05), arch(.018, -.036), arch(.02, .01)], { c: [gx, gy, gz + .25] }); b.box('plastic', f(0, -H - .018, -.014), [W * 2 + .04, .034, .05], .012); b.box('plastic', [gx, gy - .11, gz - .03], [.17, .11, .14], .03); }
 
       // ---------- คอนโซล: ลาดจากแผงลงหาเบาะ ชิ้นบนสันวางตาม items [ชนิด, x, ถอยจากขอบแผง] p ----------
