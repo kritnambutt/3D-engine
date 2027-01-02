@@ -11,7 +11,9 @@
   python sheet.py loss  job.json renders      points lost at every height by outline, colour and lines -> work/masks.png (red missing, blue too much)
   python sheet.py limit job.json              about how far one solid body can follow the outlines of all views at once
 
-Units: 0 is the ground, `top` (600) is the top of the head. x is right in the picture, from the middle line of the body."""
+Units: 0 is the ground, `top` (600) is the top of the head. x is right in the picture, from the middle line of the body.
+"low": 494 in a job: nothing below that height is cut, drawn or scored. For a second job that holds only the head, from the largest picture of it: see blender.md, The face from its largest picture.
+"renders": the folder that grid and pick take the last render from, if it isn't renders/."""
 import cv2, sys, os, json, hashlib, numpy as np
 BG = (70, 52, 40)                                   # BGR behind every picture. toon_kit.views draws the same colour
 lab = lambda a: cv2.cvtColor(a.astype('f4') / 255, cv2.COLOR_BGR2LAB)
@@ -33,6 +35,11 @@ def read(p):                                        # a render: see-through pixe
     a = cv2.imread(p, cv2.IMREAD_UNCHANGED)
     if a is not None and a.shape[2] == 4: m = a[..., 3] > 127; k = a[..., 3:] / 255.; a = solid((a[..., :3] * k + np.array(BG) * (1 - k)).round().astype('u1'), m)
     return a
+def model(p, F):                                    # a render, without what lies below the lowest height that counts
+    a = read(p)
+    if a is not None and F.get('low'): a[int((F['z1'] - F['low']) * F['px'][1] / (F['z1'] - F['z0'])):] = BG
+    return a
+reach = lambda F: F['top'] / (600 if F.get('low') else 200)      # how many units off still counts as in place: 3 for a whole figure, 1 for a head
 def mirror_mid(m):                                  # the column about which a front or back view is most symmetric
     ys, xs = np.nonzero(m); c = int(np.median(xs)); r = max(4, (xs.max() - xs.min()) // 6); best = (-1, c)
     for x in range(c - r, c + r + 1):
@@ -53,10 +60,10 @@ def cut(J):
         elif az % 180 == 0: c = mirror_mid(m)
         else: s = (ys > g - .25 * (g - t)) & (ys < g - .06 * (g - t)); c = int((xs[s].min() + xs[s].max()) / 2)   # a turned view: the middle of the legs
         print(f'{v}: middle {c + x0:.0f}, head {t + y0:.0f}, ground {g + y0:.0f} (pixels of the sheet), {k:.3f} units a pixel'); got[v] = (a, m, c, g, k, az); half = max(half, (xs.max() - c) * k, (c - xs.min()) * k)
-    W = J.get('width') or float(np.ceil((half + 12) / 10) * 20); z0, z1 = -15., top + 15.; w, h = int(W * U), int((z1 - z0) * U); F = dict(W=W, z0=z0, z1=z1, px=[w, h], top=top, views={}, height=J.get('height', 1.6)); T = []
+    W = J.get('width') or float(np.ceil((half + 12) / 10) * 20); low = float(J.get('low', 0)); z0, z1 = low - 15., top + 15.; w, h = int(W * U), int((z1 - z0) * U); F = dict(W=W, z0=z0, z1=z1, px=[w, h], top=top, views={}, height=J.get('height', 1.6), **({'low': low} if low else {})); T = []
     def warp(a, c, g, k, x, z, w, h, u, f=cv2.INTER_AREA, b=0): s = u * k; return cv2.warpAffine(a, np.float32([[s, 0, -c * s - x * u], [0, s, h - g * s + z * u]]), (w, h), flags=cv2.INTER_CUBIC if s > 1 and f != 0 else f, borderValue=b)
     for v, (a, m, c, g, k, az) in got.items():
-        A = warp(a, c, g, k, -W / 2, z0, w, h, U, b=BG); M = (warp(m * 255, c, g, k, -W / 2, z0, w, h, U) > 127).astype('u1'); A[M == 0] = BG; solid(A, M); cv2.imwrite(f"{J['work']}/ref_{v}.png", A); cv2.imwrite(f"{J['work']}/mask_{v}.png", M * 255); F['views'][v] = dict(az=az)
+        A = warp(a, c, g, k, -W / 2, z0, w, h, U, b=BG); M = (warp(m * 255, c, g, k, -W / 2, z0, w, h, U) > 127).astype('u1'); M[int((z1 - low) * U):] *= low == 0; A[M == 0] = BG; solid(A, M); cv2.imwrite(f"{J['work']}/ref_{v}.png", A); cv2.imwrite(f"{J['work']}/mask_{v}.png", M * 255); F['views'][v] = dict(az=az)
         o = A.copy(); o[M == 0] = (o[M == 0] * .6).astype('u1'); cv2.line(o, (w // 2, 0), (w // 2, h), (60, 60, 255), 1)
         for z in range(0, int(top) + 1, 50): y = int((z1 - z) * U); cv2.line(o, (0, y), (w, y), (190, 170, 60), 1); cv2.putText(o, str(z), (3, y - 3), 0, .42, (255, 255, 255), 1, cv2.LINE_AA)
         cv2.putText(o, f'{v}  az {az}', (8, 22), 0, .6, (255, 255, 255), 2, cv2.LINE_AA); T.append(o)
@@ -96,7 +103,7 @@ near = lambda l: cv2.distanceTransform((1 - l).astype('u1'), cv2.DIST_L2, 5)
 # ---------- reports ----------
 def spans(m, F, u):
     h, w = m.shape; R = []
-    for z in range(int(F['top']) - 5, 0, -max(5, int(F['top'] // 60))):
+    for z in range(int(F['top']) - 5, int(F.get('low', 0)), -(2 if F.get('low') else max(5, int(F['top'] // 60)))):
         r = np.flatnonzero(m[int((F['z1'] - z) * u)]); R.append((z, (r[0] - w / 2) / u, (r[-1] - w / 2) / u) if len(r) else (z, np.nan, np.nan))
     return np.array(R)
 def sizes(J):
@@ -108,12 +115,12 @@ def sizes(J):
     S = [spans(m, F, u) for _, m in A]; print('\nOutline, left and right edge by height:\n   z ' + ''.join(f'{v:>16s}' for v in V))
     for r in zip(*S): print(f'{r[0][0]:4.0f} ' + ''.join('               -' if np.isnan(q[1]) else f'{q[1]:9.1f}{q[2]:7.1f}' for q in r))
 def pick(J, v, q):
-    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); a = cv2.imread(f"{J['work']}/ref_{v}.png"); b = os.path.join(J['dir'], 'renders', f'{v}.png'); b = read(b) if os.path.exists(b) else None
+    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); a = cv2.imread(f"{J['work']}/ref_{v}.png"); b = os.path.join(J['dir'], J.get('renders', 'renders'), f'{v}.png'); b = read(b) if os.path.exists(b) else None
     for x, z in zip(q[::2], q[1::2]):
         X, Y = int((x + F['W'] / 2) * u), int((F['z1'] - z) * u); c, d = [np.median(i[max(0, Y - 2):Y + 3, max(0, X - 2):X + 3].reshape(-1, 3), 0)[::-1].astype(int) if i is not None else None for i in (a, b)]; print((x, z), 'sheet', c.tolist(), '' if d is None else f'model {d.tolist()}' + ('   <<<' if np.abs(c - d).max() > 22 else ''))
 def grid(J, v, box, out=None):
     """The sheet and, beside it, the last render, enlarged with a grid in units. Read tables and paths off this picture."""
-    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); x0, z0, x1, z1 = box; s = min(900 / (x1 - x0), 1000 / (z1 - z0)); st = next(q for q in (1, 2, 5, 10, 20, 50) if q * s >= 34); T = []; b = os.path.join(J['dir'], 'renders', f'{v}.png')
+    F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); x0, z0, x1, z1 = box; s = min(900 / (x1 - x0), 1000 / (z1 - z0)); st = next(q for q in (1, 2, 5, 10, 20, 50) if q * s >= 34); T = []; b = os.path.join(J['dir'], J.get('renders', 'renders'), f'{v}.png')
     for a in [cv2.imread(f"{J['work']}/ref_{v}.png")] + ([read(b)] if os.path.exists(b) else []):
         o = cv2.warpAffine(a, np.float32([[s / u, 0, -(x0 + F['W'] / 2) * s], [0, s / u, -(F['z1'] - z1) * s]]), (int((x1 - x0) * s), int((z1 - z0) * s)), flags=cv2.INTER_CUBIC, borderValue=BG); g = o.copy()
         for x in range(int(np.ceil(x0 / st) * st), int(x1) + 1, st): X = int((x - x0) * s); cv2.line(g, (X, 0), (X, o.shape[0]), (255, 200, 0) if x else (0, 0, 255), 1)
@@ -152,10 +159,10 @@ def score(J, D, goal=90., note=''):
     out = []; say = lambda *a: out.append(' '.join(map(str, a)))
     F = json.load(open(f"{J['work']}/frame.json")); P = palette(J); names = list(P); u = F['px'][1] / (F['z1'] - F['z0']); R = {}; W = []; T = []; top = F['top']; lens = json.dumps([F['views'], F['W'], F['px'], J.get('palette')], default=str)
     for v in F['views']:
-        A, ma, B = cv2.imread(f"{J['work']}/ref_{v}.png"), cv2.imread(f"{J['work']}/mask_{v}.png", 0), read(f'{D}/{v}.png')
+        A, ma, B = cv2.imread(f"{J['work']}/ref_{v}.png"), cv2.imread(f"{J['work']}/mask_{v}.png", 0), model(f'{D}/{v}.png', F)
         if B is None: say('no picture', f'{D}/{v}.png'); continue
         if B.shape != A.shape: raise SystemExit(f'{D}/{v}.png is {B.shape[1]}x{B.shape[0]}, the sheet view is {A.shape[1]}x{A.shape[0]}. Render with toon_kit.views and work/frame.json')
-        R[v], mb, ca, cb, la, lb = view_score(A, ma, B, P, u, top / 200); R[v]['tone'] = tone(A, B, (ma > 0) & (mb > 0), u); h, w = mb.shape; o = np.full(A.shape, 250, 'u1'); ed = lambda m: cv2.morphologyEx((m > 0).astype('u1'), cv2.MORPH_GRADIENT, np.ones((3, 3), 'u1')); a, b = (la | ed(ma)) > 0, (lb | ed(mb)) > 0; o[a] = (60, 60, 230); o[b] = (210, 120, 20); o[a & b] = (30, 30, 30)
+        R[v], mb, ca, cb, la, lb = view_score(A, ma, B, P, u, reach(F)); R[v]['tone'] = tone(A, B, (ma > 0) & (mb > 0), u); h, w = mb.shape; o = np.full(A.shape, 250, 'u1'); ed = lambda m: cv2.morphologyEx((m > 0).astype('u1'), cv2.MORPH_GRADIENT, np.ones((3, 3), 'u1')); a, b = (la | ed(ma)) > 0, (lb | ed(mb)) > 0; o[a] = (60, 60, 230); o[b] = (210, 120, 20); o[a & b] = (30, 30, 30)
         n = 12; ids = lambda k: names[k] if k >= 0 else 'nothing'
         for i in range(n):                          # where it differs most, in words
             z1, z0 = F['z1'] - i * (F['z1'] - F['z0']) / n, F['z1'] - (i + 1) * (F['z1'] - F['z0']) / n; y0, y1 = int(i * h / n), int((i + 1) * h / n)
@@ -193,9 +200,9 @@ def loss(J, D, step=50):
     """Where the points go: how many points of `match` every view loses at every height, for outline, colour and lines. Also work/masks.png: red = the model misses it, blue = too much."""
     F = json.load(open(f"{J['work']}/frame.json")); P = palette(J); u = F['px'][1] / (F['z1'] - F['z0']); top = F['top']; T = {}; O = []
     for v in F['views']:
-        A, ma, B = cv2.imread(f"{J['work']}/ref_{v}.png"), cv2.imread(f"{J['work']}/mask_{v}.png", 0), read(f'{D}/{v}.png')
+        A, ma, B = cv2.imread(f"{J['work']}/ref_{v}.png"), cv2.imread(f"{J['work']}/mask_{v}.png", 0), model(f'{D}/{v}.png', F)
         if B is None: continue
-        r, mb, ca, cb, la, lb = view_score(A, ma, B, P, u, top / 200); ma = (ma > 0).astype('u1'); both = (ma & mb) > 0; diff = ma != mb; same = same_colour(A, B, ca, cb, len(P), u, top / 200); da, db = near(la) / u, near(lb) / u; al, bl = la > 0, lb > 0; W = [50 * diff / max(1, ((ma | mb) > 0).sum()), 30 * (1 - same) * both / max(1, both.sum()), 10 * (al & (db > top / 200)) / max(1, al.sum()) + 10 * (bl & (da > top / 200)) / max(1, bl.sum())]
+        r, mb, ca, cb, la, lb = view_score(A, ma, B, P, u, reach(F)); ma = (ma > 0).astype('u1'); both = (ma & mb) > 0; diff = ma != mb; same = same_colour(A, B, ca, cb, len(P), u, reach(F)); da, db = near(la) / u, near(lb) / u; al, bl = la > 0, lb > 0; W = [50 * diff / max(1, ((ma | mb) > 0).sum()), 30 * (1 - same) * both / max(1, both.sum()), 10 * (al & (db > top / 200)) / max(1, al.sum()) + 10 * (bl & (da > top / 200)) / max(1, bl.sum())]
         T[v] = [[w[int((F['z1'] - z - step) * u):int((F['z1'] - z) * u)].sum() for w in W] for z in range(0, int(top), step)]; o = np.full((*ma.shape, 3), 255, 'u1'); o[both] = (210, 210, 210); o[(ma > 0) & (mb == 0)] = (60, 60, 230); o[(mb > 0) & (ma == 0)] = (210, 120, 20); cv2.putText(o, f'{v} {r["match"]:.1f}', (8, 18), 0, .55, (0, 0, 0), 1, cv2.LINE_AA); [cv2.putText(o, str(z), (2, int((F['z1'] - z) * u)), 0, .38, (0, 0, 0), 1, cv2.LINE_AA) for z in range(0, int(top) + 1, 50)]; O.append(o)
     print('Points lost: outline / colour / lines\n   height ' + ''.join(f'{v:>20s}' for v in T))
     for i, z in reversed(list(enumerate(range(0, int(top), step)))): print(f'{z:4d}-{z + step:4d} ' + ''.join(f'{T[v][i][0]:8.1f}{T[v][i][1]:6.1f}{T[v][i][2]:6.1f}' for v in T))
@@ -203,7 +210,7 @@ def loss(J, D, step=50):
 def limit(J, b=2., step=3.):
     """One solid cannot fill drawings that contradict each other. Fills the best body, slice by slice, and measures its outlines. An estimate: a view can go past it by a point or two when others pay."""
     F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); n = int(F['W'] / b); V = F['views']; a = {v: np.radians(q['az']) for v, q in V.items()}; g = (np.arange(n) + .5) * b - F['W'] / 2; X, Y = [q.ravel() for q in np.meshgrid(g, g)]; I = {v: np.floor((X * np.cos(t) + Y * np.sin(t) + F['W'] / 2) / b).astype(int) for v, t in a.items()}; ok = np.all([(i >= 0) & (i < n) for i in I.values()], 0); I = {v: i[ok] for v, i in I.items()}; M = {v: cv2.imread(f"{J['work']}/mask_{v}.png", 0) > 0 for v in V}; hit = dict.fromkeys(V, 0); all_ = dict.fromkeys(V, 0)
-    for z in np.arange(step / 2, F['top'] * 1.02, step):
+    for z in np.arange(F.get('low', 0) + step / 2, F['top'] * 1.02, step):
         row = {v: M[v][int((F['z1'] - z) * u), ((np.arange(n) + .5) * b * u).astype(int)] for v in V}; cov = {v: np.zeros(n, bool) for v in V}
         while True:                                 # the point of the slice that adds the most right pixels and the fewest wrong ones
             gain = sum(np.where(cov[v][I[v]], 0, np.where(row[v][I[v]], 1., -1.)) for v in V); j = int(gain.argmax())
@@ -215,7 +222,7 @@ def heat(J, D):
     """Light and colour against the sheet, side by side for every view: blue = the model is lighter, red = darker, green = another colour."""
     F = json.load(open(f"{J['work']}/frame.json")); u = F['px'][1] / (F['z1'] - F['z0']); out = []
     for v in F['views']:
-        A, m, B = cv2.imread(f"{J['work']}/ref_{v}.png"), cv2.imread(f"{J['work']}/mask_{v}.png", 0) > 0, read(f'{D}/{v}.png')
+        A, m, B = cv2.imread(f"{J['work']}/ref_{v}.png"), cv2.imread(f"{J['work']}/mask_{v}.png", 0) > 0, model(f'{D}/{v}.png', F)
         if B is None: continue
         both = m & (np.abs(B.astype(int) - BG).max(2) > 10); a, b = [cv2.GaussianBlur(cv2.cvtColor(q, cv2.COLOR_BGR2LAB).astype('f4'), (0, 0), 1.5 * u * F['top'] / 600) for q in (A, B)]; d = b - a; L = d[..., 0] / 2.55; g = cv2.cvtColor(cv2.cvtColor(A, cv2.COLOR_BGR2GRAY), cv2.COLOR_GRAY2BGR) * .35 + 140; on = both[..., None]
         e = np.clip(np.abs(L) / 18, 0, 1)[..., None] * on; h = g * (1 - e) + e * np.where(L[..., None] > 0, (255., 120., 0.), (0., 0., 235.)); e = np.clip((np.linalg.norm(d[..., 1:], axis=2) - 6) / 14, 0, 1)[..., None] * on; out.append(np.hstack([h, g * (1 - e) + e * np.array([0., 170., 0.])]).astype('u1')); print(f'{v:8s}{abs(L[both].mean()):5.1f} {"lighter" if L[both].mean() > 0 else "darker"} than the sheet on average')

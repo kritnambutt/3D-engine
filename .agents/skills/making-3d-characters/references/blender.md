@@ -17,6 +17,7 @@ python3 -m venv W/.venv && W/.venv/bin/pip install opencv-python-headless numpy 
 - `sheet.py` and `face_paint.py` need `cv2`. Blender's own Python doesn't have it, so run them with the venv. `fit.py` needs `bpy`, `cv2` and `scipy` together, so it runs only there. If `pip install bpy` finds nothing, the Python version is the wrong one: the page of `bpy` on PyPI names it.
 - `toon_kit.py`, `parts.py` and `eyes.py` need only `bpy` and `numpy`. `body.py`, `head.py`, `skin.py`, `wear.py`, `swing.py` and `touch.py` need `scipy` too, so a build with a body does. They run **headless** in the venv (`pip install bpy` works only with the Python version that release was built for, see its page on PyPI), with `blender -b -P build.py`, or **inside the person's open Blender** through Blender MCP.
 - Do the rounds headless when you can: one takes 10 to 20 seconds, a rich character 15 to build and 30 to draw. Shadows are worked out on all cores (`TOON_ONE=1` for one). Put the result into the open Blender after the first build, then every few rounds, so the person can watch it.
+- `pip install bpy` is slow or finds nothing, but Blender is installed? Leave `bpy` out of the venv and make the venv with the Python version and the numpy version of that Blender. Then every command below that says `python` and needs Blender is `blender -b --factory-startup --python-exit-code 1 -P run.py -- build.py front face` (`run.py` says it all).
 - No headless Blender? Run `build.py` through Blender MCP for every round. It writes the same `renders/`.
 - Add `.venv`, `work`, `renders`, `*.npz` and `ink.json` to an ignore file, or remove them at the end. The last two are measured from the sheet, so they stay as private as the sheet.
 
@@ -71,7 +72,24 @@ Give the colours names, and don't touch the cut, the scale or the palette after 
 
 **The head leans or she stands crooked?** Build everything upright and use `k.roll([...parts], degrees, dx)` for the head, and separate left and right tables for limbs. Drawing her straight when the sheet isn't costs points in every view.
 
+**Another face in every view** (a glance in front, a laugh in the 3/4 view)? Put a `pose.py` beside `build.py` with `def face(view):` that sets it, with `k.feel` or the shape keys. `fit.py` calls it before it draws that view. Build and hand over with the calm face.
+
 **Only one picture?** Score that view, and design the rest in the same style. Say so in the report.
+
+### The face from its largest picture
+
+On a full-body sheet a head is about 100 pixels high. `face` in `score` enlarges that, and a blurred face is easy to match: one character scored 90 there and 78 against a large picture of the same head, with a nose like a beak, lash lines twice as heavy as drawn and an open gap behind the fringe. So when the design has a separate picture of the face or the hair, give it a second job and **judge the head by that one**:
+
+```json
+{ "name": "MinaHead", "work": "workh", "renders": "rendersh", "px": 6, "low": 494, "width": 170, "sheet": "/abs/path/head-sheet.png", "palette": {"...": "..."},
+  "views": { "front": {"box": [33, 47, 479, 466], "az": 0, "mid": 264, "head": 54, "ground": 2179} } }
+```
+
+- It uses the units of the body. Pixels for one unit: `p` = (row of the chin - row of the top of the hair) / (the same distance in units on the body sheet). Then `ground` = `head` + 600 * `p`, a row far below the picture. `mid`: the column of the middle line in front, in a turned view a point you know from the body sheet, such as the tip of the nose.
+- `low` is a height just under the chin. Nothing below it is cut or scored, so the neck and the collar don't count.
+- Draw with `k.feel('open'); k.views('workh/frame.json', 'rendersh')`, then `python sheet.py score head.json rendersh "what I changed"`. Here 1 unit off still counts as in place, not 3.
+- Read eye, mouth, nose and jaw from this picture too (`sheet.py grid head.json front -40 490 40 560`), never from a smile or a half closed eye on the body sheet.
+- The hair on the two pictures may differ. The outline follows the body sheet, the face follows the large one.
 
 ## 2. The grey sculpt: head and body in one piece
 
@@ -388,6 +406,8 @@ python fit.py all job.json 2 "what I changed"       # plain build, 2 pushes, pen
 | A piece is black or its light is reversed | `flip=True` on that `grid` (the outside is found by itself, a small open piece can fool it) |
 | Skin or a hole between locks | Wider locks, or the cap under them |
 | Hair looks striped | Same colour for all locks, lower `groove`, no colour per lock |
+| Gold trims, flowers or buttons turn grey after `fit.py` | Their names into `k.OWN_COLOUR`: they keep the colour you gave them |
+| The band of light on the hair lies level, the sheet draws it as a bow | `k.begin(..., head=dict(tilt=12, fade=-.3))`: higher at the sides, still there at the back |
 | Hair too dark or too light all over | The mesh colour, then `at` of its material |
 | From the side the whole iris shows, or there is no white behind it | The lids lie on the slope of the face: `ball` of `form` back to 1, and the iris on the flat plate of `eyes.build`, not on the skin |
 | The iris comes through the lid, or its edge has a step, in a glance or a blink | The plate lies too near to the lid, or two depths are mixed in one layer. Keep it flat and move all layers back together (`need` and `push` in `eyes.py`) |

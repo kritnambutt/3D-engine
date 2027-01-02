@@ -61,6 +61,20 @@ python touch.py Name-rig.blend Walk Run Idle       # or touch.check('Walk') and 
 | skin through the cloth | Fewer `rows` in `wear.cover` for that limb, or more distance between cloth and skin. One or two points at a hem lie under its trim: look before you change anything |
 | a part is missing in the list | It has no chain and no rule in `bind()`, or the pair isn't in the roles: give `pairs={'cape in the legs': (['Cape'], ['Skin/Legs'])}` to `touch.check` |
 
+## Poses from a picture: holding, sitting, turning
+
+For a drawn pose that should become a movement, `hold.py` does what the gaits can't: a hand that closes round a thing, a foot that stands or pivots, a seat, things with bones of their own. Its head shows the order: hips and spine, legs, hands, things, `write`.
+
+1. **Read the pose as a story of four to six stops**: where she starts, what she gets ready with, the drawn moment, what happens in it, how she comes back. `spot(f, (0, 0), (40, 1), (120, 1), (156, 0))` goes softly from stop to stop. The last frame equals the first.
+2. **Place the thing, not the hand.** The bag has a place and a turn in every frame, and each hand gets a point on the bag, the direction of its fingers and of its palm.
+3. **`hold.depth(r, 'Bag', F[40])` before any cloth is worked out.** Change `off` and the curl of the fingers until the deepest point is about 1 to 2 units in. Guessed by eye, both hands were 11 units inside the bag and nobody saw it in the small pictures.
+4. A turn on one foot: everything that is planned for a body that looks ahead goes through one turn round the ball of the standing foot, hips first, the chest 2 frames later. Give `write` the `calm` numbers of its docstring, or a fast turn throws the skirt up to the waist.
+5. On a seat: hips at the seat plus 27 units, ankles at their resting height, the thing on her lap clear of the skirt. The legs push the skirt over the knees by themselves.
+6. Puffed sleeves closed at the wrist are not `r.sleeve`. Their rule is `lambda v: r.like(v, ('Arms', 'Hands'))`: with `'skin'` the part beside the hip follows the hip. Socks take `'shoe'`.
+7. `touch.py` doesn't know the things. Ask for them: `touch.check('Count', pairs={'bag in the chest': (['Bag'], ['Vest']), 'hands in the bag': (['Skin/Hands'], ['Bag'])})`.
+
+Everything she wears closed (arms in sleeves, legs in socks) is best hidden for good, after `wear.cover`: take those points out of the vertex group `Bare`.
+
 ## Walk and run
 
 `Rig.WALK` and `Rig.RUN` are tables: one leg through its step (0 is the heel meeting the ground, 1 the next time), each part as the angle a side view shows, in degrees from straight down, forward is positive. `gait()` turns a table into frames and plants the feet: a foot on the ground moves back evenly and rolls from heel to ball. The legs are solved to that.
