@@ -248,7 +248,8 @@ createCharacter({
 });
 ```
 
-- **A face that is always lit:** in the `anime` style, no nose or hair shadow crosses anyone's face, and the shade on skin, hair and cloth has its own colour for each. Change it with `face` and `shade` in `look/ink.js`.
+- **A face that is always lit:** in the `anime` style, no nose or hair shadow crosses anyone's face, and the shade on skin, hair and cloth has its own colour for each. Change it with `face` and `shade` in `look/ink.js`. That flat lit face stays the default.
+- **Drawn face shade:** set `faceShade: 'ellipsoid'` on the character and `style.set({ face: 2 })`. The face lighting normals blend toward an ellipsoid and fade out at the jaw, ears and neck, so the cel shadow falls as one clean shape. `face: 2` turns the flat lit sheet off and keeps those normals. Anime hair adds seeded secondary locks and flyaways from `hairSeed` and `tune.hairDetail` (−1..1; leave it out for the layered look). Close-up irises are drawn in the shader.
 - **A new hairstyle:** add it to `anime-hair.js` with the tools that `comb(H)` returns. `sweep(angle at the crown, angle at the side, angle at the tip, height of the tip, width)` is one big lock, `strand` is a thin one that stands apart, and `BANGS()` is the shared fringe. `blades.js` works out the thickness, the grooves between locks and the pointed tips.
 
 ### Sculpted eyes, nose and mouth
